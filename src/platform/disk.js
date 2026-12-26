@@ -1,5 +1,6 @@
 // Reading a workspace out of text, for boot (spec section 11) and for every file the engine links, opens, polls or
 // merges (section 10). No browser API in here: text in, data out.
+import { APP } from '../parts/app.js'
 import { CLIENT_EXTERNAL } from '../core/clock.js'
 import { PlanfileError } from '../core/errors.js'
 import { contentKey, headerOf, parseDataText, spliceFile } from '../core/format.js'
@@ -98,5 +99,5 @@ export function sameShell(a, b) {
 /** N1: a file name for a download, made from the workspace name. */
 export function downloadName(title) {
   const base = String(title || '').replace(/[\u0000-\u001f\u007f\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80)
-  return (base === '' || /^\.+$/.test(base) ? 'planfile' : base) + '.html'
+  return (base === '' || /^\.+$/.test(base) ? APP.file : base) + '.html'
 }

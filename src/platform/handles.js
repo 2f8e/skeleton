@@ -2,9 +2,10 @@
 // The real store is the IndexedDB database `planfile-handles`. Spec 10.1 allows one test seam: when
 // `window.__planfileTest.handleStore` exists at boot it is used instead, because a fake handle cannot be stored
 // in IndexedDB.
+import { APP } from '../parts/app.js'
 import { openStore } from './idb.js'
 
-const DB_NAME = 'planfile-handles'
+const DB_NAME = APP.family + '-handles'
 const STORE_NAME = 'handles'
 const SEPARATOR = '\u001f'
 

@@ -13,6 +13,7 @@
 //   handle.pace    slower than on disk: every save sends the whole file
 // A PUT carries If-Match with the version seen last. When somebody else saved in between, the server refuses it
 // and close() rejects with E_SERVER_MOVED: the engine then reads, merges and writes again.
+import { APP } from '../parts/app.js'
 import { PlanfileError } from '../core/errors.js'
 
 const PACE = { save: 800, max: 4000, again: 400, poll: 3000 }
@@ -20,9 +21,9 @@ const ASK_MS = 20000 // HEAD, OPTIONS
 const MOVE_MS = 120000 // GET and PUT of the whole file
 const YOUNG_MS = 2000 // Last-Modified counts whole seconds, and so do the ETags some servers make of it
 const MAX_MISSES = 2 // so many refused If-Match in a row for a version that had not changed: the server cannot do it
-const OFF_KEY = 'planfile:dav-off:'
-const ADDRESS_KEY = 'planfile:dav-address:'
-const GUARD_KEY = 'planfile:guarded:'
+const OFF_KEY = APP.family + ':dav-off:'
+const ADDRESS_KEY = APP.family + ':dav-address:'
+const GUARD_KEY = APP.family + ':guarded:'
 
 /** The version an ETag names, without the marks compression adds: W/"x" (nginx), "x-gzip" (Apache). '' when it is none. */
 export function davTag(raw) {
@@ -68,7 +69,7 @@ export function davAddress(text, page) {
   try {
     url = new URL(String(text || '').trim())
   } catch (err) {
-    throw bad('enter the whole address of the file, for example https://cloud.example/plans/planfile.html')
+    throw bad('enter the whole address of the file, for example https://cloud.example/plans/' + APP.file + '.html')
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') throw bad('the address has to start with https://')
   const near = url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]'

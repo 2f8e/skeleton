@@ -10,6 +10,7 @@
 //
 // It keeps to the rules of the main place: look right before a write (S2), write only what differs (S7), read back (S5),
 // never write over a file that is not this workspace, that cannot be read or that a newer app saved.
+import { APP } from '../parts/app.js'
 import { CLIENT_EXTERNAL, DAY_MS, isStamp, stampTime } from '../core/clock.js'
 import { PlanfileError } from '../core/errors.js'
 import { extractDataText, headerOf, sameHeader, serializeData, spliceFile, titleOf } from '../core/format.js'
@@ -192,7 +193,7 @@ export function createSecond({ store, clock, cloud, main }) {
     agree()
     if (place === null) return Promise.resolve()
     const mine = turn
-    const job = main.lock('planfile:' + docId + ':second', () => (mine === turn ? sync(mine) : undefined))
+    const job = main.lock(APP.family + ':' + docId + ':second', () => (mine === turn ? sync(mine) : undefined))
     return begin(job.then(() => done(mine), (err) => failed(mine, err)))
   }
 
@@ -399,7 +400,7 @@ export function createSecond({ store, clock, cloud, main }) {
           if (!(await write(mine, plan(main.render)))) throw fail('E_SERVER_MOVED', 'there is a file of that name already')
         } else {
           await main.snapshot('merge', serializeData(store.data())) // K4: before merging another file
-          await main.lock('planfile:' + docId + ':second', () => (mine === turn ? sync(mine) : undefined))
+          await main.lock(APP.family + ':' + docId + ':second', () => (mine === turn ? sync(mine) : undefined))
         }
         if (mine !== turn) throw fail('E_STATE', 'another workspace is open now')
         place = { cloud: service, id: target.fileId, name: target.name, at: null }

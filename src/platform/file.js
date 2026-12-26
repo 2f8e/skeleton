@@ -12,6 +12,7 @@
 //            subscriber (T8).
 //   queue    one promise chain for every read and write of the file (S1).
 //   lock     the Web Lock `planfile:<docId>` that two tabs on one file take turns with (W6).
+import { APP } from '../parts/app.js'
 import { CLIENT_EXTERNAL, DAY_MS, SEED_STAMP, isSkewed } from '../core/clock.js'
 import { PlanfileError } from '../core/errors.js'
 import { contentKey, extractDataText, extractParts, headerOf, parseDataText, renderFile, sameHeader, serializeData, spliceFile, titleOf } from '../core/format.js'
@@ -44,7 +45,7 @@ const SERVER_WAIT_MS = 1500 // boot waits this long for the server the page came
 const MAX_ROUNDS = 6 // read-merge-write rounds one save task may take
 const DOCID_QUIET = 10 // looks at an untouched file after which its docId is taken as settled (see isForeign)
 const WARN_CHARS = 32 * 1024 * 1024 // F14
-const PICK_TYPES = [{ description: 'Planfile workspace', accept: { 'text/html': ['.html', '.htm'] } }]
+const PICK_TYPES = [{ description: APP.name + ' workspace', accept: { 'text/html': ['.html', '.htm'] } }]
 
 const missing = (x) => x === undefined || x === null
 const nothing = () => undefined
@@ -268,7 +269,7 @@ export function createFile({ store, clock, page, boot, emit, journal, handleStor
    * yet is locked by its name. Correctness never depends on the lock (S2 and the read-back in written() do that),
    * so a lock that cannot be had in time is skipped.
    */
-  const locked = (task) => withLock('planfile:' + (missing(base.header.docId) ? 'file:' + (handle ? handle.name : '') : base.header.docId), task)
+  const locked = (task) => withLock(APP.family + ':' + (missing(base.header.docId) ? 'file:' + (handle ? handle.name : '') : base.header.docId), task)
 
   function withLock(name, task) {
     const locks = navigator.locks
@@ -872,7 +873,7 @@ export function createFile({ store, clock, page, boot, emit, journal, handleStor
     selfCheck(text, dataText) // S3
     if (dataText.length > WARN_CHARS && !sizeWarned) {
       sizeWarned = true
-      console.warn('Planfile: the workspace is larger than 32 MB; saving still works but will be slow (F14)')
+      console.warn(APP.name + ': the workspace is larger than 32 MB; saving still works but will be slow (F14)')
     }
     return { version: store.version, key: store.contentKey(), data: out, header: headerOf(out), bookkeeping, dataText, text, onto: base.text }
   }
@@ -1593,7 +1594,7 @@ export function createFile({ store, clock, page, boot, emit, journal, handleStor
     if (!checked.ok) throw new PlanfileError('E_VALIDATION', 'workspace.name: ' + checked.reason, { field: 'name' })
     const stamp = clock.tick()
     const ws = canonRecord({ id: 'ws', type: 'workspace', name: checked.value, c: SEED_STAMP, fu: checked.value === null ? {} : { name: stamp } })
-    const data = { format: 'planfile', schema: SCHEMA, docId: makeId('w', now, rand), rev: 1, savedAt: isoNow(), savedBy: clock.client, hlc: stamp, records: [ws], quarantine: [] }
+    const data = { format: APP.family, schema: SCHEMA, docId: makeId('w', now, rand), rev: 1, savedAt: isoNow(), savedBy: clock.client, hlc: stamp, records: [ws], quarantine: [] }
     const dataText = serializeData(data)
     const text = canonical(dataText, titleOf(data))
     selfCheck(text, dataText) // S3
@@ -1700,12 +1701,13 @@ export function createFile({ store, clock, page, boot, emit, journal, handleStor
     // step 1: both code blocks, a build id, a schema at least as new as the data, and not an older build
     const parts = base.text === null ? null : extractParts(base.text)
     const currentBuild = parts ? parts.build : page.build
-    replaceApp(sourceText, serializeData(store.data()), titleOf(store.data()), { force, currentBuild })
+    const currentApp = parts ? parts.app : APP.app
+    replaceApp(sourceText, serializeData(store.data()), titleOf(store.data()), { force, currentBuild, currentApp })
     return enqueue(() =>
       locked(async () => {
         await keepSnapshot('update-app', serializeData(store.data())) // step 2
         // step 3: the source's shell with this workspace's data text and title, through S1 to S5
-        const render = (dataText, title) => replaceApp(sourceText, dataText, title, { force: true })
+        const render = (dataText, title) => replaceApp(sourceText, dataText, title, { force: true, currentApp })
         const outcome = await saveTask({ always: true, render })
         if (outcome !== 'written') throw new PlanfileError('E_STATE', 'the file could not be written right now: ' + outcome)
         saveDone('written')
@@ -1798,7 +1800,7 @@ export function createFile({ store, clock, page, boot, emit, journal, handleStor
         if (boot.snapshot) snapshotChain = soft(boot.snapshot).then((kept) => noteSnapshot(kept, 0))
         reportSkew()
         try {
-          window.localStorage.getItem('planfile:probe') // K5: a localStorage that cannot even be read is unavailable storage, although drafts then go to IndexedDB (K1)
+          window.localStorage.getItem(APP.family + ':probe') // K5: a localStorage that cannot even be read is unavailable storage, although drafts then go to IndexedDB (K1)
         } catch (err) {
           storageFailed(err)
         }

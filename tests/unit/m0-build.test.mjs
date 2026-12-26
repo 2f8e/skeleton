@@ -912,6 +912,7 @@ try {
     // Every real src/core module in one bundle, the way the full app will import them: each must come out with the
     // same exports as the module has in Node.
     const names = readdirSync(join(REPO, 'src', 'core')).filter((f) => f.endsWith('.js')).sort()
+    const parts = readdirSync(join(REPO, 'src', 'parts')).filter((f) => f.endsWith('.js')).sort().map((f) => 'src/parts/' + f) // what src/core reads of the app
     const lines = ['const seen = {}']
     const want = {}
     for (const f of names) {
@@ -924,11 +925,11 @@ try {
       want[f] = Object.fromEntries(Object.keys(native).map((n) => [n, typeof native[n]]))
     }
     lines.push('window.seen = seen', '')
-    const root = tree({ 'src/app/main.js': lines.join('\n') }, { real: names.map((f) => 'src/core/' + f) })
+    const root = tree({ 'src/app/main.js': lines.join('\n') }, { real: [...names.map((f) => 'src/core/' + f), ...parts] })
     const b = bundleSources({ root })
     const page = runScript(b.js)
     t.eq([page.error, page.window.seen], [null, want], 'all ' + names.length + ' real src/core modules bundle together and export what they export in Node')
-    t.eq(b.modules.length, names.length + 1, 'the bundle of all of src/core holds each module once, plus the entry')
+    t.eq(b.modules.length, names.length + parts.length + 1, 'the bundle of all of src/core holds each module once, plus the parts of the app and the entry')
   }
 
   // -------------------------------------------------------------------------------------------------------------------

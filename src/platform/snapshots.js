@@ -1,9 +1,10 @@
 // Snapshots (rule K4): data texts kept in the IndexedDB database `planfile-snapshots`, the newest 20 per docId.
 // A snapshot's id is its key: `<docId>~<time, ISO 8601>~<reason>~<length of the text>`. Everything a listing
 // needs is in the key, so listing never loads the texts. Best effort (K5): every call may reject.
+import { APP } from '../parts/app.js'
 import { openStore } from './idb.js'
 
-const DB_NAME = 'planfile-snapshots'
+const DB_NAME = APP.family + '-snapshots'
 const STORE_NAME = 'snapshots'
 const KEEP = 20
 const SEP = '~'

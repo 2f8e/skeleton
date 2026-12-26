@@ -1,4 +1,4 @@
-// Is there a newer Planfile? (docs/DECISIONS.md 45.) Asks GitHub for the latest release of UPDATE_REPO, and fetches
+// Is there a newer version of this app? (docs/DECISIONS.md 45.) Asks GitHub for the latest release of UPDATE_REPO, and fetches
 // the app of that release when the person wants it. Putting it into a file is file.updateApp()'s business.
 //
 // The file attached to a release cannot be read by a page (it comes without CORS headers), so the release workflow
@@ -8,15 +8,18 @@
 // A request says nothing about the workspace: no cookie, no referrer, no id. The check runs by itself a few seconds
 // after the page has loaded and then twice a day, shared by all pages that share this browser's storage. The person
 // can turn that off; a browser driven by a program only checks when it is turned on.
+import { APP } from '../parts/app.js'
 import { PlanfileError } from '../core/errors.js'
 import { extractParts } from '../core/format.js'
 import { HOME, LATEST, UPDATE_REPO, versionOf } from '../core/release.js'
 import { compareVersions } from '../core/upgrade.js'
 
 const FILES = 'https://raw.githubusercontent.com/' + UPDATE_REPO + '/'
-const KNOWN_KEY = 'planfile:update' // { at, version }: the last answer; `version` is null when there is no release
-const AUTO_KEY = 'planfile:update-auto' // 'on' or 'off'
-const PUT_KEY = 'planfile:update-put' // the version whose notice was put away
+/** Each app of a family has its own releases, so its own memory of them. */
+const OWN = APP.family + ':' + (APP.app === null ? '' : APP.app + ':')
+const KNOWN_KEY = OWN + 'update' // { at, version }: the last answer; `version` is null when there is no release
+const AUTO_KEY = OWN + 'update-auto' // 'on' or 'off'
+const PUT_KEY = OWN + 'update-put' // the version whose notice was put away
 const EVERY_MS = 12 * 3600 * 1000
 const FIRST_MS = 4000
 const RETRY_MS = 30 * 60 * 1000
@@ -60,6 +63,7 @@ export function createUpdates({ current, changed }) {
   let known = parse(read(KNOWN_KEY))
 
   const isAuto = () => {
+    if (UPDATE_REPO === null) return false
     const set = read(AUTO_KEY)
     return set === null ? !navigator.webdriver : set === 'on'
   }
@@ -78,6 +82,7 @@ export function createUpdates({ current, changed }) {
   }
 
   async function ask() {
+    if (UPDATE_REPO === null) throw new PlanfileError('E_STATE', 'this app has no releases')
     tried = Date.now()
     const res = await get(LATEST, ASK_MS)
     let version = null
@@ -123,10 +128,10 @@ export function createUpdates({ current, changed }) {
     }, nextCheck(Date.now(), known.at, tried))
   }
 
-  /** { current, version, newer, put, auto, at }: a new object on every read. `version`: the latest release known. */
+  /** { current, version, newer, put, auto, at, none }: a new object on every read. `version`: the latest release known. `none`: this app has no releases. */
   function info() {
     const newer = known.version !== null && compareVersions(known.version, current) > 0
-    return { current, version: known.version, newer, put: newer && read(PUT_KEY) === known.version, auto: isAuto(), at: known.at }
+    return { current, version: known.version, newer, put: newer && read(PUT_KEY) === known.version, auto: isAuto(), at: known.at, none: UPDATE_REPO === null }
   }
 
   return {
@@ -138,10 +143,10 @@ export function createUpdates({ current, changed }) {
     async load() {
       const { version } = known
       if (version === null) throw new PlanfileError('E_STATE', 'no release is known')
-      const res = await get(FILES + 'v' + version + '/planfile.html', FETCH_MS)
+      const res = await get(FILES + 'v' + version + '/' + APP.file + '.html', FETCH_MS)
       if (!res.ok) throw new PlanfileError('E_SERVER_DOWN', 'GitHub did not hand out the file (HTTP ' + res.status + ')')
       const parts = extractParts(res.text)
-      if (!parts || parts.build.split('+')[0] !== version) throw new PlanfileError('E_NOT_PLANFILE', 'what came is not Planfile ' + version)
+      if (!parts || parts.app !== APP.app || parts.build.split('+')[0] !== version) throw new PlanfileError('E_NOT_PLANFILE', 'what came is not ' + APP.name + ' ' + version)
       return { version, build: parts.build, text: res.text }
     },
     /** Open a page of the project: 'notes' says what is new, in the latest version known or else in this one. */

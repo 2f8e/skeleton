@@ -1,7 +1,9 @@
-// Where the releases of Planfile are, and how one is named: for the app (src/platform/updates.js) and for the
+// Where the releases of this app are, and how one is named: for the app (src/platform/updates.js) and for the
 // command-line tool (src/cli/update.js), which holds nothing of src/platform. Who asks, and how, is their business.
+import { APP } from '../parts/app.js'
 
-export const UPDATE_REPO = '2f8e/planfile'
+/** null: the app has no releases, and nothing ever asks. */
+export const UPDATE_REPO = APP.repo
 export const HOME = 'https://github.com/' + UPDATE_REPO
 export const LATEST = 'https://api.github.com/repos/' + UPDATE_REPO + '/releases/latest'
 

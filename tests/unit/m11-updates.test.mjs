@@ -6,6 +6,7 @@ import { suite } from '../lib/assert.mjs'
 import { notesOf } from '../../tools/release-notes.mjs'
 import { compareVersions } from '../../src/core/upgrade.js'
 import { versionOf } from '../../src/core/release.js'
+import { APP } from '../../src/parts/app.js'
 import { nextCheck } from '../../src/platform/updates.js'
 import { notices } from '../../src/app/board/filewords.js'
 import { TABS } from '../../src/app/board/settingstabs.js'
@@ -29,7 +30,7 @@ t.eq(['1.10.0', '1.1.0', '1.0.0', '1.1', '2.0.0'].map((v) => notesOf(log, v)), [
 t.ok(notesOf(read('CHANGELOG.md'), version).length > 100, 'CHANGELOG.md says what is in version ' + version + ', which is the text of its release')
 const updates = read('src/core/release.js') + read('src/platform/updates.js')
 t.eq(Array.from(new Set(updates.match(/https:\/\/[a-z.]+/g))).sort(), ['https://api.github.com', 'https://github.com', 'https://raw.githubusercontent.com'], 'updates.js names three hosts, all of them GitHub\u2019s')
-t.ok(updates.includes("/planfile.html'") && read('.github/workflows/release.yml').includes('git add -f planfile.html'), 'the file the app fetches is the one the workflow puts under the tag')
+t.ok(updates.includes("'/' + APP.file + '.html'") && read('.github/workflows/release.yml').includes('git add -f ' + APP.file + '.html'), 'the file the app fetches is the one the workflow puts under the tag')
 
 // every test file belongs to a part of the workflow
 const parts = Array.from(read('.github/workflows/tests.yml').matchAll(/^ +files: (.+)$/gm), (m) => m[1].trim().split(/\s+/))

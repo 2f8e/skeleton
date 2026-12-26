@@ -1,6 +1,7 @@
 // Entry point of the bundle: the boot sequence of spec section 11 and the public surface of section 15.
 // Boot never writes to the file. Whatever migration or normalisation changed makes the workspace dirty and
 // reaches disk with the first save after linking.
+import { APP } from '../parts/app.js'
 import { createClock, randomClient } from '../core/clock.js'
 import { realNow, realRand } from '../core/env.js'
 import { extractDataText, parseDataText, renderFile, serializeData } from '../core/format.js'
@@ -34,12 +35,12 @@ function capturePage() {
     const el = document.querySelector('meta[name="' + name + '"]')
     return el ? el.getAttribute('content') : null
   }
-  const build = metaOf('planfile-build')
-  const schema = Number(metaOf('planfile-schema'))
-  const rawText = textOf('planfile-data')
+  const build = metaOf(APP.family + '-build')
+  const schema = Number(metaOf(APP.family + '-schema'))
+  const rawText = textOf(APP.family + '-data')
   return {
-    css: textOf('planfile-css'),
-    js: textOf('planfile-js'),
+    css: textOf(APP.family + '-css'),
+    js: textOf(APP.family + '-js'),
     build: build === null ? APP_VERSION : build,
     schema: Number.isInteger(schema) ? schema : SCHEMA,
     rawText,
@@ -67,7 +68,7 @@ function createEmitter() {
       try {
         entry.fn(payload)
       } catch (err) {
-        console.warn('Planfile: a listener for "' + event + '" threw', err)
+        console.warn(APP.name + ': a listener for "' + event + '" threw', err)
       }
     }
   }
@@ -80,11 +81,11 @@ function showBootError(root, page, events, err) {
   const box = document.createElement('div')
   box.setAttribute('data-test', 'boot-error')
   const line = document.createElement('p')
-  line.textContent = 'Planfile cannot read the data in this file: ' + message + '. Nothing has been changed and nothing will be written.'
+  line.textContent = APP.name + ' cannot read the data in this file: ' + message + '. Nothing has been changed and nothing will be written.'
   const link = document.createElement('a')
   link.setAttribute('data-test', 'download-data')
   link.href = URL.createObjectURL(new Blob([page.rawText], { type: 'text/plain' }))
-  link.download = 'planfile-data.json'
+  link.download = APP.file + '-data.json'
   link.textContent = 'Download data'
   box.appendChild(line)
   box.appendChild(link)
@@ -103,7 +104,7 @@ function showBootError(root, page, events, err) {
 }
 
 function boot() {
-  const root = document.getElementById('planfile-app')
+  const root = document.getElementById(APP.family + '-app')
   const page = capturePage() // step 1
   const events = createEmitter()
   const clock = createClock({ now: realNow, client: randomClient(realRand) }) // R3: a new client for each page load
@@ -181,7 +182,7 @@ function boot() {
       if (window.__planfileView === 'workbench') mountWorkbench(planfile, root)
       else mountBoard(planfile, root)
     } catch (err) {
-      console.error('Planfile: the interface failed to start', err)
+      console.error(APP.name + ': the interface failed to start', err)
     }
     const late = held
     held = null

@@ -9,6 +9,7 @@
 // localStorage and nowhere else: never in the file, a draft, a snapshot or the journal. Every page opened from disk
 // shares that storage, so the access asked for is the narrowest there is: the app's own folder in Dropbox, and in
 // Drive (drive.file) the files Planfile made.
+import { APP } from '../parts/app.js'
 import { PlanfileError } from '../core/errors.js'
 import { nextcloudStore, s3Store } from './stores.js'
 
@@ -17,10 +18,10 @@ const ASK_MS = 20000
 const MOVE_MS = 120000 // the whole file, up or down
 const EARLY_MS = 60000 // an access token this close to its end is renewed first
 const SIMPLE_MAX = 5 * 1024 * 1024 // Drive takes more than this in a resumable upload only
-const APP_KEY = 'planfile:cloud-app:'
-const AUTH_KEY = 'planfile:cloud-auth:'
-const FILE_KEY = 'planfile:cloud-file:'
-const SECOND_KEY = 'planfile:cloud-second:'
+const APP_KEY = APP.family + ':cloud-app:'
+const AUTH_KEY = APP.family + ':cloud-auth:'
+const FILE_KEY = APP.family + ':cloud-file:'
+const SECOND_KEY = APP.family + ':cloud-second:'
 
 const str = (x) => (typeof x === 'string' ? x : '')
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x)
@@ -230,7 +231,7 @@ function drive(ask) {
     const query = '?fields=' + FIELDS + '&uploadType='
     if (new Blob([body]).size <= SIMPLE_MAX) {
       if (method === 'PATCH') return metaOf((await get(url + query + 'media', { method, limit: MOVE_MS, headers: { 'Content-Type': HTML }, body })).json)
-      const mark = 'planfile-' + base64url(crypto.getRandomValues(new Uint8Array(18)))
+      const mark = APP.family + '-' + base64url(crypto.getRandomValues(new Uint8Array(18)))
       const parts = new Blob(['--' + mark + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) + '\r\n--' + mark + '\r\nContent-Type: ' + HTML + '\r\n\r\n', body, '\r\n--' + mark + '--\r\n'])
       return metaOf((await get(url + query + 'multipart', { method, limit: MOVE_MS, headers: { 'Content-Type': 'multipart/related; boundary=' + mark }, body: parts })).json)
     }

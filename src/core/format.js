@@ -1,5 +1,6 @@
 // The file format (spec section 6): the data text (F8 to F13), the data block inside a file's text
 // (F2, F3, F5) and the file template (6.1, F7). Works on text only, so it runs in Node and the browser.
+import { APP } from '../parts/app.js'
 import { SEED_STAMP } from './clock.js'
 import { PlanfileError } from './errors.js'
 import { GUIDE } from './guide.js'
@@ -12,8 +13,8 @@ export const BOOKKEEPING = Object.freeze(['rev', 'savedAt', 'savedBy', 'hlc'])
 /** F12: the header keys every file has, in the order they are written. */
 export const HEADER_ORDER = Object.freeze(['format', 'schema', 'docId', 'rev', 'savedAt', 'savedBy', 'hlc'])
 
-const FORMAT = 'planfile'
-const DEFAULT_TITLE = 'Planfile'
+const FORMAT = APP.family
+const DEFAULT_TITLE = APP.name
 const CONTENT_ORDER = Object.freeze(HEADER_ORDER.filter((k) => !BOOKKEEPING.includes(k)))
 
 // Closing tags are assembled from halves so that this source can itself sit inside a script element (B3).
@@ -21,21 +22,23 @@ const CLOSE_SCRIPT = '</scr' + 'ipt>'
 const CLOSE_STYLE = '</sty' + 'le>'
 // The markers a file is searched for are assembled from halves as well: this source is part of the app script,
 // and a damaged file that lacks one of them must not find it again further down, inside the app code (12.3).
-const DATA_MARK = ' id="planfile' + '-data"'
+const DATA_MARK = ' id="' + FORMAT + '-data"'
 const TITLE_OPEN = '<title>'
 const TITLE_CLOSE = '</title>'
-const BUILD_OPEN = '<meta name="planfile' + '-build" content="'
-const SCHEMA_OPEN = '<meta name="planfile' + '-schema" content="'
-const CSS_OPEN = '<style id="planfile' + '-css">'
-const JS_OPEN = '<script id="planfile' + '-js">'
+const BUILD_OPEN = '<meta name="' + FORMAT + '-build" content="'
+const SCHEMA_OPEN = '<meta name="' + FORMAT + '-schema" content="'
+const APP_OPEN = '<meta name="' + FORMAT + '-app" content="' // only in the files of an app that is not the first of its family
+const CSS_OPEN = '<style id="' + FORMAT + '-css">'
+const JS_OPEN = '<script id="' + FORMAT + '-js">'
 
 // The template of spec 6.1, cut where the six variable parts go. The signs of the comment are in halves as well (B3).
 const T_GUIDE = '<' + '!--' + GUIDE + '--' + '>\n'
 const T_HEAD = '<!DOCTYPE html>\n' + T_GUIDE + '<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' + BUILD_OPEN
 const T_SCHEMA = '">\n' + SCHEMA_OPEN
+const T_APP = '">\n' + APP_OPEN
 const T_TITLE = '">\n' + TITLE_OPEN
 const T_CSS = TITLE_CLOSE + '\n' + CSS_OPEN
-const T_DATA = CLOSE_STYLE + '\n</head>\n<body>\n<div id="planfile-app"></div>\n<script type="application/planfile+json"' + DATA_MARK + '>'
+const T_DATA = CLOSE_STYLE + '\n</head>\n<body>\n<div id="' + FORMAT + '-app"></div>\n<script type="application/' + FORMAT + '+json"' + DATA_MARK + '>'
 const T_JS = CLOSE_SCRIPT + '\n' + JS_OPEN
 const T_END = CLOSE_SCRIPT + '\n</body>\n</html>\n'
 
@@ -120,7 +123,7 @@ export function parseDataText(text) {
     throw new PlanfileError('E_NOT_PLANFILE', 'the data block is not valid JSON: ' + err.message)
   }
   if (data === null || typeof data !== 'object' || Array.isArray(data)) throw new PlanfileError('E_NOT_PLANFILE', 'the data block is not a JSON object')
-  if (data.format !== FORMAT) throw new PlanfileError('E_NOT_PLANFILE', 'the data block does not have "format":"planfile"')
+  if (data.format !== FORMAT) throw new PlanfileError('E_NOT_PLANFILE', 'the data block does not have "format":"' + FORMAT + '"')
   if (!Number.isInteger(data.schema)) throw new PlanfileError('E_NOT_PLANFILE', '"schema" is not a whole number')
   if (!Array.isArray(data.records)) throw new PlanfileError('E_NOT_PLANFILE', '"records" is not a list')
   if (data.quarantine === undefined || data.quarantine === null) data.quarantine = []
@@ -209,10 +212,13 @@ export function spliceFile(html, dataText, title) {
   return html.slice(0, block.start) + body + html.slice(block.end)
 }
 
-/** Canonical render (spec 6.2): the file text, exactly the layout of spec 6.1. css, js and dataText go in verbatim. */
-export function renderFile({ css, js, build, schema, title, dataText }) {
+/**
+ * Canonical render (spec 6.2): the file text, exactly the layout of spec 6.1. css, js and dataText go in verbatim.
+ * `app`: which app of the family the code is; not given, this one.
+ */
+export function renderFile({ css, js, build, schema, title, dataText, app = APP.app }) {
   return (
-    T_HEAD + escapeHtml(build) + T_SCHEMA + String(schema) + T_TITLE + escapeHtml(titleText(title)) + T_CSS + css +
+    T_HEAD + escapeHtml(build) + T_SCHEMA + String(schema) + (app === null ? '' : T_APP + escapeHtml(app)) + T_TITLE + escapeHtml(titleText(title)) + T_CSS + css +
     T_DATA + '\n' + dataText + '\n' + T_JS + js + T_END
   )
 }
@@ -227,7 +233,7 @@ function between(html, open, close, from) {
 }
 
 /**
- * The parts of a file that renderFile needs, read from its text: { css, js, build, schema, title }, or null when
+ * The parts of a file that renderFile needs, read from its text: { css, js, build, schema, title, app }, or null when
  * a code block, the build id or a whole-number schema is missing. The app script runs to the LAST closing script
  * tag in the file, and is looked for after the data block first so that nothing inside the data can be mistaken
  * for it (a file with no data block is read from the top).
@@ -246,17 +252,20 @@ export function extractParts(html) {
   const end = html.lastIndexOf(CLOSE_SCRIPT)
   if (end < start) return null
   // F5: the title is the first one before the data block; the app script may hold the same text further down.
-  const title = between(html.slice(0, block && block.mark < at ? block.mark : at), TITLE_OPEN, TITLE_CLOSE, 0)
+  const top = html.slice(0, block && block.mark < at ? block.mark : at)
+  const title = between(top, TITLE_OPEN, TITLE_CLOSE, 0)
+  const app = between(top, APP_OPEN, '"', 0)
   return {
     css,
     js: html.slice(start, end),
     build: unescapeHtml(build),
     schema: Number(schema),
     title: title === null ? DEFAULT_TITLE : unescapeHtml(title),
+    app: app === null ? null : unescapeHtml(app),
   }
 }
 
-/** The workspace name from the `ws` record, or 'Planfile' when there is none (F5). */
+/** The workspace name from the `ws` record, or the app's own name when there is none (F5). */
 export function titleOf(data) {
   const records = (data && data.records) || []
   for (let i = 0; i < records.length; i++) {

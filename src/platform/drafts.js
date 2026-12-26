@@ -3,10 +3,11 @@
 // It lives in localStorage, which is synchronous and so survives a closing window. A draft above 1,000,000
 // characters, or one that localStorage refuses, goes to the IndexedDB database `planfile-drafts` instead and
 // leaves a marker `{ at, baseHash, idb: true }` in localStorage. All of it is best effort (K5).
+import { APP } from '../parts/app.js'
 import { openStore } from './idb.js'
 
-const PREFIX = 'planfile:draft:'
-const DB_NAME = 'planfile-drafts'
+const PREFIX = APP.family + ':draft:'
+const DB_NAME = APP.family + '-drafts'
 const STORE_NAME = 'drafts'
 const SYNC_LIMIT = 1000000
 

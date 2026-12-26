@@ -8,6 +8,7 @@
 // Every command reads a file the same way (readPlanfile, openWorkspace) and writes it the same way (save):
 //   read    text → extractDataText → parseDataText → migrateData → normaliseData → fillMissing → createStore
 //   write   rev + 1, savedAt, savedBy, hlc → serializeData → spliceFile into the text that was read → write in one step
+import { APP } from '../parts/app.js'
 import { CLIENT_EXTERNAL, createClock, randomClient } from '../core/clock.js'
 import { realNow, realRand } from '../core/env.js'
 import { PlanfileError } from '../core/errors.js'
@@ -513,7 +514,7 @@ export function cmdUpdateApp({ file, from, force = false }, io) {
   }
   let next
   try {
-    next = replaceApp(source, dataText, titleOf(raw), { force, currentBuild: parts ? parts.build : null })
+    next = replaceApp(source, dataText, titleOf(raw), { force, currentBuild: parts ? parts.build : null, currentApp: parts ? parts.app : APP.app })
   } catch (err) {
     if (err instanceof PlanfileError && err.code === 'E_OLDER_BUILD') throw fail(err.code, name + ': ' + err.message + ' (use --force to install it anyway)', err.info)
     throw inFile(name, err)
