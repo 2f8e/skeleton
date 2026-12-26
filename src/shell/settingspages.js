@@ -78,7 +78,7 @@ function about(ctx, tools) {
   const page = (words, what) => button(words, { class: 'pf-btn', test: 'set-page-' + what, onclick: () => updates.show(what) })
   const { kids, draw } = ctx.hooks.updater(tools)
   return {
-    kids: [kids, h('h4', { class: 'pf-set-head' }, 'On github.com'), h('div', { class: 'pf-fs-actions' }, page('What is new', 'notes'), page('Project page', 'home'), page('Report a problem', 'report'))],
+    kids: [kids, !updates.info.none && h('h4', { class: 'pf-set-head' }, 'On github.com'), !updates.info.none && h('div', { class: 'pf-fs-actions' }, page('What is new', 'notes'), page('Project page', 'home'), page('Report a problem', 'report'))],
     draw,
   }
 }

@@ -1,4 +1,4 @@
-// What the file menu and Settings show of the file (docs/BOARD.md, "the file is the product's special trait"): the
+// What the file menu and Settings show of the file (docs/PARTS.md): the
 // sheet that merges another file, and two pages of Settings: the history (the conflict journal and the snapshots) and
 // the update of the app. Each says in plain words what the engine will do before it is asked to, and what it did
 // afterwards (docs/API.md 5.5, 5.7, 5.8). The store and the file can change underneath: everything here listens and

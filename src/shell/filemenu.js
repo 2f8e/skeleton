@@ -1,4 +1,4 @@
-// The file menu (docs/BOARD.md, "the file is the product's special trait"): what the chip in the top bar opens.
+// The file menu (docs/PARTS.md): what the chip in the top bar opens.
 // First it says, in words, where the work is and what to do when something is wrong; then it offers everything that
 // can be done with the file. A row the engine would refuse in the present state is dimmed and says why (in its
 // tooltip, to assistive technology, and under the row when it is pressed); nothing in the menu is a dead end.

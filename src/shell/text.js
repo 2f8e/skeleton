@@ -1,5 +1,5 @@
 // Text out of the data where the app's own words stand around it: a name in a tooltip, in a toast, in a note
-// (docs/BOARD.md, rule 13: one of the shared modules). Such a text can be long, and it can hold a mark that turns the
+// (docs/PARTS.md, rule 13: one of the shared modules). Such a text can be long, and it can hold a mark that turns the
 // direction of writing (U+202E, "right-to-left override", and its kin). Left open, the mark turns what stands after
 // the text too: the comma, the next name, the closing quote, the rest of the sentence. What is said here is said
 // once: every module cuts, closes and quotes a text of the data with these.

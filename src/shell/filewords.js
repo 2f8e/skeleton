@@ -1,4 +1,4 @@
-// The words of the file bar and the file menu (docs/BOARD.md, "the file is the product's special trait"): what the
+// The words of the file bar and the file menu (docs/PARTS.md): what the
 // engine reports, said so that someone who has never heard of a file handle can follow it. Pure: no window, no
 // document, nothing of the engine but the values it handed out, so every sentence a person can meet runs in Node
 // and is tested there (tests/unit/m8-file.test.mjs).
@@ -113,8 +113,8 @@ export function moment(iso, now) {
 }
 
 /**
- * A moment (milliseconds) for people, as the card dialog says when a card was created: "Dec 24, 2026, 9:30 AM", in
- * the words of the device. (src/app/board/dialog.js has the same line for itself: modules do not import each other.)
+ * A moment (milliseconds) for people: "Dec 24, 2026, 9:30 AM", in the words of the
+ * device.
  */
 export function stampWords(ms) {
   return new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -122,8 +122,7 @@ export function stampWords(ms) {
 
 /**
  * The value of a time field in words, or null when it is not a time: an instant (`doneAt`, `archivedAt`) as
- * stampWords says it, a calendar day with or without a time of day (`due`, `start`) as the card dialog shows a due
- * date. → { text, exact, datetime }: `exact` is the same moment to the second, with the day of the week and the time
+ * stampWords says it, a calendar day with or without a time of day (`due`, `start`) as a day. → { text, exact, datetime }: `exact` is the same moment to the second, with the day of the week and the time
  * zone, for a tooltip; `datetime` is what a <time> element carries.
  */
 export function timeWords(kind, value) {

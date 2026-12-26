@@ -1,14 +1,11 @@
 # The whole suite (tools/test.mjs), in parts that run next to each other. A test file belongs to the part whose words
 # its path contains; tests/unit/m11-updates.test.mjs checks that no file is left out.
 #
-# Runs for pull requests and for every branch but main. For main, release.yml calls it.
 name: Tests
 
 on:
   push:
-    branches-ignore: [main]
   pull_request:
-  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -24,15 +21,11 @@ jobs:
       matrix:
         include:
           - part: unit
-            files: tests/unit/
+            files: tests/unit/ skeleton/unit/
           - part: engine
             files: browser/m0- browser/m5- browser/m6- browser/m7-
-          - part: board 1
-            files: browser/m8-a browser/m8-b browser/m8-c browser/m8-d browser/m8-f
-          - part: board 2
-            files: browser/m8-i browser/m8-k browser/m8-l browser/m8-m browser/m8-o
-          - part: board 3
-            files: browser/m8-s browser/m8-t
+          - part: interface
+            files: browser/m8- browser/s3- skeleton/browser/
           - part: servers
             files: browser/m9- browser/m10- browser/m11- browser/m12- browser/m13- browser/m14- browser/m15- browser/m16-
     steps:

@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { suite } from '../lib/assert.mjs'
+import { APP } from '../../src/parts/app.js'
 import { SEED_STAMP, makeStamp } from '../../src/core/clock.js'
 import { PlanfileError } from '../../src/core/errors.js'
 import { BOOKKEEPING, HEADER_ORDER, contentKey, emptyData, extractDataText, extractParts, headerOf, locateDataBlock, parseDataText, renderFile, sameHeader, serializeData, sortRecords, spliceFile, titleOf } from '../../src/core/format.js'
@@ -458,6 +459,7 @@ const FILE = renderFile(PARTS)
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     '<meta name="planfile-build" content="0.1.0+3fa9c1d2e4b6">',
     '<meta name="planfile-schema" content="1">',
+    ...(APP.app === null ? [] : ['<meta name="planfile-app" content="' + APP.app + '">']),
     '<title>Workspace name</title>',
     '<style id="planfile-css">CSS</style>',
     '</head>',
@@ -504,7 +506,7 @@ const FILE = renderFile(PARTS)
   t.ok(renderFile({ ...PARTS, title: '' }).includes('<title>Planfile</title>') && renderFile({ ...PARTS, title: undefined }).includes('<title>Planfile</title>'), 'F5 an empty title is written as Planfile')
   t.ok(extractParts(renderFile({ ...PARTS, title: '' })).title === 'Planfile', 'F5 extractParts reads Planfile back')
   const empty = renderFile({ css: '', js: '', build: '0.0.0+000000000000', schema: 1, title: 'x', dataText: EMPTY_TEXT })
-  t.eq(extractParts(empty), { css: '', js: '', build: '0.0.0+000000000000', schema: 1, title: 'x', app: null }, 'extractParts handles empty css and js')
+  t.eq(extractParts(empty), { css: '', js: '', build: '0.0.0+000000000000', schema: 1, title: 'x', app: APP.app }, 'extractParts handles empty css and js')
 
   // The app script ends at the LAST closing script tag; nothing in the data can stand in for it.
   const tail = renderFile({ ...PARTS, js: 'a()' + CLOSE + 'b()' })
@@ -521,7 +523,7 @@ const FILE = renderFile(PARTS)
   t.ok(extractParts(FILE.replace('planfile-schema" content="1"', 'planfile-schema" content="one"')) === null && extractParts(FILE.replace('planfile-schema" content="1"', 'planfile-schema" content="1.5"')) === null, 'extractParts gives null when the schema is not a whole number')
   t.ok(extractParts(FILE.replace('<title>Workspace name</title>\n', '')).title === 'Planfile', 'extractParts: a file without a title reads as Planfile')
   const noBlock = FILE.slice(0, FILE.indexOf('<script type=')) + FILE.slice(FILE.indexOf('<script id="planfile-js">'))
-  t.eq(extractParts(noBlock), { css: PARTS.css, js: PARTS.js, build: PARTS.build, schema: 1, title: PARTS.title, app: null }, 'extractParts still reads the code of a file whose data block is gone (the marker text inside the app script does not mislead it)')
+  t.eq(extractParts(noBlock), { css: PARTS.css, js: PARTS.js, build: PARTS.build, schema: 1, title: PARTS.title, app: APP.app }, 'extractParts still reads the code of a file whose data block is gone (the marker text inside the app script does not mislead it)')
 }
 {
   // F7 against the real build, when there is one.

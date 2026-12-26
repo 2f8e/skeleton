@@ -1,0 +1,12 @@
+/* The pages of the sample app. */
+.sl-page { overflow: auto; padding: 12px 16px; color: var(--pf-on-board); }
+.sl-lists { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.sl-list { width: min(360px, 100%); padding: 8px; border-radius: 12px; background: var(--pf-list); color: var(--pf-text); }
+.sl-head { display: flex; align-items: center; }
+.sl-head h2 { flex: 1; min-width: 0; margin: 4px 8px; font: 600 15px/20px var(--pf-font); overflow-wrap: anywhere; }
+.sl-items { max-width: 640px; margin: 0; padding: 0; list-style: none; }
+.sl-item { display: flex; align-items: center; min-height: 40px; margin-bottom: 8px; border-radius: 8px; background: var(--pf-card); color: var(--pf-text); }
+.pf-app .sl-item .sl-title { flex: 1; min-width: 0; border-color: transparent; background: transparent; }
+.sl-item [aria-pressed="false"] .pf-i { opacity: 0.3; }
+.sl-where { max-width: 40%; padding: 0 8px; overflow: hidden; color: var(--pf-text-2); text-overflow: ellipsis; white-space: nowrap; }
+.sl-page > .pf-input { width: min(360px, 100%); }

@@ -1,4 +1,4 @@
-// The file bar (docs/BOARD.md, "the file is the product's special trait"): a chip in the top bar that always says
+// The file bar (docs/PARTS.md): a chip in the top bar that always says
 // whether the work is in the file and opens the file menu, and banners under the top bar when something about the
 // file needs a decision. It shows what the engine says (planfile.file.status, planfile.file.draft, the events) and
 // calls the file methods from inside the click, as pickers and permission requests demand. It never touches the
@@ -35,7 +35,7 @@ export function fileBar(ctx) {
 }
 
 /**
- * The file bar of one page. `ctx` is the board context of src/app/board/render.js.
+ * The file bar of one page. `ctx` is the board context of src/shell/frame.js.
  * → { chip, banners, paint() }: `chip` goes into the top bar, `banners` under it; `paint()` redraws both from the
  * engine (it is called on every status, change and file event; a banner that has not changed keeps its elements).
  */

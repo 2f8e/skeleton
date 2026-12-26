@@ -1,4 +1,4 @@
-// DOM helpers of the board (docs/BOARD.md rule 5): elements are built node by node and text goes in as text. There
+// DOM helpers of the board (docs/PARTS.md rule 5): elements are built node by node and text goes in as text. There
 // is no HTML string anywhere in the board, icons included.
 
 const SVG_NS = 'http://www.w3.org/2000/svg'

@@ -1,5 +1,5 @@
-/* filemenu: styles of the file chip as a button, the file menu (src/app/board/filemenu.js), its sheets
-   (src/app/board/filesheets.js). docs/BOARD.md.
+/* filemenu: styles of the file chip as a button, the file menu (src/shell/filemenu.js), its sheets
+   (src/shell/filesheets.js). docs/PARTS.md.
    Colours come from tokens.css; sizes sit on a 4 px grid. */
 
 /* ---- the chip is a button that opens the file menu ---- */

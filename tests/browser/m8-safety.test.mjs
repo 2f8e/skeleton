@@ -1,4 +1,4 @@
-// U20 for the whole board (docs/BOARD.md rule 5): text that a person or a file brings in never becomes markup or
+// U20 for the whole board (docs/PARTS.md rule 5): text that a person or a file brings in never becomes markup or
 // code, and never breaks the file. The built file, opened with { view: 'board' }, every real module in place.
 //
 // The corpus of hostile and awkward text is the one of tests/unit/m8-safety.test.mjs. It is built a second time
@@ -308,22 +308,17 @@ function installPage() {
   /** The canvas: list headers, collapsed strips, tiles, label chips. */
   W.canvas = (fx) => {
     const out = findings()
-    const canvas = one('canvas')
+    const canvas = one('bench')
     fx.rows.forEach((row, i) => {
       const name = corpus()[i].name
       const col = byId('list-column', row.list, canvas)
       const tile = byId('card-tile', row.card, canvas)
-      if (!col || !tile) return out.say(name + ': its list or its card is not on the canvas')
+      if (!col || !tile) return out.say(name + ': its list or its card is not on the page')
       const head = one('list-name', col)
       out.add(name + ', list name', head.textContent, fit(i, 200))
-      out.add(name + ', list name tooltip', head.getAttribute('title'), fit(i, 200))
-      out.add(name + ', list aria-label', col.getAttribute('aria-label'), fit(i, 200))
       out.add(name + ', card title', one('card-title', tile).textContent, fit(i, 500))
-      const chip = one('card-label', tile)
-      out.add(name + ', label chip', chip && chip.textContent, fit(i, 60))
-      out.add(name + ', label chip tooltip', chip && chip.getAttribute('title'), fit(i, 60))
       fits(out, name + ', tile', tile, true)
-      fits(out, name + ', list header', col.querySelector('.pf-list-head'), true)
+      fits(out, name + ', list header', head, true)
       const c = col.getBoundingClientRect()
       const r = tile.getBoundingClientRect()
       if (r.left < c.left - 0.5 || r.right > c.right + 0.5 || c.width > 340) out.say(name + ': the tile (' + Math.round(r.width) + ' px) does not stay inside its list (' + Math.round(c.width) + ' px)')
@@ -334,320 +329,8 @@ function installPage() {
           break
         }
       }
-      if (row.folded) {
-        const strip = byId('list-column', row.folded, canvas)
-        const btn = strip && one('list-name', strip)
-        if (!btn) return out.say(name + ': its collapsed list is not on the canvas')
-        out.add(name + ', collapsed list name', btn.textContent, fit(i, 200))
-        out.add(name + ', collapsed list tooltip', btn.getAttribute('title'), fit(i, 200) + ' (collapsed: press to expand)')
-        if (strip.getBoundingClientRect().width > c.width) out.say(name + ': the collapsed list is wider than an open one')
-        fits(out, name + ', collapsed list', strip, true)
-      }
     })
     if (document.scrollingElement.scrollWidth > window.innerWidth) out.say('the page scrolls sideways: ' + document.scrollingElement.scrollWidth + ' px in a window of ' + window.innerWidth)
-    return out
-  }
-
-  /** The top bar and the page title, with every entry in turn as workspace name, board name and description. */
-  W.topbar = async (fx) => {
-    const out = findings()
-    const s = store()
-    const before = [val('ws', 'name'), val(fx.board, 'name'), val(fx.board, 'desc')]
-    const title = () => document.querySelector('title').textContent
-    for (let i = 0; i < corpus().length; i++) {
-      const name = corpus()[i].name
-      const text = corpus()[i].text
-      const short = fit(i, 200)
-      s.tx('outside', (tx) => {
-        tx.update('ws', { name: short })
-        tx.update(fx.board, { name: short, desc: text })
-      })
-      try {
-        await until(() => one('board-name').textContent === short && one('brand').textContent === short && title() === short + ' \u00b7 ' + short, 'the top bar to show ' + name, 20000)
-      } catch (err) {
-        out.add(name + ', board name', one('board-name').textContent, short)
-        out.add(name + ', brand', one('brand').textContent, short)
-        out.add(name + ', page title', title(), short + ' \u00b7 ' + short)
-        break
-      }
-      out.add(name + ', workspace name', one('workspace-name').textContent, short)
-      if (!one('workspace-name').getAttribute('title').startsWith(short + ': ')) out.add(name + ', workspace tooltip', one('workspace-name').getAttribute('title'), short + ': \u2026')
-      const desc = one('board-desc')
-      // one line of at most 160 characters: blanks and line ends as one blank, cut where it is longer, between two
-      // characters as a reader sees them (so it can be some characters short of 160)
-      const flat = text.replace(/\s+/g, ' ').trim()
-      // (a line that needs no cut is shown as it is)
-      if (desc.textContent !== flat && desc.textContent.trimEnd() !== (window.__fit(flat, 160) || '')) out.add(name + ', description in the bar', desc.textContent, window.__fit(flat, 160))
-      out.add(name + ', description tooltip', desc.parentNode.getAttribute('title'), desc.textContent)
-      if (halved(desc.textContent)) out.say(name + ': the description in the bar ends in half a character')
-      fits(out, name + ', top bar', document.querySelector('.pf-top'))
-      if (document.scrollingElement.scrollWidth > window.innerWidth) out.say(name + ': the page scrolls sideways')
-    }
-    s.tx('outside', (tx) => {
-      tx.update('ws', { name: before[0] })
-      tx.update(fx.board, { name: before[1], desc: before[2] })
-    })
-    await until(() => one('board-name').textContent === before[1], 'the top bar to show the board again')
-    return out
-  }
-
-  /** The card dialog of every entry; with `editors`, every editor of it opened and left without a change. */
-  W.dialogs = async (fx, editors) => {
-    const out = findings()
-    const s = store()
-    const tidied = (W.tidied = [])
-    // (the first wait that is in vain ends the walk: a page that is broken is not asked ninety times)
-    cards: for (let i = 0; i < corpus().length; i++) {
-      const entry = corpus()[i]
-      const name = entry.name
-      const row = fx.rows[i]
-      byId('card-tile', row.card).click()
-      let dlg
-      try {
-        dlg = await until(() => byId('card-dialog', row.card), 'the dialog of ' + name)
-      } catch (err) {
-        out.say(String(err.message))
-        break
-      }
-      out.add(name + ', dialog aria-label', dlg.getAttribute('aria-label'), 'Card: ' + fit(i, 500))
-      out.add(name + ', dialog title', one('dialog-title', dlg).textContent, fit(i, 500))
-      out.add(name + ', dialog list', one('dialog-list', dlg).textContent, fit(i, 200))
-      const chip = one('dialog-label', dlg)
-      out.add(name + ', dialog label', chip && chip.textContent, fit(i, 60))
-      out.add(name + ', dialog label tooltip', chip && chip.getAttribute('title'), fit(i, 60))
-      out.add(name + ', dialog labels aria-label', one('dialog-labels', dlg).getAttribute('aria-label'), 'Labels: ' + fit(i, 60))
-      const item = byId('dialog-check-item', row.check, dlg)
-      out.add(name + ', checklist item', item && one('dialog-check-text', item).textContent, fit(i, 500))
-      out.add(name + ', checklist tick aria-label', item && one('dialog-check-tick', item).getAttribute('aria-label'), fit(i, 500))
-      markdownOk(out, name + ', description', one('dialog-desc', dlg), entry)
-      fits(out, name + ', dialog', dlg)
-      fits(out, name + ', description', one('dialog-desc', dlg))
-      fits(out, name + ', dialog heading', dlg.querySelector('.pf-dlg-head'))
-      if (editors && editors.includes(i)) {
-        let version = s.version
-        const oneLine = !/[\r\n]/.test(fit(i, 500))
-        // each editor: opened, read, left with Escape; opened again, left by taking the focus away
-        const fields = [
-          ['title', () => one('dialog-title', dlg).click(), 'dialog-title-input', fit(i, 500)],
-          ['checklist item', () => one('dialog-check-text', item).click(), 'dialog-check-input', fit(i, 500)],
-          ['description', () => one('dialog-desc-edit', dlg).click(), 'dialog-desc-input', entry.text],
-        ]
-        for (const [what, open, test, want] of fields) {
-          for (const leave of ['Escape', 'blur']) {
-            open()
-            let field
-            try {
-              field = await until(() => one(test, dlg), 'the ' + what + ' field of ' + name, 20000)
-            } catch (err) {
-              out.say(String(err.message))
-              break cards
-            }
-            out.add(name + ', ' + what + ' field', field.value, inField(field, want))
-            if (leave === 'Escape') field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
-            else if (what === 'description') one('dialog-desc-cancel', dlg).click()
-            else field.blur()
-            try {
-              await until(() => !one(test, dlg), 'the ' + what + ' field of ' + name + ' to close after ' + leave, 20000)
-            } catch (err) {
-              out.say(String(err.message))
-              break cards
-            }
-            if (s.version !== version) {
-              if (leave === 'Escape' || what === 'description' || oneLine) out.say(name + ': the ' + what + ' field, opened and left (' + leave + ') without a change, changed the store')
-              else tidied.push(name + ', ' + what)
-              // Undo takes it back: the text is what the file brought again
-              if (s.canUndo) s.undo()
-              version = s.version
-            }
-          }
-        }
-        out.add(name + ', title after the editors', val(row.card, 'title'), fit(i, 500))
-        out.add(name + ', checklist item after the editors', val(row.check, 'text'), fit(i, 500))
-        out.add(name + ', description after the editors', val(row.card, 'desc'), entry.text)
-      }
-      one('dialog-close', dlg).click()
-      try {
-        await until(() => !one('card-dialog'), 'the dialog of ' + name + ' to close', 20000)
-      } catch (err) {
-        out.say(String(err.message))
-        break
-      }
-    }
-    return out
-  }
-
-  /** The move picker: the names of every board and of every list, as options of its two selects. */
-  W.movePicker = async (fx) => {
-    const out = findings()
-    await arrived()
-    const pop = one('move-pop')
-    if (!pop) return ['the move picker is not open']
-    const options = (name) => new Map(Array.from(one(name, pop).options).map((o) => [o.value, o.textContent]))
-    const boards = options('move-to-board')
-    const lists = options('move-to-list')
-    fx.rows.forEach((row, i) => {
-      out.add(corpus()[i].name + ', board option', boards.get(row.other), fit(i, 200))
-      out.add(corpus()[i].name + ', list option', lists.get(row.list), fit(i, 200))
-    })
-    fits(out, 'the move picker', pop)
-    for (const name of ['move-to-board', 'move-to-list']) {
-      const r = one(name, pop).getBoundingClientRect()
-      const p = pop.getBoundingClientRect()
-      if (r.right > p.right + 0.5 || r.left < p.left - 0.5) out.say(name + ' is wider than the picker')
-    }
-    return out
-  }
-
-  /** The "Move all cards to…" view of a list menu: every other list by name. */
-  W.listTargets = async (fx) => {
-    const out = findings()
-    await arrived()
-    const pop = one('list-menu-pop')
-    if (!pop) return ['the list menu is not open']
-    fx.rows.forEach((row, i) => {
-      const target = byId('list-menu-target', row.list, pop)
-      if (i === 0) return
-      if (!target) return out.say(corpus()[i].name + ': no row for its list')
-      out.add(corpus()[i].name + ', target tooltip', target.getAttribute('title'), fit(i, 200))
-      out.add(corpus()[i].name + ', target', target.querySelector('.pf-menu-label').textContent, fit(i, 200))
-    })
-    fits(out, 'the list menu', pop)
-    return out
-  }
-
-  /** The label picker: every label by name; then the editor of each. */
-  W.labels = async (fx, editors) => {
-    const out = findings()
-    const pop = one('label-picker')
-    if (!pop) return ['the label picker is not open']
-    await arrived()
-    for (let i = 0; i < corpus().length; i++) {
-      const name = corpus()[i].name
-      const row = byId('label-row', fx.rows[i].label, pop)
-      if (!row) {
-        out.say(name + ': no row for its label')
-        continue
-      }
-      out.add(name + ', label name', one('label-name', row).textContent, fit(i, 60))
-      out.add(name + ', label tooltip', one('label-toggle', row).getAttribute('title'), fit(i, 60))
-      const colour = val(fx.rows[i].label, 'color')
-      out.add(name + ', label aria-label', one('label-toggle', row).getAttribute('aria-label'), fit(i, 60) + ', ' + colour)
-      out.add(name + ', label pen aria-label', one('label-edit', row).getAttribute('aria-label'), 'Edit the label ' + fit(i, 60) + ', ' + colour)
-      const r = row.getBoundingClientRect()
-      const p = pop.getBoundingClientRect()
-      if (r.right > p.right + 0.5 || row.scrollWidth > row.clientWidth + 1) out.say(name + ': its label row is wider than the picker')
-      if (!editors || i % editors !== 0) continue
-      one('label-edit', row).click()
-      const field = await until(() => (shown(one('label-name-input', pop)) ? one('label-name-input', pop) : null), 'the label editor of ' + name)
-      out.add(name + ', label name field', field.value, inField(field, fit(i, 60)))
-      out.add(name + ', label preview', one('label-preview', pop).textContent, field.value)
-      fits(out, name + ', label editor', pop)
-      one('label-back', pop).click()
-      await until(() => shown(one('label-list-pane', pop)) && !shown(one('label-name-input', pop)), 'the label list to come back')
-    }
-    fits(out, 'the label picker', pop)
-    return out
-  }
-
-  /** The filter popover: every label by name. */
-  W.filterPop = async (fx) => {
-    const out = findings()
-    await arrived()
-    const pop = one('filter-pop')
-    if (!pop) return ['the filter popover is not open']
-    fx.rows.forEach((row, i) => {
-      const item = byId('filter-label', row.label, pop)
-      out.add(corpus()[i].name + ', filter label', item && item.querySelector('.pf-chip').textContent, fit(i, 60))
-    })
-    fits(out, 'the filter popover', pop)
-    return out
-  }
-
-  /** The board switcher: every board by name, its description as the tooltip. */
-  W.switcher = async (fx) => {
-    const out = findings()
-    await arrived()
-    const pop = one('board-menu')
-    if (!pop) return ['the board switcher is not open']
-    out.add('workspace row', one('workspace-row-name', pop).textContent, val('ws', 'name'))
-    fx.rows.forEach((row, i) => {
-      const name = corpus()[i].name
-      const option = byId('board-option', row.other, pop)
-      if (!option) return out.say(name + ': no row for its board')
-      out.add(name + ', board option', option.querySelector('.pf-menu-label').textContent, fit(i, 200))
-      const tip = option.getAttribute('title')
-      if (tip !== corpus()[i].text && !quotes(tip || '', corpus()[i].text.trim()) && !(tip && corpus()[i].text.replace(/\s+/g, ' ').trim().startsWith(tip.replace(/\u2026$/, '')))) out.add(name + ', board option tooltip', tip, corpus()[i].text)
-      out.add(name + ', board option menu aria-label', option.parentNode.querySelector('[data-test="board-option-menu"]').getAttribute('aria-label'), 'Rename, archive or delete \u201c' + fit(i, 200) + '\u201d')
-      if (option.scrollWidth > option.clientWidth + 1) out.say(name + ': its board row is wider than the switcher')
-    })
-    fits(out, 'the board switcher', pop)
-    return out
-  }
-
-  /** The boards sheet: every board by name, its description in its field. */
-  W.boardsSheet = async (fx) => {
-    const out = findings()
-    await arrived()
-    const sheet = one('boards-sheet')
-    if (!sheet) return ['the boards sheet is not open']
-    out.add('workspace', one('boards-workspace', sheet).textContent, val('ws', 'name'))
-    fx.rows.forEach((row, i) => {
-      const name = corpus()[i].name
-      const el = byId('board-row', row.other, sheet)
-      if (!el) return out.say(name + ': no row for its board')
-      out.add(name + ', board row name', one('board-row-name', el).textContent, fit(i, 200))
-      const field = one('board-row-desc', el)
-      out.add(name + ', board row description', field.value, inField(field, corpus()[i].text))
-      if (!field.getAttribute('aria-label').includes(fit(i, 200))) out.add(name + ', description aria-label', field.getAttribute('aria-label'), 'Description of ' + fit(i, 200))
-      for (const test of ['board-grip', 'board-row-up', 'board-row-down', 'board-row-archive', 'board-row-delete']) {
-        const label = one(test, el) && one(test, el).getAttribute('aria-label')
-        if (!label || !label.includes(fit(i, 200))) out.add(name + ', ' + test + ' aria-label', label, '\u2026' + fit(i, 200) + '\u2026')
-      }
-      const r = el.getBoundingClientRect()
-      const p = sheet.getBoundingClientRect()
-      if (r.right > p.right + 0.5 || r.left < p.left - 0.5 || el.scrollWidth > el.clientWidth + 1) out.say(name + ': its board row is wider than the sheet')
-    })
-    fits(out, 'the boards sheet', sheet)
-    return out
-  }
-
-  /** The archive drawer, one tab: every row is drawn (the list draws more as it is scrolled), then read. */
-  W.archive = async (fx, tab) => {
-    const out = findings()
-    const drawer = one('archive-drawer')
-    if (!drawer) return ['the archive is not open']
-    one('archive-tab-' + tab, drawer).click()
-    const kind = tab === 'cards' ? 'archive-card' : 'archive-list'
-    const scroll = one('archive-scroll', drawer)
-    const want = fx.rows.length
-    try {
-      await until(() => {
-        scroll.scrollTop = scroll.scrollHeight
-        return all(kind, drawer).length >= want
-      }, 'all ' + want + ' archived ' + tab + ' to be drawn (' + all(kind, drawer).length + ' are)', 20000)
-    } catch (err) {
-      out.say(String(err.message))
-    }
-    await arrived()
-    out.add('archive scope', one('archive-scope', drawer).textContent, 'Archive of ' + val(fx.board, 'name'))
-    fx.rows.forEach((row, i) => {
-      const name = corpus()[i].name
-      const el = byId(kind, tab === 'cards' ? row.gone : row.shelf, drawer)
-      if (!el) return out.say(name + ': no row in the archive')
-      if (tab === 'cards') {
-        out.add(name + ', archived card', one('archive-card-title', el).textContent, fit(i, 500))
-        const chip = one('archive-card-label', el)
-        out.add(name + ', archived card label', chip && chip.textContent, fit(i, 60))
-        out.add(name + ', archived card label tooltip', chip && chip.getAttribute('title'), fit(i, 60))
-        const from = one('archive-card-from', el)
-        out.add(name + ', archived card list tooltip', from.getAttribute('title'), fit(i, 200))
-        if (!quotes(from.textContent, fit(i, 200))) out.add(name + ', archived card list', from.textContent, 'from ' + fit(i, 200))
-      } else out.add(name + ', archived list', one('archive-list-name', el).textContent, fit(i, 200))
-      const r = el.getBoundingClientRect()
-      const p = drawer.getBoundingClientRect()
-      if (r.right > p.right + 0.5 || r.left < p.left - 0.5 || el.scrollWidth > el.clientWidth + 1) out.say(name + ': its archive row is wider than the drawer')
-    })
-    fits(out, 'the archive drawer', drawer)
     return out
   }
 
@@ -669,53 +352,6 @@ function installPage() {
     const now = idsOf(fx, type, parent)
     known[key] = new Set(now)
     return now.filter((id) => !was.has(id))
-  }
-  /** The same, once there is at least one. */
-  W.made = async (fx, type, parent) => {
-    const key = type + ' ' + parent
-    await until(() => idsOf(fx, type, parent).some((id) => !(known[key] || new Set()).has(id)), 'a new ' + type, 20000)
-    return W.fresh(fx, type, parent)
-  }
-  /** One record's own text fields, for a text that can cross the driver (it was typed through it). */
-  W.fields = (fx, ids) => ids.map((id) => ['name', 'title', 'desc', 'text'].map((field) => val(id, field)).filter((v) => typeof v === 'string'))
-  /** A list, a card on it and (when its dialog is open) what the dialog shows: all of it is what the store holds. */
-  W.shownCard = (fx, ids, i) => {
-    const out = findings()
-    const col = byId('list-column', ids.list)
-    const tile = byId('card-tile', ids.card)
-    out.add('list header', col && one('list-name', col).textContent, val(ids.list, 'name'))
-    out.add('tile', tile && one('card-title', tile).textContent, val(ids.card, 'title'))
-    if (tile) fits(out, 'tile', tile, true)
-    const dlg = byId('card-dialog', ids.card)
-    if (!dlg) return out
-    out.add('dialog title', one('dialog-title', dlg).textContent, val(ids.card, 'title'))
-    if (ids.check) out.add('checklist item', one('dialog-check-text', byId('dialog-check-item', ids.check, dlg)).textContent, val(ids.check, 'text'))
-    if (ids.label) out.add('label chip', byId('dialog-label', ids.label, dlg) && byId('dialog-label', ids.label, dlg).textContent, val(ids.label, 'name'))
-    if (i !== null && i !== undefined) markdownOk(out, 'description', one('dialog-desc', dlg), corpus()[i])
-    fits(out, 'dialog', dlg)
-    return out
-  }
-  /** The top bar and the page title show what the store holds. */
-  W.shownBar = (fx, board) => {
-    const out = findings()
-    out.add('board name', one('board-name').textContent, val(board, 'name'))
-    out.add('workspace', one('workspace-name').textContent, val('ws', 'name'))
-    out.add('brand', one('brand').textContent, val('ws', 'name'))
-    out.add('page title', document.querySelector('title').textContent, val(board, 'name') + ' \u00b7 ' + val('ws', 'name'))
-    fits(out, 'top bar', document.querySelector('.pf-top'))
-    return out
-  }
-  /** The picture that follows the pointer in a drag: it carries the title or the name as text, and is no wider than a list. */
-  W.ghost = (fx, id) => {
-    const out = findings()
-    const ghost = one('drag-ghost')
-    if (!ghost) return ['no ghost']
-    const text = store().get(id).type === 'card' ? val(id, 'title') : val(id, 'name')
-    if (!ghost.textContent.includes(text)) out.add('ghost', ghost.textContent, text)
-    fits(out, 'ghost', ghost, true)
-    if (ghost.getBoundingClientRect().width > 340) out.say('the ghost is ' + Math.round(ghost.getBoundingClientRect().width) + ' px wide')
-    if (ghost.querySelector('[data-test], [data-id], [id], [tabindex]')) out.say('the ghost kept a data-test, a data-id, an id or a tabindex')
-    return out
   }
 
   // ---- the file side ----
@@ -749,9 +385,9 @@ function installPage() {
     out.add('merged board name', val(fx.board, 'name'), fit(at(names[1]), 200))
     out.add('merged board description', val(fx.board, 'desc'), corpus()[at(names[2])].text)
     // (the bar and the title of the page follow with the next paint: they are read when it has come)
-    await until(() => one('brand').textContent === val('ws', 'name'), 'the bar to show the merged name', 4000).catch(() => null)
-    out.add('workspace in the bar', one('brand').textContent, val('ws', 'name'))
-    out.add('page title', document.querySelector('title').textContent, one('board-name').textContent + ' \u00b7 ' + val('ws', 'name'))
+    await until(() => one('workspace-name').textContent === val('ws', 'name'), 'the bar to show the merged name', 4000).catch(() => null)
+    out.add('workspace in the bar', one('workspace-name').textContent, val('ws', 'name'))
+    out.add('page title', document.querySelector('title').textContent, val('ws', 'name'))
     return out
   }
   /** The conflict journal: one item for every value of this page that lost, each saying what was lost, as text. */
@@ -898,7 +534,7 @@ function installPage() {
       const chip = one('file-chip')
       named('chip tooltip', chip.getAttribute('title'))
       named('chip aria-label', chip.getAttribute('aria-label'))
-      out.add('conflict, the workspace in the bar', one('brand').textContent, wsName)
+      out.add('conflict, the workspace in the bar', one('workspace-name').textContent, wsName)
       fits(out, 'conflict, top bar', document.querySelector('.pf-top'))
       if (document.scrollingElement.scrollWidth > window.innerWidth) out.say('conflict: the page scrolls sideways')
       one('banner-options', banner).click()
@@ -937,9 +573,9 @@ function installPage() {
     out.add('the read-only banner', banner.textContent, 'Read-only. This file was saved by a newer Planfile. You can look around, but changes need the newer app.')
     fits(out, 'the read-only banner', banner)
     out.add('workspace name in the store', val('ws', 'name'), wsName)
-    out.add('workspace in the bar', one('brand').textContent, wsName)
+    out.add('workspace in the bar', one('workspace-name').textContent, wsName)
     out.add('board in the bar', one('board-name').textContent, boardName)
-    out.add('page title', document.querySelector('title').textContent, boardName + ' \u00b7 ' + wsName)
+    out.add('page title', document.querySelector('title').textContent, wsName)
     out.add('the chip', one('file-status', one('file-chip')).textContent, 'Read-only')
     fits(out, 'the top bar', document.querySelector('.pf-top'))
     if (document.scrollingElement.scrollWidth > window.innerWidth) out.say('the page scrolls sideways')
@@ -1015,9 +651,9 @@ function installPage() {
       if (/[<>"]/.test(title.raw)) out.say(name + ': the title element of the file holds a raw <, > or quote')
       if (text.split('</scr' + 'ipt>').length !== 3 || text.slice(0, text.indexOf('<style')).split('<title>').length !== 2) out.say(name + ': the file has more script ends or titles than it should')
       // (the bar and the title of the page follow with the next paint: they are read when it has come)
-      await until(() => one('brand').textContent === want, 'the bar to show the name', 4000).catch(() => null)
-      out.add(name + ', page title', document.querySelector('title').textContent, val(fx.board, 'name') + ' \u00b7 ' + want)
-      out.add(name + ', brand', one('brand').textContent, want)
+      await until(() => one('workspace-name').textContent === want, 'the bar to show the name', 4000).catch(() => null)
+      out.add(name + ', page title', document.querySelector('title').textContent, want)
+      out.add(name + ', brand', one('workspace-name').textContent, want)
     }
     return out
   }
@@ -1025,10 +661,9 @@ function installPage() {
   W.wsIs = (fx, name) => {
     const out = findings()
     out.add('workspace name', val('ws', 'name'), fit(corpus().findIndex((e) => e.name === name), 200))
-    out.add('brand', one('brand').textContent, val('ws', 'name'))
+    out.add('brand', one('workspace-name').textContent, val('ws', 'name'))
     return out
   }
-
 
   // ---- toasts that quote a name ----
   const LAYERS = '.pf-layers .pf-pop, .pf-layers .pf-sheet, .pf-layers [role="dialog"], .pf-layers [role="menu"]'
@@ -1048,169 +683,6 @@ function installPage() {
   const choose = (select, value) => {
     select.value = value
     select.dispatchEvent(new Event('change', { bubbles: true }))
-  }
-  /**
-   * Each action that ends in a toast with a name in it, done through its menu for every entry of `sample`; the
-   * toast is read, and the action is undone. `few` are the entries whose board is archived and deleted in the
-   * boards sheet and whose list and card are restored from the archive; `twice` those shown as the open board.
-   */
-  W.quoting = async (fx, sample, few, twice) => {
-    const out = findings()
-    const s = store()
-    const seen = (W.quoted = [])
-    // every record with what it says and where it is: the same before and after
-    const counts = () => ['board', 'list', 'card', 'label', 'check'].map((type) => s.list(type).length + ':' + window.__hash(JSON.stringify(s.list(type).map((rec) => [rec.id, rec.name, rec.title, rec.desc, rec.text, rec.board, rec.list, rec.card, rec.labels, rec.archived === true, rec.pos])))).join(' ')
-    const before = counts()
-    let dead = false
-    /** The toast that holds `word` and names `name`. */
-    const told = async (what, word, name) => {
-      const texts = () => all('toast-text').map((el) => el.textContent)
-      let text = null
-      try {
-        text = await until(() => texts().find((x) => x.includes(word) && quotes(x, name)) || null, 'the toast', 20000)
-      } catch (err) {
-        dead = true // one toast that does not come is told; the walk does not wait for the others as well
-        return out.say(what + ': no toast names it: ' + esc(JSON.stringify(texts()).slice(0, 220)))
-      }
-      seen.push(text)
-      if (halved(text)) out.say(what + ': half a character in the toast "' + esc(text) + '"')
-      const toast = all('toast').find((el) => el.textContent.includes(text))
-      if (!toast) return
-      await until(() => toast.getBoundingClientRect().right <= window.innerWidth + 0.5 && toast.getBoundingClientRect().left >= -0.5, 'the toast to be in the window', 1500).catch(() => null)
-      fits(out, what + ', its toast', toast)
-    }
-    const step = async (what, fn, keep) => {
-      if (dead) return
-      const version = s.version
-      try {
-        await fn()
-      } catch (err) {
-        out.say(what + ': ' + esc(err.message))
-      }
-      await closeLayers()
-      if (!keep && s.version !== version && s.canUndo) s.undo()
-    }
-    for (const i of sample) {
-      const name = corpus()[i].name
-      const row = fx.rows[i]
-      const from = fx.rows[i === 0 ? 1 : 0]
-      await step(name + ', "Copy list"', async () => {
-        await press(() => one('list-menu', byId('list-column', row.list)), 'the list menu')
-        await press(() => one('list-menu-copy'), '"Copy list"')
-        await told(name + ', "Copy list"', 'Copied', fit(i, 200))
-      })
-      await step(name + ', "Move all cards"', async () => {
-        await press(() => one('list-menu', byId('list-column', from.list)), 'the list menu')
-        await press(() => one('list-menu-move-all'), '"Move all cards"')
-        await press(() => byId('list-menu-target', row.list), 'its row')
-        await told(name + ', "Move all cards"', 'Moved', fit(i, 200))
-      })
-      await step(name + ', a card moved to another board', async () => {
-        await press(() => one('card-menu', byId('card-tile', from.card)), 'the card menu')
-        await press(() => one('card-menu-move'), '"Move"')
-        const pop = await until(() => one('move-pop'), 'the move picker')
-        choose(one('move-to-board', pop), row.other)
-        await until(() => Array.from(one('move-to-list', pop).options).some((o) => o.value === row.far), 'the lists of the other board')
-        choose(one('move-to-list', pop), row.far)
-        one('move-go', pop).click()
-        await told(name + ', a card moved to another board', 'moved to', fit(i, 200))
-        const text = seen[seen.length - 1] || ''
-        if (text.split('"').length < 5 && text.split('\u201c').length < 3) out.say(name + ': the toast of a move to another board names one thing only: "' + esc(text) + '"')
-      })
-      // The same move, to a list with a plain name: what the toast quotes after "on" is the board, and nothing else is.
-      await step(name + ', the board in "Card moved to \u2026 on \u2026"', async () => {
-        const was = val(row.far, 'name')
-        s.tx('outside', (tx) => tx.update(row.far, { name: 'Plain list' }))
-        try {
-          await press(() => one('card-menu', byId('card-tile', from.card)), 'the card menu')
-          await press(() => one('card-menu-move'), '"Move"')
-          const pop = await until(() => one('move-pop'), 'the move picker')
-          choose(one('move-to-board', pop), row.other)
-          await until(() => Array.from(one('move-to-list', pop).options).some((o) => o.value === row.far), 'the lists of the other board')
-          choose(one('move-to-list', pop), row.far)
-          const version = s.version
-          one('move-go', pop).click()
-          await told(name + ', the board in "Card moved to \u2026 on \u2026"', 'Plain list', fit(i, 200))
-          const text = seen[seen.length - 1] || ''
-          const said = /^Card moved to ["\u201c]Plain list["\u201d] on ["\u201c]([\s\S]*)["\u201d]$/.exec(text)
-          if (!said || !quotes(said[1], fit(i, 200)) || !(said[1] === fit(i, 200) || said[1].endsWith('\u2026'))) out.say(name + ': the toast of a move to another board does not name the board, whole or cut short, between its quotes: "' + esc(text) + '"')
-          await closeLayers()
-          if (s.version !== version && s.canUndo) s.undo()
-          await until(() => val(from.card, 'list') === from.list, 'the undo of the move', 20000)
-        } finally {
-          s.tx('outside', (tx) => tx.update(row.far, { name: was }))
-        }
-      }, true)
-      await step(name + ', a label deleted', async () => {
-        await press(() => one('card-menu', byId('card-tile', row.card)), 'the card menu')
-        await press(() => one('card-menu-labels'), '"Labels"')
-        const picker = await until(() => one('label-picker'), 'the label picker')
-        await press(() => one('label-edit', byId('label-row', row.label, picker)), 'the pen of its label')
-        await press(() => (shown(one('label-delete', picker)) ? one('label-delete', picker) : null), '"Delete"')
-        await told(name + ', a label deleted', 'Deleted', fit(i, 60))
-      })
-    }
-    // the boards sheet: a board archived, a board deleted
-    await step('the boards sheet', async () => {
-      await press(() => one('board-picker'), 'the board picker')
-      await press(() => one('boards-manage'), '"Manage boards"')
-      const sheet = await until(() => one('boards-sheet'), 'the boards sheet')
-      for (const i of few) {
-        const name = corpus()[i].name
-        for (const [test, word] of [['board-row-archive', 'Archived'], ['board-row-delete', 'Deleted']]) {
-          if (dead) return
-          const version = s.version
-          await press(() => one(test, byId('board-row', fx.rows[i].other, sheet)), test)
-          await told(name + ', ' + test, word, fit(i, 200))
-          if (s.version !== version && s.canUndo) s.undo()
-          await until(() => byId('board-row', fx.rows[i].other, sheet) && one('board-row-archive', byId('board-row', fx.rows[i].other, sheet)), 'the board to be back', 20000)
-        }
-      }
-    }, true)
-    // the archive: a list and a card restored
-    await step('the archive', async () => {
-      await press(() => one('app-menu'), 'the menu')
-      await press(() => one('menu-archive'), '"Archive"')
-      const drawer = await until(() => one('archive-drawer'), 'the archive')
-      const row = (kind, id) =>
-        until(() => {
-          const el = byId(kind, id, drawer)
-          if (!el) one('archive-scroll', drawer).scrollTop = one('archive-scroll', drawer).scrollHeight
-          return el
-        }, 'its row in the archive', 20000)
-      for (const [tab, kind, key, word] of [['lists', 'archive-list', 'shelf', 'restored'], ['cards', 'archive-card', 'gone', 'restored to']]) {
-        one('archive-tab-' + tab, drawer).click()
-        for (const i of few) {
-          if (dead) return
-          const version = s.version
-          one('archive-restore', await row(kind, fx.rows[i][key])).click()
-          await told(corpus()[i].name + ', restored from the archive (' + tab + ')', word, fit(i, 200))
-          if (s.version !== version && s.canUndo) s.undo()
-          await until(() => val(fx.rows[i][key], 'archived') === true, 'the undo', 20000)
-        }
-      }
-    }, true)
-    // the open board is archived in another tab: the toast names it, and the board that is shown instead
-    for (const i of twice) {
-      const name = corpus()[i].name
-      await step(name + ', the open board archived elsewhere', async () => {
-        await press(() => one('board-picker'), 'the board picker')
-        await press(() => byId('board-option', fx.rows[i].other), 'its row')
-        await until(() => one('board-name').textContent === fit(i, 200), 'the board to open')
-        await closeLayers()
-        s.tx('outside', (tx) => tx.update(fx.rows[i].other, { archived: true }))
-        await told(name + ', the open board archived elsewhere', 'was archived', fit(i, 200))
-        const text = seen[seen.length - 1] || ''
-        await until(() => one('board-name').textContent !== fit(i, 200) && text.includes('Showing \u201c' + one('board-name').textContent + '\u201d instead'), 'the next board', 20000).catch(() => out.say(name + ': the toast does not name the board that is shown instead (' + esc(one('board-name').textContent.slice(0, 30)) + '): "' + esc(text.slice(-80)) + '"'))
-        s.tx('outside', (tx) => tx.update(fx.rows[i].other, { archived: false }))
-      }, true)
-    }
-    await press(() => one('board-picker'), 'the board picker')
-    await press(() => byId('board-option', fx.board), 'the row of the first board')
-    await until(() => one('board-name').textContent === val(fx.board, 'name') && byId('list-column', fx.rows[0].list), 'the first board to open')
-    await closeLayers()
-    if (counts() !== before) out.say('after undoing each step the workspace is not what it was: ' + counts() + ', it was ' + before)
-    return out
   }
 }
 
@@ -1489,166 +961,7 @@ try {
     await ctx.close()
   })
 
-  // =================================================================================================================
-  // A file that already holds the corpus: the board, surface by surface.
-  // =================================================================================================================
   const ctx = await newContext({ permissions: ['clipboard-read', 'clipboard-write'], acceptDownloads: true })
-  await scenario('fixture: the file boots with every entry in every field', async () => {
-    main = await open(ctx, '/safety.html', { init: FORGETFUL })
-    await main.waitForSelector(q('canvas'))
-    t.eq(await walk(main, 'held'), [], 'a file with every corpus entry as label, list, card title, description, checklist item, archived card, archived list, board name and board description: it boots, nothing is put in quarantine, and the store holds each entry character for character')
-    t.eq(await inPage(main, () => [window.planfile.store.list('board').length, window.planfile.store.list('label').length, document.querySelectorAll('[data-test="list-column"]').length]), [corpus.length + 1, corpus.length, corpus.length + Math.ceil(corpus.length / 8)], 'one board, label and list for every entry, and every eighth list once more, collapsed')
-  })
-
-  await scenario('canvas: tiles, list headers, collapsed strips, label chips', async () => {
-    if (!main) return
-    t.eq(await walk(main, 'canvas'), [], 'the canvas: every list header, collapsed strip, tile and label chip shows its text as text, with the whole name as tooltip and aria-label, and no tile or header is wider than its list')
-    t.eq(await scan(main), [], 'nothing but text came of it: no element, attribute, style, link or id that the board does not make itself; nothing ran')
-  })
-
-  await scenario('top bar: workspace, board name, description and the page title, every entry in turn', async () => {
-    if (!main) return
-    t.eq(await walk(main, 'topbar'), [], 'the top bar and the page title: every entry in turn as workspace name, board name and board description is shown as text (the description cut to one line, whole in its tooltip), and the bar stays inside the window')
-    t.eq(await scan(main), [], 'nothing but text came of it')
-  })
-
-  await scenario('dialog: every card, its rendered description, its editors', async () => {
-    if (!main) return
-    // the editors of every entry with line ends, tabs, control characters, lone surrogates or a very long text, and of every tenth of the rest
-    const awkward = corpus.map((entry, i) => (i % 10 === 0 || /[\u0000-\u001f\u007f-\u009f\u2028\u2029\ufeff\u202a-\u202e\u2066-\u2069]/.test(entry.text) || !entry.text.isWellFormed() || entry.text.length > 1000 ? i : -1)).filter((i) => i >= 0)
-    t.eq(await walk(main, 'dialogs', awkward), [], 'the card dialog of every entry: title, list, label, checklist item and aria-labels are the text; the description is rendered Markdown with no element or link the entry does not call for; nothing is wider than the dialog')
-    const tidied = await inPage(main, () => window.__w.tidied)
-    t.ok(awkward.length >= 30 && tidied.every((line) => /line end|reference|data block|data text|markdown blocks/.test(line)), 'the title, checklist and description editors of ' + awkward.length + ' such cards hold the text as it is stored, and write nothing when they are closed with Escape or left without a change (a one-line field cannot hold the line ends a file gave its text: left by the focus, it writes the text without them, in ' + tidied.length + ' fields here, and Undo puts back what the file brought)', JSON.stringify(tidied))
-    t.eq(await scan(main), [], 'nothing but text came of it')
-  })
-
-  await scenario('menus: card menu, move picker, list menu, label picker and editor, due picker, filter', async () => {
-    if (!main) return
-    const first = F.fx.rows[0]
-    const tile = main.locator(q('card-tile') + '[data-id="' + first.card + '"]')
-    await tile.hover()
-    await tile.locator(q('card-menu')).click()
-    await main.waitForSelector(q('card-menu-pop'))
-    t.eq(await walk(main, 'fit', 'card-menu-pop'), [], 'the card menu opens on a card with hostile text and stays inside the window')
-    await T(main, 'card-menu-move').click()
-    await main.waitForSelector(q('move-pop'))
-    t.eq(await walk(main, 'movePicker'), [], 'the move picker: every board and every list is an option whose text is its name, and the selects stay inside the picker')
-    await closeAll(main)
-
-    await tile.hover()
-    await tile.locator(q('card-menu')).click()
-    await T(main, 'card-menu-labels').click()
-    await main.waitForSelector(q('label-picker'))
-    t.eq(await walk(main, 'labels', 9), [], 'the label picker: every label row shows its name, with the name in its tooltip and aria-labels; the editor of every ninth holds the name in its field and its preview')
-    await closeAll(main)
-
-    await tile.hover()
-    await tile.locator(q('card-menu')).click()
-    await T(main, 'card-menu-due').click()
-    await main.waitForSelector(q('due-picker'))
-    t.eq(await walk(main, 'fit', 'due-picker'), [], 'the due picker opens for such a card and stays inside the window')
-    await closeAll(main)
-
-    await main.locator(q('list-column') + '[data-id="' + first.list + '"]').locator(q('list-menu')).click()
-    await main.waitForSelector(q('list-menu-pop'))
-    await T(main, 'list-menu-move-all').click()
-    await main.waitForSelector(q('list-menu-target'))
-    t.eq(await walk(main, 'listTargets'), [], 'the list menu, "Move all cards to…": every other list is a row whose text and tooltip are its name')
-    await closeAll(main)
-
-    await T(main, 'filter-button').click()
-    await main.waitForSelector(q('filter-pop'))
-    t.eq(await walk(main, 'filterPop'), [], 'the filter popover: every label is a row whose text is its name')
-    await closeAll(main)
-    const typed = corpus[index('img onerror')].text
-    await T(main, 'filter-text').click()
-    await main.keyboard.insertText(typed)
-    await main.waitForFunction(([list, card]) => {
-      const tile = document.querySelector('[data-test="card-tile"][data-id="' + card + '"]')
-      return document.querySelector('[data-test="filter-text"]').value !== '' && tile && tile.getClientRects().length > 0 && Array.from(document.querySelectorAll('[data-test="card-tile"]')).filter((el) => el.getClientRects().length > 0).length < 20
-    }, [F.fx.rows[index('img onerror')].list, F.fx.rows[index('img onerror')].card])
-    t.eq(await inPage(main, (text) => [document.querySelector('[data-test="filter-text"]').value === text, window.__a.scan()], typed), [true, []], 'the filter field: hostile text typed into it filters the cards (the card that holds it stays) and is nothing but text')
-    await T(main, 'filter-text').fill('')
-    await main.waitForFunction((n) => Array.from(document.querySelectorAll('[data-test="card-tile"]')).filter((el) => el.getClientRects().length > 0).length >= n, corpus.length)
-    t.eq(await scan(main), [], 'nothing but text came of any of these menus')
-  })
-
-  await scenario('boards: the switcher and the boards sheet', async () => {
-    if (!main) return
-    await T(main, 'board-picker').click()
-    await main.waitForSelector(q('board-menu'))
-    t.eq(await walk(main, 'switcher'), [], 'the board switcher: every board is a row whose text is its name, with its description as tooltip and its name in the aria-label of its menu button; no row is wider than the switcher')
-    await T(main, 'boards-manage').click()
-    await main.waitForSelector(q('boards-sheet'))
-    t.eq(await walk(main, 'boardsSheet'), [], 'the boards sheet: every board row shows its name, holds its description in its field, names the board in the aria-labels of its buttons, and stays inside the sheet')
-    await closeAll(main)
-    t.eq(await scan(main), [], 'nothing but text came of it')
-  })
-
-  await scenario('archive: the drawer, cards and lists', async () => {
-    if (!main) return
-    await T(main, 'app-menu').click()
-    await T(main, 'menu-archive').click()
-    await main.waitForSelector(q('archive-drawer'))
-    t.eq(await walk(main, 'archive', 'cards'), [], 'the archive, cards: every archived card shows its title, its label and the list it came from as text, and no row is wider than the drawer')
-    t.eq(await walk(main, 'archive', 'lists'), [], 'the archive, lists: every archived list shows its name as text')
-    const query = corpus[index('quote then tag')].text
-    await T(main, 'archive-search').click()
-    await main.keyboard.insertText(query + ' no such card')
-    await main.waitForSelector(q('archive-no-match'))
-    t.eq(await inPage(main, (text) => [window.__s.quotes(window.__s.one('archive-no-match').textContent, text), window.__s.one('archive-search').value === text], query + ' no such card'), [true, true], 'the archive search: a hostile query that finds nothing is quoted back as text, cut short and marked where it is long', await T(main, 'archive-no-match').textContent())
-    await closeAll(main)
-    t.eq(await scan(main), [], 'nothing but text came of it')
-  })
-  await scenario('toasts: every toast that quotes a name', async () => {
-    if (!main) return
-    // the two runs of emoji (a cut at any fixed length halves a character in one of them), and a handful of the others
-    const sample = ['a run of emoji', 'a run of emoji after one character', 'quote then tag', 'a title of 500 characters in one word', 'end of the data block'].map(index)
-    t.eq(await walk(main, 'quoting', sample, sample.slice(0, 3), sample.slice(0, 2)), [], 'the toasts that quote a name ("Copied …", "Moved … to …", "Card moved to … on …" with the name on the list and then on the board alone, "Deleted the label …", "Archived …", "Deleted …", "List … restored", "Card restored to …", "… was archived. Showing … instead."): each names the list, label or board as text, whole or cut short with an ellipsis and never through the middle of a character, and stays inside the window')
-    const said = await inPage(main, () => window.__w.quoted.length)
-    t.eq(said, sample.length * 5 + 3 * 4 + 2, 'that is ' + said + ' toasts read, each action undone again')
-    t.eq(await walk(main, 'held'), [], 'and after the undos every field is what it was, character for character')
-    t.eq(await scan(main), [], 'nothing but text came of it')
-  })
-
-  await scenario('drag: the picture that follows the pointer', async () => {
-    if (!main) return
-    const seen = []
-    for (const [name, key] of [['a title of 500 characters in one word', 'card'], ['img onerror', 'card'], ['a run of emoji', 'card'], ['quote then tag', 'list']]) {
-      const row = F.fx.rows[index(name)]
-      const id = row[key]
-      const box = await inPage(main, async ([list, target, isList]) => {
-        const col = window.__s.byId('list-column', list)
-        col.scrollIntoView({ inline: 'center', block: 'nearest' })
-        // a card is taken by its title; a list by its header, at the count (not a button)
-        const spot = () => {
-          const r = (isList ? window.__s.one('list-count', col) : window.__s.byId('card-tile', target)).getBoundingClientRect()
-          return isList ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: r.left + 24, y: r.top + 12 }
-        }
-        // the place is read when the canvas is at rest: the same in two looks running
-        let was = spot()
-        await window.__s.until(() => {
-          const now = spot()
-          const still = now.x === was.x && now.y === was.y
-          was = now
-          return still
-        }, 'the canvas to rest')
-        return was
-      }, [row.list, id, key === 'list'])
-      const version = await inPage(main, () => window.planfile.store.version)
-      await main.mouse.move(box.x, box.y)
-      await main.mouse.down()
-      await main.mouse.move(box.x + 12, box.y + 9, { steps: 4 })
-      await main.waitForSelector(q('drag-ghost'))
-      seen.push(...(await walk(main, 'ghost', id)).map((line) => name + ': ' + line))
-      await main.keyboard.press('Escape')
-      await main.mouse.up()
-      await gone(main, 'drag-ghost')
-      if ((await inPage(main, () => window.planfile.store.version)) !== version) seen.push(name + ': a drag that was given up with Escape changed the store')
-    }
-    t.eq(seen, [], 'a card or a list picked up with the mouse: the picture that follows the pointer shows the title or the name as text, is no wider than a list, and Escape puts everything back')
-    t.eq(await scan(main), [], 'nothing but text came of it')
-  })
 
   // =================================================================================================================
   // The round trip: saved into a file, downloaded as a copy, opened again, read by the command line tool.
@@ -1656,6 +969,13 @@ try {
   let savedText = null
   let copyText = null
   const TRIP = ['lone surrogates at the ends', 'nul', 'line ends', 'title end tag', 'entities', 'end of the data block']
+  await scenario('fixture: the file boots with every entry in every field', async () => {
+    main = await open(ctx, '/safety.html', { init: FORGETFUL })
+    await main.waitForSelector(q('bench'))
+    t.eq(await walk(main, 'held'), [], 'a file with every corpus entry as label, list, card title, description, checklist item, archived card, archived list, board name and board description: it boots, nothing is put in quarantine, and the store holds each entry character for character')
+    t.eq(await scan(main), [], 'and a page that shows them all holds nothing but text')
+  })
+
   await scenario('round trip: saved into a file, and downloaded as a copy', async () => {
     if (!main) return
     t.eq(await walk(main, 'link', 'safety-saved.html', F.text), 'linked', 'the page is connected to a file of its own (written and read as UTF-8, as on disk)')
@@ -1720,7 +1040,7 @@ try {
       const url = '/trip-' + ++at + '.html'
       b.server.put(url, text)
       const page = await open(ctx, url)
-      await page.waitForSelector(q('canvas'))
+      await page.waitForSelector(q('bench'))
       t.eq([await walk(page, 'held'), await walk(page, 'wsIs', TRIP[TRIP.length - 1]), await walk(page, 'canvas')], [[], [], []], what + ', opened in a fresh page: it boots, nothing is put in quarantine, every field of every record is the corpus entry character for character, the workspace has its hostile name, and the canvas shows it all as text')
       t.eq(await scan(page), [], what + ': nothing but text came of it')
       await leave(page)
@@ -1770,168 +1090,12 @@ try {
       t.eq([update.status, update.stderr, extractDataText(after) === before, extractParts(after).build === extractParts(distText('planfile-next.html')).build, sameAsFixture(after, wsName, distText('planfile-next.html'))], [0, '', true, true, []], 'planfile update-app on the written file: the app is replaced, the data text is the same byte for byte, and the file is whole', update.stdout + update.stderr)
       b.server.put('/trip-updated.html', after)
       const page = await open(ctx, '/trip-updated.html')
-      await page.waitForSelector(q('canvas'))
+      await page.waitForSelector(q('bench'))
       t.eq([await walk(page, 'held'), await walk(page, 'wsIs', TRIP[TRIP.length - 1]), await scan(page)], [[], [], []], 'the file with the replaced app, opened in a page: it boots with every field as it was, and nothing but text comes of it')
       await leave(page)
     } finally {
       fs.rmSync(dir, { recursive: true, force: true })
     }
-  })
-
-  // =================================================================================================================
-  // The real inputs: typed with the keyboard, inserted as an input method does, pasted from the clipboard.
-  // =================================================================================================================
-  await scenario('typed: hostile text through every input a text field has', async () => {
-    b.server.put('/typed.html', html)
-    const page = await open(ctx, '/typed.html')
-    const text = (name) => corpus[index(name)].text
-    const put = (value) => page.keyboard.insertText(value)
-    const sq = (s) => s.replace(/\s+/g, '')
-    const off = []
-    /** What a field made of a text: the text itself, cut to the field at most, line ends gone from a one-line field. */
-    const took = (what, got, want, max, lines) => {
-      if (typeof got !== 'string') return off.push(what + ': nothing was stored')
-      if (!got.isWellFormed()) off.push(what + ': half a character was stored: ' + JSON.stringify(got.slice(-12)))
-      if (!lines && /[\r\n]/.test(got)) off.push(what + ': a line end in a one-line field')
-      if (got.length > max) off.push(what + ': ' + got.length + ' characters in a field of ' + max)
-      if (lines ? got !== want.replace(/\r\n?/g, '\n').trim() && got !== want.replace(/\r\n?/g, '\n') : !(sq(want).startsWith(sq(got)) && (sq(got) === sq(want) || got.length >= max - 1))) off.push(what + ': stored as ' + JSON.stringify(got.slice(0, 80)) + ' (' + got.length + ')')
-    }
-    const field = (id, name) => inPage(page, ([i, n]) => window.__s.val(i, n), [id, name])
-    const changed = (id, name, was) => page.waitForFunction(([i, n, w]) => window.__s.val(i, n) !== w && window.__s.val(i, n) !== undefined, [id, name, was])
-
-    // the first board, by the form of the empty workspace
-    await T(page, 'first-board-name').click()
-    await put(text('quote then tag'))
-    await T(page, 'first-board-create').click()
-    await page.waitForSelector(q('board-name'))
-    const board = (await walk(page, 'made', 'board'))[0]
-    took('board name, inserted into the first-board form', await field(board, 'name'), text('quote then tag'), 200)
-    await walk(page, 'fresh', 'list', board)
-    await walk(page, 'fresh', 'label')
-
-    // the workspace name, in Settings
-    const wsWas = await field('ws', 'name')
-    await toSettings(page, 'workspace')
-    await T(page, 'set-name').click()
-    await page.keyboard.press('Control+A')
-    await put(text('end of the data block'))
-    await page.keyboard.press('Enter')
-    await changed('ws', 'name', wsWas)
-    took('workspace name, inserted', await field('ws', 'name'), text('end of the data block'), 200)
-    await closeAll(page)
-
-    // the board name, key by key
-    const boardWas = await field(board, 'name')
-    await T(page, 'board-name').click()
-    await T(page, 'board-name-input').click()
-    await page.keyboard.press('Control+A')
-    await page.keyboard.type(text('img onerror'))
-    await page.keyboard.press('Enter')
-    await changed(board, 'name', boardWas)
-    took('board name, typed key by key', await field(board, 'name'), text('img onerror'), 200)
-
-    // the board description, in the boards sheet
-    await T(page, 'board-picker').click()
-    await T(page, 'boards-manage').click()
-    await T(page, 'board-row-desc').click()
-    await put(text('a whole data block'))
-    await changed(board, 'desc', undefined)
-    took('board description, inserted', await field(board, 'desc'), text('a whole data block'), 100000, true)
-    await closeAll(page)
-
-    // a list, a card
-    await T(page, 'new-list-open').click()
-    await T(page, 'new-list-input').click()
-    await put(text('double quote break-out'))
-    await page.keyboard.press('Enter')
-    const list = (await walk(page, 'made', 'list', board))[0]
-    took('list name, inserted', await field(list, 'name'), text('double quote break-out'), 200)
-    await page.keyboard.press('Escape')
-    const column = page.locator(q('list-column') + '[data-id="' + list + '"]')
-    await column.locator(q('composer-open')).click()
-    await column.locator(q('composer-input')).click()
-    await put(text('a run of emoji after one character'))
-    await page.keyboard.press('Enter')
-    const card = (await walk(page, 'made', 'card', list))[0]
-    took('card title, inserted (longer than a title may be)', await field(card, 'title'), text('a run of emoji after one character'), 500)
-    await page.keyboard.press('Escape')
-
-    // the card dialog: the description pasted from the clipboard, a checklist item, two labels, the title
-    await page.locator(q('card-tile') + '[data-id="' + card + '"]').locator(q('card-title')).click()
-    await page.waitForSelector(q('card-dialog'))
-    await T(page, 'dialog-desc-add').click()
-    await T(page, 'dialog-desc-input').click()
-    await inPage(page, (value) => navigator.clipboard.writeText(value), text('harmless links'))
-    await page.keyboard.press('Control+V')
-    await page.waitForFunction(() => document.querySelector('[data-test="dialog-desc-input"]').value !== '')
-    await page.keyboard.press('Control+Enter')
-    await changed(card, 'desc', undefined)
-    took('card description, pasted from the clipboard', await field(card, 'desc'), text('harmless links'), 100000, true)
-
-    await T(page, 'dialog-check-add').click()
-    await T(page, 'dialog-check-new').click()
-    await put(text('single quote break-out'))
-    await page.keyboard.press('Enter')
-    const check = (await walk(page, 'made', 'check', card))[0]
-    took('checklist item, inserted', await field(check, 'text'), text('single quote break-out'), 500)
-    await put(text('a run of emoji'))
-    await page.keyboard.press('Enter')
-    const long = (await walk(page, 'made', 'check', card))[0]
-    took('checklist item, inserted (longer than an item may be)', await field(long, 'text'), text('a run of emoji'), 500)
-
-    await T(page, 'dialog-act-labels').click()
-    await T(page, 'label-search').click()
-    await put(text('a run of emoji after one character'))
-    await T(page, 'label-create').click()
-    await page.waitForFunction(() => window.__s.shown(window.__s.one('label-name-input')))
-    await T(page, 'label-save').click()
-    const label = (await walk(page, 'made', 'label'))[0]
-    took('label name, taken from the search field (longer than a label name may be)', await field(label, 'name'), text('a run of emoji after one character'), 60)
-    await T(page, 'label-search').fill('')
-    await T(page, 'label-create').click()
-    await page.waitForFunction(() => window.__s.shown(window.__s.one('label-name-input')))
-    await T(page, 'label-name-input').click()
-    await put(text('style attribute break-out'))
-    await T(page, 'label-save').click()
-    const second = (await walk(page, 'made', 'label'))[0]
-    took('label name, inserted (longer than a label name may be)', await field(second, 'name'), text('style attribute break-out'), 60)
-    await page.keyboard.press('Escape')
-    await gone(page, 'label-picker')
-
-    const titleWas = await field(card, 'title')
-    await T(page, 'dialog-title').click()
-    await T(page, 'dialog-title-input').click()
-    await page.keyboard.press('Control+A')
-    await put(text('a long word and a payload'))
-    await page.keyboard.press('Enter')
-    await changed(card, 'title', titleWas)
-    took('card title, inserted over the old one (longer than a title may be)', await field(card, 'title'), text('a long word and a payload'), 500)
-    t.eq(off, [], 'typed key by key, inserted as an input method does, and pasted from the clipboard, into the first-board form, the workspace and board name fields, the description of a board, a new list, a new card, the description of a card, a checklist item, the label search and the label name field: every field stores the text itself, cut to its length without halving a character, and a one-line field stores no line end')
-
-    await page.waitForSelector(q('card-dialog'))
-    t.eq([await shown(page, 'shownCard', { list, card, check, label }, index('harmless links')), await shown(page, 'shownBar', board)], [[], []], 'and shows it as text: the list header, the tile, the dialog title, the checklist item, the label chip, the description as Markdown with its five honest links, the top bar and the page title')
-    await closeAll(page)
-    t.eq(await scan(page), [], 'nothing but text came of it')
-
-    // what was typed survives the file: a downloaded copy, opened again
-    const ids = [board, list, card, check, label, second, 'ws']
-    const typed = await walk(page, 'fields', ids)
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      (async () => {
-        await T(page, 'file-chip').click()
-        await T(page, 'fm-download').click()
-      })(),
-    ])
-    const copy = fs.readFileSync(await download.path(), 'utf8')
-    await closeAll(page)
-    b.server.put('/typed-copy.html', copy)
-    const again = await open(ctx, '/typed-copy.html')
-    await again.waitForSelector(q('canvas'))
-    t.eq([await walk(again, 'fields', ids), await inPage(again, () => window.planfile.store.problems.length), whole(copy)], [typed, 0, true], 'a copy downloaded from that page has one title and two scripts, and opened again it boots with nothing in quarantine and every typed field as it was')
-    t.eq([await shown(again, 'shownBar', board), await scan(again)], [[], []], 'its top bar and page title show the typed names as text, and nothing but text comes of it')
-    await leave(again)
-    await leave(page)
   })
 
   // =================================================================================================================
@@ -2045,7 +1209,7 @@ try {
     const S = smallHostile()
     b.server.put('/journal.html', S.text)
     const page = await open(ctx, '/journal.html')
-    await page.waitForSelector(q('canvas'))
+    await page.waitForSelector(q('bench'))
     t.eq(await inPage(page, async (text) => {
       await window.planfile.file.mergeFrom(text)
       return window.planfile.journal.map((entry) => entry.field).sort()
@@ -2124,7 +1288,7 @@ try {
     const elsewhere = fileWith(html, serializeData(store.data()))
     b.server.put('/broken.html', fileWith(html, JSON.stringify(data).replace(/</g, '\\u003c')))
     const page = await open(ctx, '/broken.html')
-    await page.waitForSelector(q('canvas'))
+    await page.waitForSelector(q('bench'))
     const held = await inPage(page, () => [window.planfile.store.problems.length, window.planfile.store.orphans().length])
     t.ok(held[0] >= 6, 'a file with entries that are no records (an id and a type that are markup, a colour that breaks out of an attribute, titles that are too long, bare strings): it boots, and they are put aside (' + held[0] + ' in quarantine, ' + held[1] + ' orphans)', JSON.stringify(held))
     t.eq(await inPage(page, async (text) => {

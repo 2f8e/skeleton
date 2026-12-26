@@ -1,3 +1,4 @@
+import { MIGRATIONS } from '../parts/migrations.js'
 import { PlanfileError } from './errors.js'
 
 /**
@@ -6,7 +7,7 @@ import { PlanfileError } from './errors.js'
  * A migrated field carries the stamp of the field it came from; a field with no source uses the
  * record's `c` with the client part replaced by `0mig`.
  */
-export const migrations = {}
+export const migrations = { ...MIGRATIONS }
 
 /** Apply migrations in sequence until the data is at `target`. Returns { data, migrated }. */
 export function migrateData(raw, target) {

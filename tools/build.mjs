@@ -20,6 +20,7 @@ import { mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync,
 import { basename, dirname, join, posix, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import vm from 'node:vm'
+import { APP } from '../src/parts/app.js'
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const ENTRY = 'src/app/main.js'
@@ -35,7 +36,7 @@ const NEXT_MIGRATION_FILE = 'tests/lib/next-migration.js'
 const ENV_FILE = 'src/core/env.js'
 const CSS_DIR = 'src/css'
 const CSS_ORDER = 'src/css/order.txt'
-const TITLE = 'Planfile'
+const TITLE = APP.name
 const USAGE = 'usage: node tools/build.mjs [--out <file>] [--test-next] [--check] [--cli] [--into <file> [--force]] [--root <dir>] [--keep-comments]'
 
 /** Every failure the build reports on purpose. `problems` is the list of one-line messages. */
@@ -1045,7 +1046,7 @@ function readVersion(root) {
  * CSS sits before the data block in the file: a script tag, a title tag or the data block's id inside it would make
  * the readers of rules F2 and F5 (which search the file text with indexOf) find the wrong place.
  */
-const CSS_FORBIDDEN = /<\/style|<\/?script|<title| id="planfile-data"/gi
+const CSS_FORBIDDEN = new RegExp('<\\/style|<\\/?script|<title| id="' + APP.family + '-data"', 'gi')
 const cssProblem = (found) =>
   /^<\/style/i.test(found)
     ? 'B3: the text ' + JSON.stringify(found) + ' must not appear in the CSS'
@@ -1462,7 +1463,7 @@ export async function main(argv = process.argv.slice(2), io = {}) {
     }
     if (opts.cli) {
       const res = buildCli({ root })
-      const file = opts.out !== null ? resolve(opts.out) : join(root, 'dist', 'planfile-cli.js')
+      const file = opts.out !== null ? resolve(opts.out) : join(root, 'dist', APP.file + '-cli.js')
       writeAtomic(file, res.js)
       out(shown(file) + '  ' + Buffer.byteLength(res.js, 'utf8') + ' bytes  version ' + res.version)
       return 0
@@ -1477,7 +1478,7 @@ export async function main(argv = process.argv.slice(2), io = {}) {
     }
     const res = await buildHtml({ root, testNext: opts.testNext, keepComments: opts.keepComments })
     for (const note of res.unsure) err('note: ' + note)
-    const file = opts.out !== null ? resolve(opts.out) : join(root, 'dist', opts.testNext ? 'planfile-next.html' : 'planfile.html')
+    const file = opts.out !== null ? resolve(opts.out) : join(root, 'dist', APP.file + (opts.testNext ? '-next.html' : '.html'))
     writeAtomic(file, res.html)
     out(shown(file) + '  ' + Buffer.byteLength(res.html, 'utf8') + ' bytes  build ' + res.build)
     return 0

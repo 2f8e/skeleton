@@ -9,7 +9,7 @@ import { versionOf } from '../../src/core/release.js'
 import { APP } from '../../src/parts/app.js'
 import { nextCheck } from '../../src/platform/updates.js'
 import { notices } from '../../src/shell/filewords.js'
-import { TABS } from '../../src/app/board/settingstabs.js'
+import { SCREEN } from '../../src/pages/index.js'
 
 const t = suite('m11-updates-unit')
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -30,16 +30,16 @@ t.eq(['1.10.0', '1.1.0', '1.0.0', '1.1', '2.0.0'].map((v) => notesOf(log, v)), [
 t.ok(notesOf(read('CHANGELOG.md'), version).length > 100, 'CHANGELOG.md says what is in version ' + version + ', which is the text of its release')
 const updates = read('src/core/release.js') + read('src/platform/updates.js')
 t.eq(Array.from(new Set(updates.match(/https:\/\/[a-z.]+/g))).sort(), ['https://api.github.com', 'https://github.com', 'https://raw.githubusercontent.com'], 'updates.js names three hosts, all of them GitHub\u2019s')
-t.ok(updates.includes("'/' + APP.file + '.html'") && read('.github/workflows/release.yml').includes('git add -f ' + APP.file + '.html'), 'the file the app fetches is the one the workflow puts under the tag')
+t.ok(updates.includes("'/' + APP.file + '.html'"), 'the file the app fetches is named after the app (docs/PARTS.md, "A release")')
 
 // every test file belongs to a part of the workflow
 const parts = Array.from(read('.github/workflows/tests.yml').matchAll(/^ +files: (.+)$/gm), (m) => m[1].trim().split(/\s+/))
-const files = ['unit', 'browser'].flatMap((dir) => fs.readdirSync(path.join(ROOT, 'tests', dir)).filter((name) => name.endsWith('.test.mjs')).map((name) => 'tests/' + dir + '/' + name))
+const files = ['unit', 'browser', 'skeleton/unit', 'skeleton/browser'].flatMap((dir) => fs.readdirSync(path.join(ROOT, 'tests', dir)).filter((name) => name.endsWith('.test.mjs')).map((name) => 'tests/' + dir + '/' + name))
 t.eq(files.filter((file) => parts.filter((words) => words.some((word) => file.includes(word))).length !== 1), [], 'every test file runs in exactly one part of tests.yml')
 
 // the words
 const env = (over) => ({ state: 'linked', dirty: false, saving: false, fileName: 'plan.html', lastSavedAt: null, error: null, frozen: false, draft: null, canPick: true, canSavePick: true, reload: null, server: null, update: { current: '0.2.0', version: '0.3.0', newer: true, put: false, auto: true, at: 1 }, storageOff: false, skew: null, problems: 0, orphans: 0, journal: 0, dismissed: [], diagnostics: true, now: Date.now(), ...over })
-const badge = (over) => TABS.find((tab) => tab.id === 'about').badge(env(over))
+const badge = (over) => SCREEN.tabs.find((tab) => tab.id === 'about').badge(env(over))
 const names = (over) => notices(env(over)).map((n) => n.name)
 t.eq([names({}), names({ dismissed: ['update'] }), names({ update: { newer: false } }), names({ reload: 'app-updated' }), names({ frozen: true })], [['update'], [], [], ['reload'], ['readonly']], 'a newer version is a notice, until it is put away, or a reload is asked for')
 t.eq([badge({}), badge({ update: { newer: false } })], ['0.3.0', ''], 'the tab "About and updates" says which version is waiting')

@@ -1,4 +1,4 @@
-/* Design tokens of the board interface (docs/BOARD.md, look and feel). Everything hangs on .pf-app, the app root
+/* Design tokens of the board interface (docs/PARTS.md, look and feel). Everything hangs on .pf-app, the app root
    once the board is mounted, so the diagnostics screen on its own keeps the plain look of base.css.
    data-theme on the root is "light" or "dark": the interface sets it from the person's choice or from the device. */
 .pf-app {

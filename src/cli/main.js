@@ -1,50 +1,18 @@
 // The command line of the command-line tool: which commands there are, their options, and what a failure looks like.
 // tools/planfile.mjs runs it in Node; the small programs of a release run the same code (tools/native, DECISIONS 60).
-import { cmdAdd, cmdCard, cmdCards, cmdCheck, cmdComment, cmdEdit, cmdFind, cmdMove, cmdName, cmdShow, cmdThings } from './cards.js'
-import { cmdApply, cmdExport, cmdGet, cmdGitMerge, cmdInfo, cmdList, cmdMerge, cmdNew, cmdUpdateApp, cmdValidate, oneLine, usageError } from './files.js'
+import { COMMANDS as OWN, EXAMPLE, HELP, outline } from '../commands/index.js'
+import { cmdApply, cmdExport, cmdGet, cmdGitMerge, cmdInfo, cmdList, cmdMerge, cmdName, cmdNew, cmdUpdateApp, cmdValidate, oneLine, usageError } from './files.js'
 import { cmdSelfUpdate } from './update.js'
 import { APP_VERSION } from '../core/version.js'
+import { APP } from '../parts/app.js'
 
 /** The text of `help`. `program` is how the tool is called; `source` says where `new` takes the app from. */
 export function usageText(program, source) {
   return `usage: ${program} <command> [arguments]
 
-A <card> is its number (12), its id or its whole title; a list, board, label or member is its id or whole name.
-Every command that changes a file prints what it did, or with --json the cards it changed.
-
-Look
-  show <file> [board] [--all] [--json]
-        boards, lists and cards; --all shows what is archived too
-  card <file> <card> [--json]
-        everything on one card: description, checklist, comments
-  find <file> [text] [--board b] [--list l] [--label t]... [--member m]... [--due overdue|week|none]
-       [--open | --done] [--archived] [--json]
-        cards by text, or by what is on them
-
-Cards
-  add <file> <title>... [--list l] [--board b] [--top] [--check <item>]... [card options]
-        one card per title; without --list they go into the first list
-  edit <file> <card>... [--title t] [--unlabel t]... [--unmember m]... [card options]
-        card options: --desc <text | -> --due <date> --start <date> --repeat <rule> --label t --member m --estimate n
-        dates: 2027-01-15, 2027-01-15T14:00, today, tomorrow, +3d, +2w, none; rules: daily, weekday, weekly,
-        two-weeks, monthly, yearly, never; a description of - is read from standard input
-  move <file> <card>... --list l [--board b] [--top | --before <card>]
-  done | undone <file> <card>...
-  archive | unarchive <file> <card>...
-  delete | restore <file> <card>...
-  comment <file> <card> <text | -> [--as <member>]
-  check <file> <card> [--add <item>]... [--done <item>]... [--undone <item>]... [--delete <item>]...
-
-Boards and the rest: without an option they are listed; one change at a time
-  boards <file> [--add n [--starter] | --edit n [--to n] [--desc t] [--checkbox on|off] | --archive n | --unarchive n | --delete n]
-        --checkbox off: the cards have no checkbox, and the list a card is in says whether it is done
-  lists <file> [--board b] [--add n | --edit n --to n | --archive n | --unarchive n | --delete n]
-  labels <file> [--add n [--color c] | --edit n [--to n] [--color c] | --delete n]
-  members <file> [--add n [--color c] | --edit n [--to n] [--color c] | --delete n]
+${HELP}Files
   name <file> [new name]
         the name of the workspace
-
-Files
   new <out.html> --name <name> [--from <html>] [--force]
         a new, empty workspace with the app of ${source}
   info <file> [--json]
@@ -52,13 +20,13 @@ Files
   validate <file>
         exit 0 when nothing is in quarantine and there are no orphans; otherwise list them and exit 1
   export <file> --json | --md
-        the data object as JSON, or a Markdown outline of boards, lists and cards
+        the data object as JSON, or a Markdown outline
   merge <ours> <theirs> [-o <out>]
         merge theirs into ours and repair card numbers; writes ours unless -o is given
   git-merge <base> <ours> <theirs>
         git merge driver: merges the three files, writes the result into ours, exits 0
   update-app <file> --from <html> [--force]
-        replace the app code with that of another Planfile file; the data is kept
+        replace the app code with that of another ${APP.name} file; the data is kept
   version
   self-update [--check]
         put the newest release in place of this program; --check only says whether there is one.
@@ -71,68 +39,22 @@ Records: everything a file can hold, for scripts
         one record as JSON
   apply <file> --ops <json | @path | -> [--json]
         run operations as one transaction; print the ids of created records. Operations, as a JSON array:
-  {"op":"create","type":"card","fields":{"list":"<list id>","title":"..."},"id":"<optional id>"}
+  ${EXAMPLE}
   {"op":"update","id":"<id>","fields":{"title":"...","due":null}}        null clears a field
   {"op":"remove","id":"<id>"}        {"op":"restore","id":"<id>"}
   {"op":"move","id":"<id>","parent":"<container id>","before":"<sibling id>"}   or "after"; neither: to the end
 
-Exit codes: 0 success, 1 failure (the file is left as it was), 2 usage error. See docs/AGENTS.md.`
+Exit codes: 0 success, 1 failure (the file is left as it was), 2 usage error. The records are described in docs/FORMAT.md.`
 }
 
 const need = (cmd, value, name) => {
   if (typeof value !== 'string' || value === '') throw usageError(cmd + ': ' + name + ' is required (usage: ' + COMMANDS[cmd].usage + ')')
   return value
 }
-const CARD_VALUES = ['desc', 'due', 'start', 'repeat', 'estimate']
-const THING_VALUES = ['add', 'edit', 'to', 'delete']
-const thing = (kind, more, flags, usage) => ({
-  usage: kind + ' <file> ' + usage,
-  args: 1, values: [...THING_VALUES, ...more], flags: ['json', ...flags],
-  run: (a, io) => cmdThings({ ...a, file: a._[0], kind }, io),
-})
-const cards = (verb) => ({ usage: verb + ' <file> <card>... [--json]', args: [2, Infinity], flags: ['json'], run: (a, io) => cmdCards({ file: a._[0], cards: a._.slice(1), verb, json: !!a.json }, io) })
-
-/** name → { usage, args (how many, or [least, most]), values, flags, multi, alias, run(parsed, io) }. */
+/** name → { usage, args (how many, or [least, most]), values, flags, multi, alias, run(parsed, io) }. Those of the app (src/commands) are asked for first. */
 const COMMANDS = {
   __proto__: null,
-  show: { usage: 'show <file> [board] [--all] [--json]', args: [1, 2], flags: ['all', 'json'], run: (a, io) => cmdShow({ ...a, file: a._[0], board: a._[1] }, io) },
-  card: { usage: 'card <file> <card> [--json]', args: 2, flags: ['json'], run: (a, io) => cmdCard({ file: a._[0], card: a._[1], json: !!a.json }, io) },
-  find: {
-    usage: 'find <file> [text] [--board b] [--list l] [--label t]... [--member m]... [--due overdue|week|none] [--open | --done] [--archived] [--json]',
-    args: [1, 2], values: ['board', 'list', 'due'], multi: ['label', 'member'], flags: ['open', 'done', 'archived', 'json'],
-    run: (a, io) => cmdFind({ ...a, file: a._[0], text: a._[1] }, io),
-  },
-  add: {
-    usage: 'add <file> <title>... [--list l] [--board b] [--top] [--check <item>]... [--desc t] [--due d] [--label t]... [--json]',
-    args: [2, Infinity], values: ['list', 'board', ...CARD_VALUES], multi: ['check', 'label', 'member'], flags: ['top', 'json'],
-    run: (a, io) => cmdAdd({ ...a, file: a._[0], titles: a._.slice(1) }, io),
-  },
-  edit: {
-    usage: 'edit <file> <card>... [--title t] [--desc t] [--due d] [--label t]... [--unlabel t]... [--json]',
-    args: [2, Infinity], values: ['title', ...CARD_VALUES], multi: ['label', 'unlabel', 'member', 'unmember'], flags: ['json'],
-    run: (a, io) => cmdEdit({ ...a, file: a._[0], cards: a._.slice(1) }, io),
-  },
-  move: {
-    usage: 'move <file> <card>... --list l [--board b] [--top | --before <card>] [--json]',
-    args: [2, Infinity], values: ['list', 'board', 'before'], flags: ['top', 'json'],
-    run: (a, io) => cmdMove({ ...a, file: a._[0], cards: a._.slice(1) }, io),
-  },
-  done: cards('done'),
-  undone: cards('undone'),
-  archive: cards('archive'),
-  unarchive: cards('unarchive'),
-  delete: cards('delete'),
-  restore: cards('restore'),
-  comment: { usage: 'comment <file> <card> <text | -> [--as <member>] [--json]', args: 3, values: ['as'], flags: ['json'], run: (a, io) => cmdComment({ ...a, file: a._[0], card: a._[1], text: a._[2] }, io) },
-  check: {
-    usage: 'check <file> <card> [--add <item>]... [--done <item>]... [--undone <item>]... [--delete <item>]... [--json]',
-    args: 2, multi: ['add', 'done', 'undone', 'remove'], alias: { '--delete': 'remove' }, flags: ['json'],
-    run: (a, io) => cmdCheck({ ...a, file: a._[0], card: a._[1] }, io),
-  },
-  boards: thing('boards', ['desc', 'checkbox', 'archive', 'unarchive'], ['starter'], '[--add n [--starter] | --edit n [--to n] [--desc t] [--checkbox on|off] | --archive n | --unarchive n | --delete n]'),
-  lists: thing('lists', ['board', 'archive', 'unarchive'], [], '[--board b] [--add n | --edit n --to n | --archive n | --unarchive n | --delete n]'),
-  labels: thing('labels', ['color'], [], '[--add n [--color c] | --edit n [--to n] [--color c] | --delete n]'),
-  members: thing('members', ['color'], [], '[--add n [--color c] | --edit n [--to n] [--color c] | --delete n]'),
+  ...OWN,
   name: { usage: 'name <file> [new name]', args: [1, 2], run: (a, io) => cmdName({ file: a._[0], name: a._[1] }, io) },
   new: {
     usage: 'new <out.html> --name <name> [--from <html>] [--force]',
@@ -183,7 +105,7 @@ const COMMANDS = {
   export: {
     usage: 'export <file> --json | --md',
     args: 1, flags: ['json', 'md'],
-    run: (a, io) => cmdExport({ file: a._[0], json: !!a.json, md: !!a.md }, io),
+    run: (a, io) => cmdExport({ file: a._[0], json: !!a.json, md: !!a.md, outline }, io),
   },
 }
 
@@ -250,7 +172,7 @@ export function runCli(argv, io) {
       return 0
     }
     if (cmd === 'version' || cmd === '--version') {
-      io.out('planfile ' + APP_VERSION)
+      io.out(APP.file + ' ' + APP_VERSION)
       return 0
     }
     if (!COMMANDS[cmd]) throw usageError('unknown command ' + JSON.stringify(cmd) + ' (try --help)')
@@ -259,11 +181,11 @@ export function runCli(argv, io) {
     const code = e && typeof e.code === 'string' ? e.code : null
     if (code === null) {
       // not a failure this tool raises on purpose: a bug. Still one line; the stack only when asked for.
-      io.err('planfile: internal error: ' + oneLine((e && e.message) || e))
+      io.err(APP.file + ': internal error: ' + oneLine((e && e.message) || e))
       if (io.debug && e && e.stack) io.err(e.stack)
       return 1
     }
-    io.err('planfile: ' + oneLine(e.message) + ' (' + code + ')')
+    io.err(APP.file + ': ' + oneLine(e.message) + ' (' + code + ')')
     return code === 'E_USAGE' ? 2 : 1
   }
 }

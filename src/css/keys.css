@@ -1,10 +1,4 @@
-/* keys: styles of src/app/board/keys.js (docs/BOARD.md): the focus ring of a card, key caps, the shortcuts sheet. */
-
-/* ---- the focused card: a ring in the focus colour, drawn on the card's edge and inside it, where the list never
-   clips it (a list keeps 2 px around its cards), with a tint so that it also reads at a glance in a long list ---- */
-.pf-app .pf-card:focus-visible { outline: 2px solid var(--pf-focus); outline-offset: 0; box-shadow: var(--pf-shadow-card), inset 0 0 0 1px var(--pf-focus); background: var(--pf-card-focus); }
-.pf-app { --pf-card-focus: #f3f8ff; }
-.pf-app[data-theme="dark"] { --pf-card-focus: #263242; }
+/* keys: styles of src/shell/keys.js: key caps and the shortcuts sheet. */
 
 /* ---- key caps ---- */
 .pf-kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 5px; background: var(--pf-field); color: var(--pf-text); box-shadow: inset 0 0 0 1px var(--pf-line-strong), inset 0 -2px 0 var(--pf-line-strong); font: 600 12px/1 var(--pf-font); font-style: normal; white-space: nowrap; }

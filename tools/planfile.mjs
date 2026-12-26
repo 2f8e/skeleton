@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The Planfile command-line tool in Node (spec section 13, rules C1 to C3). Node built-ins only.
 //
-//   node tools/planfile.mjs <command> [arguments]        (see help, or docs/AGENTS.md)
+//   node tools/planfile.mjs <command> [arguments]        (see help)
 //
 // What it does is in src/cli; this file gives it files, standard input and output. The small programs of a release
 // run the same code in a shell of their own (tools/native). Importing this file has no side effects; the command
@@ -12,14 +12,15 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { runCli, usageText } from '../src/cli/main.js'
+import { APP } from '../src/parts/app.js'
 import { PlanfileError } from '../src/core/errors.js'
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 /** The built file `new` copies the app from when `--from` is not given. */
-export const DEFAULT_SOURCE = join(ROOT, 'dist', 'planfile.html')
+export const DEFAULT_SOURCE = join(ROOT, 'dist', APP.file + '.html')
 
 const PROGRAM = 'node tools/planfile.mjs'
-const SOURCE = 'a built file (default: dist/planfile.html)'
+const SOURCE = 'a built file (default: dist/' + APP.file + '.html)'
 export const USAGE = usageText(PROGRAM, SOURCE)
 
 /** A disk failure as a short error: `cannot read x.html: no such file or directory`, keeping Node's code. */

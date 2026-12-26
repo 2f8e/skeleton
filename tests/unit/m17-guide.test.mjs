@@ -60,8 +60,10 @@ function toolOn(files) {
 const files = {}
 const tool = toolOn(files)
 tool('new', 'start', '--name', 'By hand')
-tool('boards', 'start', '--add', 'Website', '--starter')
-tool('add', 'start', 'Alpha', 'Beta', 'Gamma', '--desc', 'some text', '--check', 'item')
+const make = [{ op: 'create', type: 'board', id: 'b_web', fields: { name: 'Website' } }]
+for (const name of ['To do', 'Doing', 'Done']) make.push({ op: 'create', type: 'list', id: 'l_' + name.replace(' ', '').toLowerCase(), fields: { board: 'b_web', name } })
+for (const title of ['Alpha', 'Beta', 'Gamma']) make.push({ op: 'create', type: 'card', id: 'c_' + title.toLowerCase(), fields: { list: 'l_todo', title, desc: 'some text' } }, { op: 'create', type: 'check', fields: { card: 'c_' + title.toLowerCase(), text: 'item' } })
+t.eq(tool('apply', 'start', '--ops', JSON.stringify(make)).code, 0, 'fixture: a board with cards')
 const rec = (name, id) => parseDataText(extractDataText(files[name])).records.find((r) => r.id === id)
 const idOf = (title) => parseDataText(extractDataText(files.start)).records.find((r) => r.title === title || r.name === title).id
 const itemOf = (card) => parseDataText(extractDataText(files.start)).records.find((r) => r.card === card).id
@@ -100,7 +102,7 @@ for (const [what, text, holds] of edits) {
   tool('merge', 'mine', 'theirs')
   t.ok(holds('theirs') && holds('mine'), what + ': and it is not undone by one')
   // a later change in the app, on the merged copy, wins over the hand edit as any later change does
-  tool('edit', 'untouched', beta, '--title', 'Later')
+  tool('apply', 'untouched', '--ops', JSON.stringify([{ op: 'update', id: beta, fields: { title: 'Later' } }]))
   tool('merge', 'mine', 'untouched')
   t.eq(rec('mine', beta).title, 'Later', what + ': what is changed after it still wins')
 }

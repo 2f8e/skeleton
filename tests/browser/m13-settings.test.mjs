@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { suite } from '../lib/assert.mjs'
+import { APP } from '../../src/parts/app.js'
 import { distText, fileWith, launch, openApp } from '../lib/browser.mjs'
 import { smallWorkspace } from '../lib/fixtures.mjs'
 import { APP_VERSION } from '../../src/core/version.js'
@@ -50,22 +51,9 @@ async function settings() {
   await page.fill(q('set-name'), 'Studio North')
   await page.press(q('set-name'), 'Enter')
   t.eq((await ws(page)).name, 'Studio North', 'Enter renames the workspace')
-  await page.fill(q('set-unit'), 'hours')
-  await page.press(q('set-unit'), 'Tab')
-  t.eq((await ws(page)).estimateUnit, 'hours', 'leaving the field keeps the estimate unit')
-
-  await tab(page, 'archive')
-  const age = (await ws(page)).archiveDays
-  await page.selectOption(q('set-clean'), '30')
-  t.eq((await ws(page)).archiveDays, age, 'a clean-up age that is only chosen changes nothing')
-  t.ok(/cannot be undone/.test(await page.textContent(q('set-clean-note'))), 'and says what it would do')
-  await page.click(q('set-clean-apply'))
-  t.eq((await ws(page)).archiveDays, 30, 'the button uses it')
-  t.ok(await page.isHidden(q('set-clean-apply')), 'and goes')
+  await page.press(q('set-name'), 'Tab')
   await page.evaluate(() => window.planfile.store.undo())
-  t.eq([(await ws(page)).archiveDays, await page.inputValue(q('set-clean'))], [age, String(age || 0)], 'Undo is shown in the open sheet')
-  t.eq((await ws(page)).estimateUnit, 'hours', 'and takes back that one step only')
-  await tab(page, 'workspace')
+  t.eq([(await ws(page)).name === 'Studio North', await page.inputValue(q('set-name')) === (await ws(page)).name], [false, true], 'Undo is shown in the open sheet')
   await page.evaluate(() => {
     const s = window.planfile.store
     s.tx('Rename', (tx) => tx.update('ws', { name: 'From elsewhere' }))
@@ -103,12 +91,12 @@ async function tabs() {
   await page.keyboard.press('End')
   await page.keyboard.press('ArrowLeft')
   await at('About and updates', 'about', 'End to the last, and Left works too')
-  await tab(page, 'archive')
+  await tab(page, 'workspace')
   await page.keyboard.press('Tab')
-  t.eq(await focused(page), 'set-clean', 'Tab goes on into the page')
+  t.eq(await focused(page), 'set-name', 'Tab goes on into the page')
   await page.keyboard.press('Escape')
   await menu(page, 'menu-settings')
-  await at('Archive', 'archive', 'opened again, it is at the tab that was open last')
+  await at('Workspace', 'workspace', 'opened again, it is at the tab that was open last')
   t.eq(page.errors, [], 'no errors in the page')
   await page.context().close()
 }
@@ -117,27 +105,6 @@ async function tabs() {
 async function pages() {
   const page = await start()
   const has = (name) => page.locator(q(name)).count()
-  await page.evaluate(() => window.planfile.store.tx('Add', (tx) => void tx.create('member', { name: 'Ann Bell', color: 'green' })))
-  await menu(page, 'menu-settings')
-  await tab(page, 'members')
-  await page.click(q('members-edit'))
-  t.eq(await has('members-editor'), 1, 'the pencil opens the form of a member')
-  await tab(page, 'labels')
-  await tab(page, 'members')
-  t.eq([await has('members-editor'), await has('settings')], [0, 1], 'going to another tab closes the form')
-  await page.click(q('members-edit'))
-  await page.keyboard.press('Escape')
-  t.eq([await has('members-editor'), await has('settings')], [0, 1], 'Escape closes the form and leaves Settings open')
-
-  await tab(page, 'labels')
-  await page.click(q('label-create'))
-  await page.keyboard.press('Escape')
-  t.eq([await page.isVisible(q('label-list')), await has('settings')], [true, 1], 'Escape in the editor of a label goes back to the labels')
-  await page.click(q('label-create'))
-  await tab(page, 'general')
-  await page.keyboard.press('Escape')
-  t.eq(await has('settings'), 0, 'an editor left behind on another tab does not take the Escape that closes the window')
-
   await page.evaluate(() => window.planfile.journal.push({ at: new Date().toISOString(), id: 'ws', field: 'name', kept: 'B', discarded: 'A', source: 'file' }))
   await menu(page, 'menu-settings')
   t.eq(await page.textContent(q('set-tab-history') + ' ' + q('set-badge')), '1', 'the tab "History" counts what was replaced')
@@ -159,7 +126,7 @@ async function pages() {
 async function phone() {
   const page = await start({}, { viewport: { width: 360, height: 640 }, hasTouch: true })
   await menu(page, 'menu-settings')
-  for (const id of ['general', 'connections', 'workspace', 'members', 'labels', 'archive', 'history', 'about', 'trouble']) {
+  for (const id of ['general', 'connections', 'workspace', 'history', 'about', 'trouble']) {
     await tab(page, id)
     const got = await page.evaluate((test) => {
       const box = document.querySelector('[data-test="settings"]').getBoundingClientRect()
@@ -265,7 +232,7 @@ async function about() {
   for (const [button, url] of [['set-page-notes', '/releases/tag/v9999.0.0'], ['set-page-home', ''], ['set-page-report', '/issues/new']]) {
     const [opened] = await Promise.all([page.context().waitForEvent('page'), page.click(q(button))])
     await opened.waitForLoadState()
-    t.eq([opened.url(), await opened.evaluate(() => window.opener)], ['https://github.com/2f8e/planfile' + url, null], button + ' opens its page')
+    t.eq([opened.url(), await opened.evaluate(() => window.opener)], ['https://github.com/' + APP.repo + url, null], button + ' opens its page')
     await opened.close()
   }
   t.eq(await page.textContent(q('set-tab-about') + ' ' + q('set-badge')), '9999.0.0', 'the tab carries the number of the new version')

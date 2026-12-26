@@ -1,10 +1,10 @@
 {
-  "name": "planfile",
-  "version": "2026.12.5",
+  "name": "skeleton",
+  "version": "2026.12.1",
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "Project management in one self-saving HTML file",
+  "description": "What apps in one self-saving HTML file have in common",
   "scripts": {
     "build": "node tools/build.mjs",
     "test": "node tools/test.mjs"

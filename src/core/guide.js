@@ -17,7 +17,7 @@ THE DATA is JSON, one record per line, in the element with the id ${family}-data
 about 1 MB that nobody needs to read. This prints the data alone:
   sed -n '/^{"format"/,/^]}/p' FILE
 ${guide.examples}
-  Other types: ${guide.others}. Records also hold c, fu and pos, written by ${name}.
+  ${guide.others === '' ? '' : `Other types: ${guide.others}. `}Records also hold c, fu and pos, written by ${name}.
 ${guide.tool}
 BY HAND${guide.tool === '' ? '' : ', without the tool'}. Keep a copy of the file first.
   Add a record: a new line with an id that is not in use (letters, digits, _ and -; at most 40 characters).

@@ -1,4 +1,4 @@
-// The two changes the conflict journal offers (docs/BOARD.md rule 3): each is one store transaction with a label a
+// The two changes the conflict journal offers (docs/PARTS.md rule 3): each is one store transaction with a label a
 // person can read. Pure apart from the store it is handed: no window, no document, so it runs in Node. Each function
 // throws what store.tx throws; a failed transaction changes nothing.
 import { TYPES } from '../core/registry.js'

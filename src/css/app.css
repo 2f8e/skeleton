@@ -1,0 +1,46 @@
+/* The pages of the bench (src/pages). */
+.pf-bench { overflow: auto; padding: 12px 16px; color: var(--pf-on-board); }
+.pf-bench h2 { margin: 0 0 8px; font: 700 18px/24px var(--pf-font); overflow-wrap: anywhere; }
+.pf-bench-lists { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+.pf-bench-list { box-sizing: border-box; width: min(272px, 100%); padding: 8px; border-radius: 12px; background: var(--pf-list); color: var(--pf-text); }
+.pf-bench-list h3 { margin: 4px 8px; font: 600 14px/20px var(--pf-font); overflow-wrap: anywhere; }
+.pf-bench-list ul { margin: 0; padding: 0; list-style: none; }
+.pf-bench-card { display: flex; align-items: center; min-height: 40px; margin-bottom: 8px; border-radius: 8px; background: var(--pf-card); overflow-wrap: anywhere; }
+.pf-bench-title { flex: 1; min-width: 0; padding: 8px 4px; }
+.pf-bench-card [aria-pressed="false"] .pf-i { opacity: 0.3; }
+
+/* The workbench (spec section 14): a plain test bench, so the styling is minimal. */
+.wb { display: grid; gap: 10px; max-width: 1100px; }
+.wb [hidden] { display: none; }
+.wb h3 { margin: 0 0 4px; font-size: 14px; }
+.wb ul { margin: 0; padding-left: 20px; list-style: none; }
+.wb button, .wb select, .wb-input { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 7px; }
+.wb button:not(:disabled), .wb select:not(:disabled) { cursor: pointer; }
+.wb button:not(:disabled):hover { border-color: var(--accent); }
+.wb button:disabled, .wb select:disabled { color: var(--muted); opacity: 0.6; }
+.wb :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wb code, .wb pre { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.wb pre { margin: 6px 0 0; white-space: pre-wrap; }
+.wb-status { padding-bottom: 8px; border-bottom: 1px solid var(--line); color: var(--muted); }
+.wb-status b { color: var(--fg); }
+.wb-status[data-state="linked"] [data-test="status-state"] { color: var(--ok); }
+.wb-status[data-state="error"] [data-test="status-state"], .wb-status[data-state="conflict"] [data-test="status-state"] { color: var(--danger); }
+.wb-status[data-state="needs-permission"] [data-test="status-state"], .wb-status[data-state="readonly-newer"] [data-test="status-state"] { color: var(--warn); }
+.wb-notices:empty, .wb-form:empty, .wb-message:empty { display: none; }
+.wb-notices { display: grid; gap: 4px; }
+.wb-warn { color: var(--warn); }
+.wb-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+.wb-opts { display: flex; flex-wrap: wrap; gap: 2px 18px; color: var(--muted); font-size: 12px; }
+.wb-message { color: var(--muted); }
+.wb-message[data-kind="error"] { color: var(--danger); }
+.wb-input { min-width: 240px; }
+.wb-tree > ul { padding-left: 0; margin-bottom: 6px; }
+.wb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 0; }
+.wb-head button, .wb-head select { font-size: 12px; padding: 0 6px; }
+.wb-label { font-weight: 600; margin-right: 6px; }
+.wb-cards .wb-label, .wb-checks .wb-label { font-weight: 400; }
+.wb-num, .wb-mark, .wb-more, .wb-add { color: var(--muted); }
+.wb-mark { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.wb li[data-done="true"] > .wb-head > .wb-label { text-decoration: line-through; color: var(--muted); }
+.wb-panel { border-top: 1px solid var(--line); padding-top: 8px; }
+.wb-panel li { padding: 1px 0; }

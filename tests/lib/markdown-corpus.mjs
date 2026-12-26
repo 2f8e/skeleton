@@ -1,4 +1,4 @@
-// Hostile Markdown for src/app/board/markdown.js, shared by tests/unit/m8-markdown.test.mjs (a DOM stand-in in Node)
+// Hostile Markdown for src/shell/markdown.js, shared by tests/unit/m8-markdown.test.mjs (a DOM stand-in in Node)
 // and tests/browser/m8-markdown.test.mjs (the real page).
 //
 // hostileCorpus() is self-contained on purpose: the browser test sends its source text into the page and calls it

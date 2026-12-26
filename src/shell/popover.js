@@ -1,4 +1,4 @@
-// Layers above the board (docs/BOARD.md rules 6 and 11): one popover at a time (menus are popovers), toasts, and
+// Layers above the board (docs/PARTS.md rules 6 and 11): one popover at a time (menus are popovers), toasts, and
 // the stack that decides what Escape closes. No browser dialog is ever used: what would be an alert is a toast, what
 // would be a prompt is an inline input, and what would be a confirm is an undoable action with "Undo" in a toast.
 import { button, h, icon } from './dom.js'

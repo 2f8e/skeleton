@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { suite } from '../lib/assert.mjs'
+import { APP } from '../../src/parts/app.js'
 import { distText, fileWith, launch, openApp, toSettings } from '../lib/browser.mjs'
 import { smallWorkspace } from '../lib/fixtures.mjs'
 import { extractDataText, extractParts, parseDataText, serializeData } from '../../src/core/format.js'
@@ -34,8 +35,8 @@ async function open(init, github) {
     log.push({ url: req.url(), said: [headers.cookie, headers.referer, headers.authorization].filter(Boolean) })
     if (github.down) return route.abort()
     const cors = { 'access-control-allow-origin': '*' }
-    if (req.url() === 'https://api.github.com/repos/2f8e/planfile/releases/latest') return route.fulfill(github.tag ? { status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ tag_name: github.tag }) } : { status: 404, headers: cors, body: '{}' })
-    if (req.url() === 'https://raw.githubusercontent.com/2f8e/planfile/' + github.tag + '/planfile.html') return route.fulfill({ status: 200, headers: cors, contentType: 'text/plain', body: github.file })
+    if (req.url() === 'https://api.github.com/repos/' + APP.repo + '/releases/latest') return route.fulfill(github.tag ? { status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ tag_name: github.tag }) } : { status: 404, headers: cors, body: '{}' })
+    if (req.url() === 'https://raw.githubusercontent.com/' + APP.repo + '/' + github.tag + '/planfile.html') return route.fulfill({ status: 200, headers: cors, contentType: 'text/plain', body: github.file })
     return route.fulfill({ status: 404, headers: cors, body: 'not here' })
   })
   return { ctx, log, page: await openApp(ctx, plan, { view: 'board', init }) }
@@ -59,7 +60,7 @@ const downloaded = async (page, press) => {
   const { ctx, log, page } = await open(LINKED, { tag: 'v9999.0.0', file: newer('9999.0.0') })
   await switchOn(page)
   await page.waitForSelector(q('banner-update'), { timeout: 9000 })
-  t.eq(log, [{ url: 'https://api.github.com/repos/2f8e/planfile/releases/latest', said: [] }], 'a few seconds after the load the page asks once, and says nothing about itself')
+  t.eq(log, [{ url: 'https://api.github.com/repos/' + APP.repo + '/releases/latest', said: [] }], 'a few seconds after the load the page asks once, and says nothing about itself')
   t.ok((await page.textContent(q('banner-update'))).includes('Planfile 9999.0.0 is available'), 'and a notice names the new version')
   await page.click(q('file-update'))
   await page.waitForSelector(q('settings'))

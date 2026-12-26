@@ -1,4 +1,4 @@
-/* Rendered Markdown: what src/app/board/markdown.js builds, inside an element with the class pf-md.
+/* Rendered Markdown: what src/shell/markdown.js builds, inside an element with the class pf-md.
    Colours come from tokens.css; the fallbacks keep the text readable where no .pf-app is around it.
    Elements: p br h1-h6 strong em del code pre ul ol li (li.pf-md-task > input) blockquote hr a. */
 .pf-md { min-width: 0; color: var(--pf-text, inherit); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }

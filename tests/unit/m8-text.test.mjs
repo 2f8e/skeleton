@@ -1,12 +1,10 @@
-// M8, the board interface (docs/BOARD.md, rule 13): src/shell/text.js, the one place where a text of the data is
+// M8, the board interface (docs/PARTS.md, rule 13): src/shell/text.js, the one place where a text of the data is
 // cut, closed and quoted for the app's own words around it. Pure functions, run in Node.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { suite } from '../lib/assert.mjs'
 import { clip, closed, cut, listed, quoted, shut } from '../../src/shell/text.js'
-import { titlesFrom } from '../../src/app/board/model.js'
-import { fieldDef } from '../../src/core/registry.js'
 
 const t = suite('m8-text')
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -57,23 +55,16 @@ const PDI = '\u2069'
   t.eq(listed(['abcdefgh', 'x'], 5), '“abcd…” and “x”', 'listed: each name is cut at the length it is given')
 }
 
-// ---- one of those who cut with it: what is stored never ends inside a character ----
-{
-  const max = fieldDef('card', 'title').max
-  const at = 'Z'.repeat(max - 4) // a family of four begins four units before the limit, and ends seven units after it
-  t.eq(titlesFrom(at + FAMILY + ' tail\nsecond'), [at, 'second'], 'titlesFrom (model.js): a pasted line that is too long for a title ends before the emoji that the limit falls into, never inside it')
-}
-
 // ---- the module itself ----
 {
   const src = fs.readFileSync(path.join(ROOT, 'src/shell/text.js'), 'utf8')
   t.eq(Array.from(src.matchAll(/^import .* from '([^']+)'$/gm)).map((m) => m[1]), [], 'text.js imports nothing: it is one of the shared modules, and runs in Node as in the browser')
   // Who uses it: a module that cuts or closes a text by a copy of its own would bring back the faults the copies had.
-  const all = ['src/shell', 'src/app/board'].flatMap((dir) => fs.readdirSync(path.join(ROOT, dir)).filter((name) => name.endsWith('.js') && name !== 'text.js').map((name) => [name, fs.readFileSync(path.join(ROOT, dir, name), 'utf8')]))
+  const all = ['src/shell', 'src/pages'].flatMap((dir) => fs.readdirSync(path.join(ROOT, dir)).filter((name) => name.endsWith('.js') && !['text.js', 'workbench.js'].includes(name)).map((name) => [name, fs.readFileSync(path.join(ROOT, dir, name), 'utf8')]))
   const own = all.filter(([, text]) => /\\u202a-\\u202e\\u2066-\\u2068/.test(text)).map(([name]) => name)
   t.eq(own, ['popover.js'], 'no other module of the board finds the marks that turn the writing by a copy of its own (popover.js, which is shared too, closes the text of a toast as a whole)')
   t.eq(all.filter(([, text]) => /uD800-\\uDBFF|0xd800/i.test(text)).map(([name]) => name), ['markdown.js'], 'no module of the board cuts a text by a rule of its own for half characters (markdown.js looks for a lone half in a link, which is no cut)')
-  t.eq(all.filter(([, text]) => /Intl\.Segmenter/.test(text)).map(([name]) => name), ['actions-members.js'], 'and none but the initials of a face (the first character of a word, no cut) asks for the characters of a text itself')
+  t.eq(all.filter(([, text]) => /Intl\.Segmenter/.test(text)).map(([name]) => name), [], 'and none asks for the characters of a text itself')
 }
 
 t.done()

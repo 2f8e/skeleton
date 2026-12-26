@@ -1,3 +1,8 @@
+// Who this app is: here the BENCH, the app the tests of the skeleton run on. It is not Planfile and is never given to
+// anybody. It reads and writes Planfile's format, with Planfile's record types, so that the tests of the engine are
+// the same files as in Planfile and a fix can be carried over with its test. It says it is another app (`app`), so
+// neither will ever be put into a file of the other, and it asks an address for releases that cannot exist.
+//
 // Who this app is. Everything that differs between two apps built on the same engine and is not a record type or a
 // page is here (docs/PARTS.md).
 
@@ -8,9 +13,10 @@ export const APP = Object.freeze({
   family: 'planfile',
   // Which app of the family, as the file says it: an update only ever puts the same app in place. null: the first
   // app of the family, whose files were there before there was a second one and say nothing.
-  app: null,
+  app: 'bench',
   file: 'planfile', // the name of a new file, and of the file in a release, without .html
-  repo: '2f8e/planfile', // where the releases are, on GitHub. null: this app has none and never asks
+  repo: '2f8e.invalid/bench', // where the releases are, on GitHub. null: this app has none and never asks
+  // (No account on GitHub can have a dot in its name, so this one never answers.)
   // Two words for sentences of the file menu and Settings: where records are seen, and what one can lose its place in.
   place: 'board', // "does not show on the board"
   holder: 'list or board', // "has lost the list or board it belongs to"

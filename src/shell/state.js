@@ -1,5 +1,5 @@
-// Interface state (docs/BOARD.md rule 8): the theme, and what the app adds: which board is open, the filter. It is not content: it never
-// goes through the store or into the file. It is remembered best-effort in localStorage under
+// Interface state (docs/PARTS.md rule 8): the theme, and what the app adds, such as a filter. It is not content: it
+// never goes through the store or into the file. It is remembered best-effort in localStorage under
 // `<family>:ui:<docId>`, one entry per workspace, and everything works without it.
 //
 // A workspace that has no docId yet (a fresh file that was never changed) has nothing to be remembered under: its

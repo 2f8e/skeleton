@@ -13,6 +13,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { startServer } from './server.mjs'
 import { FAKE_HANDLE_SOURCE } from './fake-handle.mjs'
+import { APP } from '../../src/parts/app.js'
 
 const require = createRequire(import.meta.url)
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -138,8 +139,8 @@ export async function launch() {
   server.put('/blank.html', BLANK_HTML)
   // Full Chromium asks for a favicon on every page; a 404 there would be logged as a console error.
   server.put('/favicon.ico', '', 'image/x-icon')
-  const main = path.join(distDir(), 'planfile.html')
-  if (fs.existsSync(main)) server.put('/planfile.html', fs.readFileSync(main, 'utf8'))
+  const main = path.join(distDir(), APP.file + '.html')
+  if (fs.existsSync(main)) server.put('/' + APP.file + '.html', fs.readFileSync(main, 'utf8'))
 
   const signals = ['SIGINT', 'SIGTERM', 'SIGHUP']
   let closing = null
@@ -162,7 +163,7 @@ export async function launch() {
   return {
     browser,
     server,
-    // Every page of the context, pages a test opens by hand included, asks for the workbench (docs/BOARD.md,
+    // Every page of the context, pages a test opens by hand included, asks for the workbench (docs/PARTS.md,
     // "Two screens"): the engine tests were written against that screen. openApp(…, { view: 'board' }) overrides it.
     newContext: async (options = {}) => {
       const ctx = await browser.newContext({ baseURL: server.origin, ...options })
@@ -182,7 +183,7 @@ const DEFAULT_VIEW_SOURCE = "if (window.__planfileView === undefined) window.__p
 const viewSource = (view) => 'window.__planfileView = ' + JSON.stringify(view)
 
 /** Text of a file in dist/. */
-export function distText(name = 'planfile.html') {
+export function distText(name = APP.file + '.html') {
   const file = path.join(distDir(), name)
   try {
     return fs.readFileSync(file, 'utf8')
@@ -200,7 +201,7 @@ export function distText(name = 'planfile.html') {
 export function fileWith(shellHtml, data) {
   const { spliceFile, serializeData, parseDataText, titleOf } = require('../../src/core/format.js')
   if (typeof data !== 'string') return spliceFile(shellHtml, serializeData(data), titleOf(data))
-  let title = 'Planfile'
+  let title = APP.name
   try {
     title = titleOf(parseDataText(data))
   } catch {
@@ -294,7 +295,7 @@ function installPageHelpers(window) {
     until,
     /** JSON.parse of the data block of a file's text (rule F2: indexOf only). Synchronous. */
     dataOf(htmlText) {
-      const marker = ' id="planfile-data"'
+      const marker = ' id="FAMILY-data"'
       const at = htmlText.indexOf(marker)
       const open = at === -1 ? -1 : htmlText.indexOf('>', at + marker.length)
       const end = open === -1 ? -1 : htmlText.indexOf('</script>', open + 1)
@@ -314,7 +315,7 @@ function installPageHelpers(window) {
   }
 }
 
-const PAGE_HELPERS_SOURCE = FAKE_HANDLE_SOURCE + ';\n(' + installPageHelpers.toString() + ')(window)'
+const PAGE_HELPERS_SOURCE = FAKE_HANDLE_SOURCE + ';\n(' + installPageHelpers.toString().replace('FAMILY', APP.family) + ')(window)'
 
 /**
  * Opens `url` (absolute, or a path on the test server) in a new page of `ctx` and returns the page.
@@ -375,7 +376,7 @@ export async function openApp(ctx, url, { init, wait = true, view } = {}) {
  * Copies the origin-private file's current text to the server, so a reload boots from what was
  * saved (spec 16.1, "standing in for a real file"). Returns the text.
  */
-export async function publish(page, server, name = 'planfile.html', urlPath = '/' + name) {
+export async function publish(page, server, name = APP.file + '.html', urlPath = '/' + name) {
   const text = await page.evaluate((fileName) => window.__t.read(fileName), name)
   server.put(urlPath, text)
   return text

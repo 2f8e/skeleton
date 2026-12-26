@@ -1,4 +1,4 @@
-// M8, the board interface (docs/BOARD.md), the file side: the chip, the file menu, its sheets (snapshots, the
+// M8, the board interface (docs/PARTS.md), the file side: the chip, the file menu, its sheets (snapshots, the
 // conflict journal, merging another file, updating the app) and the banners, in the built file, driven the way a
 // person drives them: real clicks and real keys. The native pickers cannot be clicked, so window.showOpenFilePicker
 // and window.showSaveFilePicker are replaced by functions that hand back a stand-in file (spec 16.1): that is all
@@ -1118,7 +1118,7 @@ try {
   })
 
   // =================================================================================================================
-  // The conflict journal says a moment as the card dialog says one ("Done Dec 23, 2026, 8:05 AM"), never as
+  // The conflict journal says a moment as a person would ("Done Dec 23, 2026, 8:05 AM"), never as
   // the file spells it; the exact moment is in the tooltip.
   // =================================================================================================================
   await scenario('conflict journal: times', async () => {
@@ -1127,28 +1127,23 @@ try {
     const page = await open(await b.newContext({ viewport: { width: 1280, height: 800 } }), '/f-times.html', { init: linkedInit('f-times.html', tf.text) })
     const d = drive(page)
     await see(page, 'chip', [], ['linked', 'saved', 'Saved'], 'connected')
-    /** How the card dialog words the moment the card was completed: [the words, what its <time> carries]. */
-    const inDialog = async () => {
-      await page.locator(q('card-tile') + '[data-id="' + tf.id + '"]').locator(q('card-title')).click()
-      const time = page.locator(q('dialog-completed') + ' time')
-      await time.waitFor()
-      const said = [await time.textContent(), await time.getAttribute('datetime')]
-      await page.keyboard.press('Escape')
-      await page.locator(q('card-dialog')).waitFor({ state: 'detached' })
-      return said
-    }
-    const mine = await inDialog()
+    /** How a moment is worded: [the words, what its <time> carries]. */
+    const worded = () => inPage(page, (id) => {
+      const at = window.planfile.store.get(id).doneAt
+      return [new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }), at]
+    }, tf.id)
+    const mine = await worded()
     await inPage(page, (text) => window.planfile.file.mergeFrom(text), tf.elsewhereText)
     await until(page, (id) => window.planfile.store.get(id).due === '2026-12-27T16:30', tf.id)
-    const theirs = await inDialog()
-    t.eq([mine[1], theirs[1], mine[0] !== theirs[0], /\d{4}-\d\d-\d\d/.test(mine[0] + theirs[0])], [tf.mine, tf.theirs, true, false], 'the card dialog words the moment a card was completed, before the merge and after it ("' + mine[0] + '", "' + theirs[0] + '")')
+    const theirs = await worded()
+    t.eq([mine[1], theirs[1], mine[0] !== theirs[0], /\d{4}-\d\d-\d\d/.test(mine[0] + theirs[0])], [tf.mine, tf.theirs, true, false], 'the moment a card was completed, before the merge and after it ("' + mine[0] + '", "' + theirs[0] + '")')
     t.eq(await inPage(page, () => window.planfile.journal.map((e) => e.field).sort()), ['doneAt', 'due'], 'another copy merged in: this page loses a completion time and a due date')
     await d.menu()
     await d.row('journal')
     const doneItem = page.locator(q('jr-item') + '[data-field="doneAt"]')
     const dueItem = page.locator(q('jr-item') + '[data-field="due"]')
     await doneItem.waitFor()
-    t.eq(await doneItem.locator(q('jr-text')).textContent(), 'Card #' + tf.num + ' \u201cShipped on time\u201d: your completion time \u201c' + mine[0] + '\u201d was replaced by \u201c' + theirs[0] + '\u201d from the merged file.', 'the journal says both moments in the very words of the card dialog')
+    t.eq(await doneItem.locator(q('jr-text')).textContent(), 'Card #' + tf.num + ' \u201cShipped on time\u201d: your completion time \u201c' + mine[0] + '\u201d was replaced by \u201c' + theirs[0] + '\u201d from the merged file.', 'the journal says both moments as a person would')
     const times = (item) => item.locator(q('jr-text') + ' time').evaluateAll((els) => els.map((el) => [el.textContent, el.getAttribute('datetime'), el.getAttribute('title'), new Date(el.getAttribute('datetime')).toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'long' })]))
     const doneTimes = await times(doneItem)
     t.eq(doneTimes.map((x) => [x[0], x[1], x[2] === x[3] && x[2] !== x[0] && /\d[:.]\d\d[:.]\d\d/.test(x[2])]), [[mine[0], tf.mine, true], [theirs[0], tf.theirs, true]], 'each is a <time> that carries the moment, with the exact time in its tooltip: the day of the week, the seconds, the time zone', JSON.stringify(doneTimes))
@@ -1499,7 +1494,7 @@ try {
 }
 
 // =====================================================================================================================
-// The sources keep the rules that can be read off the text (docs/BOARD.md rules 1, 5, 6, 10).
+// The sources keep the rules that can be read off the text (docs/PARTS.md rules 1, 5, 6, 10).
 // =====================================================================================================================
 if (!ONLY) {
   const dir = path.join(ROOT, 'src/shell')
@@ -1515,7 +1510,7 @@ if (!ONLY) {
   for (const [, src] of sources) for (const m of src.matchAll(/\btest: '([^']+)'/g)) names.add(m[1])
   const kebab = /^[a-z]+(-[a-z]+)*-?$/ // a trailing hyphen: the head of a name that is completed in code (fm-, banner-)
   t.ok(names.size > 60 && Array.from(names).every((name) => kebab.test(name)), 'rule 10: the data-test names are kebab-case (' + names.size + ' of them)', Array.from(names).filter((name) => !kebab.test(name)).join(' '))
-  const workbench = fs.readFileSync(path.join(ROOT, 'src/app/workbench.js'), 'utf8')
+  const workbench = fs.readFileSync(path.join(ROOT, 'src/pages/workbench.js'), 'utf8')
   const theirs = new Set(Array.from(workbench.matchAll(/'data-test',\s*'([^']+)'|test:\s*'([^']+)'|T\('([^']+)'/g)).map((m) => m[1] || m[2] || m[3]))
   t.eq(Array.from(names).filter((name) => theirs.has(name)), [], 'and none of them is a name the workbench uses, so both screens can be in one page')
 }

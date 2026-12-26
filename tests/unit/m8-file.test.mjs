@@ -1,4 +1,4 @@
-// M8, the board interface (docs/BOARD.md), the file side: src/shell/filewords.js (every sentence the file bar,
+// M8, the board interface (docs/PARTS.md), the file side: src/shell/filewords.js (every sentence the file bar,
 // the file menu and its sheets can say) and src/shell/actions-file.js (the two changes the conflict journal
 // offers), in Node against a real store. The file is the product's special trait, so what is said about it is
 // pinned here: which rows the menu offers in which state and why a row is dimmed, which notices show and in which

@@ -3,6 +3,7 @@
 // code. In Node, tools/planfile.mjs does the same work.
 import { fail } from './files.js'
 import { runCli } from './main.js'
+import { APP } from '../parts/app.js'
 
 /** What went wrong with a file, as the program says it: `<code>|<text>`. */
 function told(doing, path, err) {
@@ -33,7 +34,7 @@ export function runNative(host) {
     }
   }
   return runCli(host.args, {
-    program: 'planfile',
+    program: APP.file,
     source: 'this version (or of the file named with --from)',
     debug: host.debug,
     embedded: true,

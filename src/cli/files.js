@@ -1,5 +1,5 @@
 // The commands of the command-line tool that work on records, files and apps as such (spec section 13, rules C1 to C3).
-// The everyday ones, which speak of cards and lists by their names, are in cards.js; main.js reads the command line.
+// An app adds the everyday ones, which speak of its records by their names (src/commands); main.js reads the command line.
 // Nothing here knows Node or a browser: files, output and the clock come from the shell the tool runs in (context).
 //
 // It is how scripts and coding agents change a workspace file without hand-editing JSON: everything it writes is
@@ -9,6 +9,7 @@
 //   read    text → extractDataText → parseDataText → migrateData → normaliseData → fillMissing → createStore
 //   write   rev + 1, savedAt, savedBy, hlc → serializeData → spliceFile into the text that was read → write in one step
 import { APP } from '../parts/app.js'
+import { renameWorkspace } from '../shell/actions-file.js'
 import { CLIENT_EXTERNAL, createClock, randomClient } from '../core/clock.js'
 import { realNow, realRand } from '../core/env.js'
 import { PlanfileError } from '../core/errors.js'
@@ -17,7 +18,7 @@ import { makeId } from '../core/ids.js'
 import { adoptExternal, mergeData } from '../core/merge.js'
 import { migrateData } from '../core/migrate.js'
 import { fillMissing, normaliseData } from '../core/normalise.js'
-import { isFieldName, isTypeName, refFields } from '../core/registry.js'
+import { TYPE_ORDER, isFieldName, isTypeName, refFields } from '../core/registry.js'
 import { createStore } from '../core/store.js'
 import { compareVersions, replaceApp, spellsMarkerTwice } from '../core/upgrade.js'
 import { SCHEMA } from '../core/version.js'
@@ -306,7 +307,7 @@ function jsonLines(records) {
  */
 export function cmdList({ file, type, where = [], json = false, deleted = false, archived = false }, io) {
   const ctx = context(io)
-  if (!isTypeName(type)) throw usageError('list: --type needs a record type such as board, list, card, check or label')
+  if (!isTypeName(type)) throw usageError('list: --type needs a record type: ' + TYPE_ORDER.join(', '))
   const conds = Array.isArray(where) ? parseWhere(where) : where
   const ws = openWorkspace(file, ctx)
   const records = ws.store.list(type, { where: conds, deleted: !!deleted, archived: archived ? undefined : false })
@@ -534,41 +535,42 @@ export function cmdUpdateApp({ file, from, force = false }, io) {
 // ---------------------------------------------------------------------------------------------------------------------
 // export
 
-/** A Markdown outline: boards → lists → cards → checklist items. Archived and deleted things are left out. */
-function markdownOf(store) {
-  const value = store.value
-  const text = (s, none) => (typeof s === 'string' && oneLine(s) !== '' ? oneLine(s) : none)
-  const lines = ['# ' + titleOf(store.data())]
-  for (const board of store.list('board', { archived: false })) {
-    lines.push('', '## ' + text(board.name, '(unnamed board)'))
-    for (const list of store.children(board.id, 'list')) {
-      if (value(list, 'archived') === true) continue
-      lines.push('', '### ' + text(list.name, '(unnamed list)'), '')
-      for (const card of store.children(list.id, 'card')) {
-        if (value(card, 'archived') === true) continue
-        const notes = []
-        if (typeof card.due === 'string') notes.push('due ' + card.due)
-        const labels = value(card, 'labels').map((id) => store.get(id)).filter(Boolean).map((label) => text(label.name, value(label, 'color')))
-        if (labels.length > 0) notes.push('labels: ' + labels.join(', '))
-        lines.push(
-          '- [' + (value(card, 'done') === true ? 'x' : ' ') + '] ' + (typeof card.num === 'number' ? '#' + card.num + ' ' : '') +
-            text(card.title, '(untitled)') + (notes.length > 0 ? ' (' + notes.join('; ') + ')' : ''),
-        )
-        for (const check of store.children(card.id, 'check')) {
-          lines.push('  - [' + (value(check, 'done') === true ? 'x' : ' ') + '] ' + text(check.text, '(empty)'))
-        }
-      }
-    }
-  }
-  return lines.join('\n')
-}
-
-/** `export <file> --json | --md`: the data object as pretty JSON, or the Markdown outline. */
-export function cmdExport({ file, json = false, md = false }, io) {
+/** `export <file> --json | --md`: the data object as pretty JSON, or what `outline(store)` of the app makes of it. */
+export function cmdExport({ file, json = false, md = false, outline }, io) {
   const ctx = context(io)
   if (json === md) throw usageError('export: give exactly one of --json and --md')
   const ws = openWorkspace(file, ctx)
-  const text = json ? JSON.stringify(ws.store.data(), null, 2) : markdownOf(ws.store)
+  const text = json ? JSON.stringify(ws.store.data(), null, 2) : outline(ws.store)
   ctx.out(text)
   return { code: 0, text }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// For the commands of an app
+
+/**
+ * Open the file, let `fn(store, ctx)` change it and say what it did, and write once if anything changed. `fn` gives
+ * { lines, ids }: lines of text, and the ids it made or changed, which --json shows by `view(store, record)`. When it
+ * throws, nothing is written.
+ */
+export function change({ file, json = false, view = (store, rec) => rec }, io, fn) {
+  const ctx = context(io)
+  const ws = openWorkspace(file, ctx)
+  const did = fn(ws.store, ctx)
+  const wrote = ws.changed || ws.store.contentKey() !== ws.key
+  if (wrote) save(ws.store, { target: file, shell: ws.text, parts: ws.parts, migrated: ws.migrated, changing: true }, ctx)
+  const ids = did.ids || []
+  if (json) ctx.out(JSON.stringify(ids.map((id) => view(ws.store, ws.store.get(id, { deleted: true }))), null, 2))
+  else ctx.out(did.lines.length > 0 ? did.lines.join('\n') : 'nothing to change')
+  return { code: 0, wrote, ids }
+}
+
+/** `name <file> [new name]`: the name of the workspace. */
+export function cmdName({ file, name }, io) {
+  if (name === undefined) {
+    const ctx = context(io)
+    ctx.out(oneLine(titleOf(openWorkspace(file, ctx).store.data())))
+    return { code: 0 }
+  }
+  return change({ file }, io, (store) => ({ lines: renameWorkspace(store, oneLine(name)) ? ['the workspace is called "' + oneLine(titleOf(store.data())) + '" now'] : [] }))
 }

@@ -7,6 +7,7 @@
 // The files that measure speed (ALONE below) run last, one at a time, whatever --jobs says.
 // A file passes when it exits 0, prints no line starting with `FAIL`, and prints at least one `ok` line.
 // Exit codes: 0 all passed, 1 failures, 2 usage, 3 not ready (the build, playwright-core or Chromium).
+import { APP } from '../src/parts/app.js'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -78,8 +79,10 @@ function parseArgs(argv) {
 /** Every test file, as { rel: 'tests/unit/x.test.mjs', abs, kind, name }, unit before browser. */
 function discover() {
   const files = []
-  for (const kind of ['unit', 'browser']) {
-    const dir = path.join(ROOT, 'tests', kind)
+  // The tests of the engine (in the skeleton only), those that hold for every app, and those of this app.
+  for (const at of ['unit', 'browser', 'skeleton/unit', 'skeleton/browser', 'app/unit', 'app/browser']) {
+    const kind = at.split('/').pop()
+    const dir = path.join(ROOT, 'tests', at)
     let names = []
     try {
       names = fs.readdirSync(dir)
@@ -87,7 +90,7 @@ function discover() {
       if (err.code !== 'ENOENT') throw err
     }
     for (const name of names.filter((n) => n.endsWith('.test.mjs')).sort()) {
-      files.push({ rel: 'tests/' + kind + '/' + name, abs: path.join(dir, name), kind, name })
+      files.push({ rel: 'tests/' + at + '/' + name, abs: path.join(dir, name), kind, name })
     }
   }
   return files
@@ -128,7 +131,7 @@ let interrupted = false
 
 function runFile(file, opts, logDir) {
   return new Promise((resolve) => {
-    const logPath = path.join(logDir, file.kind + '-' + file.name.replace(/\.test\.mjs$/, '') + '.log')
+    const logPath = path.join(logDir, file.rel.slice('tests/'.length).replace(/\//g, '-').replace(/\.test\.mjs$/, '') + '.log')
     // Both streams go to one file descriptor, so the log keeps the order the test wrote in.
     const fd = fs.openSync(logPath, 'w')
     const started = Date.now()
@@ -224,8 +227,8 @@ async function main() {
 
   const logDir = fs.mkdtempSync(path.join(os.tmpdir(), 'planfile-test-'))
   if (opts.build) runBuilds(logDir)
-  else if (!fs.existsSync(path.join(DIST, 'planfile.html'))) {
-    console.log('note: dist/planfile.html does not exist and --no-build was given; tests that need the built file will fail')
+  else if (!fs.existsSync(path.join(DIST, APP.file + '.html'))) {
+    console.log('note: the built file does not exist and --no-build was given; tests that need the built file will fail')
   }
 
   const started = Date.now()

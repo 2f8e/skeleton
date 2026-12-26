@@ -1,5 +1,5 @@
-// U20, the Markdown part: hostile text rendered by src/app/board/markdown.js inside the real page never becomes
-// markup, a handler, a forbidden link or a request (docs/BOARD.md rule 5).
+// U20, the Markdown part: hostile text rendered by src/shell/markdown.js inside the real page never becomes
+// markup, a handler, a forbidden link or a request (docs/PARTS.md rule 5).
 //
 // The module exposes nothing on window and, until the card dialog imports it, is not even in the bundle. So this
 // test reads the module's source, drops the `export` keywords and evaluates it inside the built page, then renders
@@ -12,7 +12,7 @@ import { hostileCorpus } from '../lib/markdown-corpus.mjs'
 
 const t = suite('m8-markdown')
 
-const source = readFileSync(new URL('../../src/app/board/markdown.js', import.meta.url), 'utf8')
+const source = readFileSync(new URL('../../src/shell/markdown.js', import.meta.url), 'utf8')
 const moduleBody = source.replace(/^export /gm, '')
 t.ok(!/^\s*(import|export)\b/m.test(moduleBody), 'the module source is self-contained once its export keywords are dropped')
 

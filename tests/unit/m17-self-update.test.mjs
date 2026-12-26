@@ -8,6 +8,7 @@ import { createServer } from 'node:https'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { suite } from '../lib/assert.mjs'
+import { APP } from '../../src/parts/app.js'
 import { main } from '../../tools/planfile.mjs'
 import { APP_VERSION } from '../../src/core/version.js'
 
@@ -38,9 +39,9 @@ const asset = (digest, name = FILE) => ({ name, digest })
 
   let r = run(good, '--check')
   t.ok(r.code === 0 && r.out.includes(NEW) && r.out.includes(APP_VERSION) && r.installed.length === 0, '--check says that there is a newer one and installs nothing', r.out)
-  t.eq(asked, ['https://api.github.com/repos/2f8e/planfile/releases/latest'], 'one question, that says nothing about the person')
+  t.eq(asked, ['https://api.github.com/repos/' + APP.repo + '/releases/latest'], 'one question, that says nothing about the person')
   r = run(good)
-  t.eq([r.code, r.installed], [0, [['https://github.com/2f8e/planfile/releases/download/v' + NEW + '/' + FILE, 'a'.repeat(64), NEW]]], 'the program for this system is installed, with the sum the release states for it')
+  t.eq([r.code, r.installed], [0, [['https://github.com/' + APP.repo + '/releases/download/v' + NEW + '/' + FILE, 'a'.repeat(64), NEW]]], 'the program for this system is installed, with the sum the release states for it')
 
   for (const version of [APP_VERSION, '2026.12.1', '0.4.1']) {
     r = run(release(version, [asset('sha256:' + 'a'.repeat(64))]))
@@ -118,7 +119,7 @@ if (process.env.PLANFILE_TOOL) {
   r = await run(['self-update'])
   t.ok(r.code === 0 && readFileSync(TOOL).equals(next) && readdirSync(BIN).length === 1, 'the program replaces itself and leaves nothing beside it', r.out + readdirSync(BIN))
   t.eq(statSync(TOOL).mode & 0o777, 0o750, 'with the rights the old one had')
-  t.eq(asked.slice(1), ['api.github.com/repos/2f8e/planfile/releases/latest', 'github.com/2f8e/planfile/releases/download/v' + NEW + '/' + NAME, 'files.example/moved'], 'it follows where GitHub sends it')
+  t.eq(asked.slice(1), ['api.github.com/repos/' + APP.repo + '/releases/latest', 'github.com/' + APP.repo + '/releases/download/v' + NEW + '/' + NAME, 'files.example/moved'], 'it follows where GitHub sends it')
   t.ok((await run(['version'])).out.includes(NEW), 'and the next call is the new one')
 
   fresh()

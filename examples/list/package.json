@@ -1,0 +1,12 @@
+{
+  "name": "list",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Plain lists in one self-saving HTML file: the sample app of the skeleton",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/test.mjs"
+  }
+}

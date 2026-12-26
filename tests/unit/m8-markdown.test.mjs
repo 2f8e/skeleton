@@ -1,4 +1,4 @@
-// The Markdown renderer for card descriptions: src/app/board/markdown.js (docs/BOARD.md rule 5, PROGRESS U5 and U20).
+// The Markdown renderer for card descriptions: src/shell/markdown.js (docs/PARTS.md rule 5, U5 and U20).
 // Run: node tests/unit/m8-markdown.test.mjs
 //
 // The module builds DOM nodes and nothing else, so it is tested here against a tiny DOM stand-in that offers only
@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 import { performance } from 'node:perf_hooks'
 import { suite } from '../lib/assert.mjs'
 import { hostileCorpus } from '../lib/markdown-corpus.mjs'
-import { renderMarkdown, toggleTask } from '../../src/app/board/markdown.js'
+import { renderMarkdown, toggleTask } from '../../src/shell/markdown.js'
 
 const t = suite('m8-markdown')
 
@@ -656,7 +656,7 @@ same('see https://a.example/\u202egpj.exe', '<p>see ' + A('https://a.example/') 
 // The module source: no forbidden API, attribute names are literals from the allow-list.
 
 {
-  const source = readFileSync(new URL('../../src/app/board/markdown.js', import.meta.url), 'utf8')
+  const source = readFileSync(new URL('../../src/shell/markdown.js', import.meta.url), 'utf8')
   const forbidden = ['innerHTML', 'outerHTML', 'insertAdjacentHTML', 'DOMParser', 'createContextualFragment', 'document.write', 'parseFromString', 'setHTML', 'srcdoc', 'eval(', 'Function(', 'setTimeout', 'setInterval', 'setAttributeNS', 'setAttributeNode', 'createElementNS', 'cssText', '.style', 'location', 'window', 'globalThis', 'javascript:', '</' + 'script', '<!' + '--']
   const found = forbidden.filter((word) => source.includes(word))
   t.eq(found, [], 'the module source holds none of the forbidden API names')
