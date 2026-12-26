@@ -1289,7 +1289,7 @@ try {
     await d.row('update')
     await see(page, 'count', ['settings'], 1, '"Update the app\u2026" opens Settings at the updates')
     const intro = await B(page, 'text', 'upd-intro')
-    t.ok(intro.includes('The Planfile app lives inside each file') && intro.includes('Only the app is taken from it') && intro.includes('stay exactly as they are') && intro.includes('snapshot'), 'which says what an update is and that the data stays as it is', intro)
+    t.ok(intro.includes('The Planfile app lives inside each file') && intro.includes('Only the app is taken from it') && intro.includes('your work stays exactly as it is') && intro.includes('snapshot'), 'which says what an update is and that the data stays as it is', intro)
     t.eq([await B(page, 'text', 'upd-current'), await B(page, 'count', 'upd-go')], [buildWords(app.build), 0], 'it says which version this page runs; there is nothing to update with yet')
 
     await d.choose('upd-file', asFile('notes.html', '<!DOCTYPE html><title>notes</title><p>not Planfile</p>'))
@@ -1502,7 +1502,7 @@ try {
 // The sources keep the rules that can be read off the text (docs/BOARD.md rules 1, 5, 6, 10).
 // =====================================================================================================================
 if (!ONLY) {
-  const dir = path.join(ROOT, 'src/app/board')
+  const dir = path.join(ROOT, 'src/shell')
   const mine = ['filebar.js', 'filemenu.js', 'filesheets.js', 'filewords.js', 'actions-file.js']
   const sources = mine.map((name) => [name, fs.readFileSync(path.join(dir, name), 'utf8')])
   const code = (src) => src.split('\n').filter((line) => !/^\s*(\/\/|\/\*|\*)/.test(line)).join('\n')

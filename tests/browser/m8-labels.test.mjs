@@ -1251,7 +1251,7 @@ try {
   t.eq(hits(/from\s+['"][^'"]*platform\//), [], 'rule 1: nothing is imported from src/platform')
   t.eq(hits(/\bwindow\.[A-Za-z_$]+\s*=[^=]|globalThis|__planfileTest/), [], 'nothing is put on window, and there is no test seam')
   t.eq(hits(/toISOString|getUTC|Date\.UTC|valueAsDate|Date\.parse/), [], 'no due date goes through UTC')
-  const allowed = /^\.\/(actions|actions-labels|actions-dates|dom|labels|model|popover|state|markdown|text)\.js$|^\.\.\/\.\.\/core\//
+  const allowed = /^\.\/(actions|actions-labels|actions-dates|dom|labels|model|popover|state|markdown|text)\.js$|^\.\.\/\.\.\/(core|shell)\//
   const imports = sources.flatMap(([name, src]) => Array.from(src.matchAll(/^import .* from '([^']+)'/gm)).map((m) => [name, m[1]]))
   t.eq(imports.filter(([, from]) => !allowed.test(from)), [], 'rule 13: they import the shared modules, src/core and their own files only (' + imports.length + ' imports)')
   const names = new Set()

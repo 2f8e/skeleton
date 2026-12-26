@@ -1278,9 +1278,9 @@ try {
 // The sources of the slice keep the rules that can be read off the text (docs/BOARD.md rules 1, 5, 6, 10).
 // =====================================================================================================================
 {
-  const dir = path.join(ROOT, 'src/app/board')
+  const shared = ['dom.js', 'state.js', 'popover.js', 'filebar.js']
   const mine = ['dom.js', 'state.js', 'model.js', 'actions.js', 'render.js', 'lists.js', 'drag.js', 'popover.js', 'filebar.js']
-  const sources = mine.map((name) => [name, fs.readFileSync(path.join(dir, name), 'utf8')])
+  const sources = mine.map((name) => [name, fs.readFileSync(path.join(ROOT, shared.includes(name) ? 'src/shell' : 'src/app/board', name), 'utf8')])
   const code = (src) => src.split('\n').filter((line) => !/^\s*(\/\/|\/\*|\*)/.test(line)).join('\n')
   const hits = (re) => sources.filter(([, src]) => re.test(code(src))).map(([name]) => name)
   t.eq(hits(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|DOMParser|createContextualFragment/), [], 'rule 5: no HTML strings anywhere: no innerHTML, outerHTML, insertAdjacentHTML or document.write')

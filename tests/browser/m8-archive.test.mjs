@@ -1199,7 +1199,7 @@ try {
   t.eq(hits(/\b(alert|confirm|prompt)\s*\(/), [], 'rule 6: no browser dialogs')
   t.eq(hits(/from\s+['"][^'"]*platform\//), [], 'rule 1: nothing is imported from src/platform')
   const imports = sources.flatMap(([, src]) => Array.from(src.matchAll(/^import .* from '([^']+)'/gm)).map((m) => m[1]))
-  t.eq(imports.filter((from) => !/^\.\/(dom|popover|state|model|actions|markdown|text|actions-archive)\.js$/.test(from) && !from.startsWith('../../core/')), [], 'rule 13: the archive imports only the shared modules, src/core and its own files')
+  t.eq(imports.filter((from) => !/^\.\/(dom|popover|state|model|actions|markdown|text|actions-archive)\.js$/.test(from) && !/^\.\.\/\.\.\/(core|shell)\//.test(from)), [], 'rule 13: the archive imports only the shared modules, src/core and its own files')
   const names = new Set()
   for (const [, src] of sources) for (const m of src.matchAll(/\btest: (?:isCard \? )?'([^']+)'(?: : '([^']+)')?/g)) for (const name of [m[1], m[2]]) if (name) names.add(name)
   const kebab = /^[a-z]+(-[a-z]+)*-?$/

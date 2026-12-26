@@ -812,7 +812,7 @@ try {
     const css = fs.readFileSync(path.join(ROOT, 'src/css/templates.css'), 'utf8')
     const code = src.split('\n').filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n')
     t.eq(code.match(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|\b(alert|confirm|prompt)\(|\.style\b|localStorage|indexedDB/g) || [], [], 'rules 5, 6 and 9: no HTML string, no browser dialog, no inline style and no storage in templates.js')
-    t.eq(Array.from(code.matchAll(/^import .* from '(.+)'$/gm), (m) => m[1]), ['./actions-templates.js', './dom.js', './model.js', './popover.js', './text.js'], 'rule 13: it imports its own actions and the shared modules, and no other module of the board')
+    t.eq(Array.from(code.matchAll(/^import .* from '(.+)'$/gm), (m) => m[1]), ['./actions-templates.js', '../../shell/dom.js', './model.js', '../../shell/popover.js', '../../shell/text.js'], 'rule 13: it imports its own actions and the shared modules, and no other module of the board')
     const names = Array.from(new Set(Array.from(code.matchAll(/test: '([^']+)'/g), (m) => m[1]))).sort()
     t.eq([names.length >= 14, names.filter((name) => !/^(template|card-menu-template)(-[a-z]+)*$/.test(name))], [true, []], 'rule 10: its data-test names are kebab-case and start with "template" (in the card menu: "card-menu-template"); none starts with "dialog-"')
     t.eq(code.match(/store\.tx\(|\bt\.(create|update|remove|move)\(/g) || [], [], 'rule 3: it writes through actions-templates.js alone')

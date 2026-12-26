@@ -1977,7 +1977,7 @@ try {
   t.eq(hits(/\.(pos|c)\s*=[^=]|\bpos:\s/), [], 'the canvas never writes a position key of its own')
   t.eq(hits(/store\.tx\(/).filter((name) => name !== 'actions-canvas.js'), [], 'rule 3: the canvas writes through actions modules only')
   const imports = sources.flatMap(([name, src]) => Array.from(src.matchAll(/^import .* from '([^']+)'$/gm)).map((m) => [name, m[1]]))
-  const allowed = /^\.\/(dom|popover|state|model|actions|markdown|text|actions-canvas)\.js$|^\.\.\/\.\.\/core\//
+  const allowed = /^\.\/(dom|popover|state|model|actions|markdown|text|actions-canvas)\.js$|^\.\.\/\.\.\/(core|shell)\//
   t.eq(imports.filter(([, from]) => !allowed.test(from)), [], 'rule 13: the canvas imports only the shared modules, src/core and its own files')
   t.eq(hits(/Arrow(Up|Down|Left|Right)|\.key\s*===\s*'[a-z]'/), [], 'the canvas binds no arrow key and no letter key: those are the keys module\'s')
   const names = new Set()

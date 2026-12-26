@@ -2074,7 +2074,7 @@ try {
   t.ok(!/innerHTML|outerHTML|insertAdjacentHTML|document\.write|DOMParser|createContextualFragment/.test(code), 'rule 5: no HTML strings in keys.js')
   t.ok(!/\b(alert|confirm|prompt)\s*\(/.test(code), 'rule 6: no browser dialogs in keys.js')
   const imports = Array.from(code.matchAll(/^import .* from '([^']+)'$/gm)).map((m) => m[1])
-  t.eq(imports, ['./actions.js', './dom.js', './model.js', './popover.js'], 'rules 1 and 13: keys.js imports the shared modules only')
+  t.eq(imports, ['./actions.js', '../../shell/dom.js', './model.js', '../../shell/popover.js'], 'rules 1 and 13: keys.js imports the shared modules only')
   t.ok(!/store\.tx\(|\bt\.(create|update|remove|move)\(/.test(code), 'rule 3: keys.js makes no transaction of its own: it moves and ticks cards through the shared actions')
   const names = Array.from(code.matchAll(/\btest: '([^']+)'/g)).map((m) => m[1])
   t.eq(names.sort(), ['menu-shortcuts', 'shortcut-group', 'shortcut-row', 'shortcuts', 'shortcuts-close', 'shortcuts-single', 'shortcuts-single-note'], 'rule 10: the data-test names of keys.js, all kebab-case (the switch for single-key shortcuts and the note under it among them)')

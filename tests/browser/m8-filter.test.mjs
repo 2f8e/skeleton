@@ -1084,7 +1084,7 @@ try {
   t.ok(!/\b(alert|confirm|prompt)\s*\(/.test(code), 'rule 6: no browser dialogs')
   t.ok(!/from\s+['"][^'"]*platform\//.test(code), 'rule 1: nothing is imported from src/platform')
   t.ok(!/store\.tx\(|\.tx\(/.test(code), 'rule 8: the filter is interface state: this module makes no transaction')
-  t.eq(Array.from(code.matchAll(/from '\.\/([a-z-]+)\.js'/g)).map((m) => m[1]).sort(), ['dom', 'menus', 'model', 'popover'], 'rule 13: only shared modules and files of its own are imported')
+  t.eq(Array.from(code.matchAll(/from '(?:\.\/|\.\.\/\.\.\/shell\/)([a-z-]+)\.js'/g)).map((m) => m[1]).sort(), ['dom', 'menus', 'model', 'popover'], 'rule 13: only shared modules and files of its own are imported')
   const names = Array.from(src.matchAll(/\btest: '([^']+)'/g)).map((m) => m[1])
   const kebab = /^[a-z]+(-[a-z]+)*-?$/
   t.ok(names.length >= 10 && names.every((name) => kebab.test(name)), 'rule 10: the data-test names are kebab-case (' + names.length + ' of them)', names.filter((name) => !kebab.test(name)).join(' '))

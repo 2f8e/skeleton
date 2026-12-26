@@ -2453,7 +2453,7 @@ try {
   t.eq(hits(/\b(alert|confirm|prompt)\s*\(/), [], 'rule 6: no browser dialogs')
   t.eq(hits(/from\s+['"][^'"]*platform\//), [], 'rule 1: nothing is imported from src/platform')
   t.eq(hits(/\.(pos|c|num)\s*=[^=]|\b(pos|num):\s/), [], 'the dialog never writes a position key or a card number of its own')
-  const allowed = /^\.\/(dom|popover|state|model|actions|markdown|text|actions-card)\.js$|^\.\.\/\.\.\/core\//
+  const allowed = /^\.\/(dom|popover|state|model|actions|markdown|text|actions-card)\.js$|^\.\.\/\.\.\/(core|shell)\//
   const imports = sources.flatMap(([name, src]) => Array.from(src.matchAll(/^import .* from '([^']+)'$/gm)).filter((m) => !allowed.test(m[1])).map((m) => name + ': ' + m[1]))
   t.eq(imports, [], 'rule 13: the modules import only the shared modules, src/core and their own files')
   t.eq([sources.concat([['dialog.css', css]]).filter(([, src]) => src.includes('</' + 'script') || src.includes('<!' + '--')).map(([name]) => name), /#[0-9a-f]{3,8}\b|rgba?\(/i.test(css)], [[], false], 'no text that would end the script block, and the style sheet uses the tokens: no colour of its own')
