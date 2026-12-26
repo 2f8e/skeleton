@@ -1,6 +1,6 @@
 // Unit tests for src/core/normalise.js: R1 (unknown is preserved), R8 (quarantine), R9 (lossless repairs),
 // R10 (missing pieces). Spec sections 7.1 and 7.6, contract in docs/INTERNALS.md.
-import { copyFileSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -623,10 +623,13 @@ function oddCase(keys, fresh, fill = fillMissing) {
 // fillMissing must cope with whatever keyBetween refuses: run it against a scheme that refuses everything
 {
   const core = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'core')
-  const dir = mkdtempSync(join(tmpdir(), 'planfile-normalise-'))
+  const temp = mkdtempSync(join(tmpdir(), 'planfile-normalise-'))
+  const dir = join(temp, 'core')
+  mkdirSync(dir)
+  cpSync(join(core, '..', 'parts'), join(temp, 'parts'), { recursive: true }) // the parts of the app, which the registry reads
   try {
     for (const file of readdirSync(core)) if (file.endsWith('.js')) copyFileSync(join(core, file), join(dir, file))
-    writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n')
+    writeFileSync(join(temp, 'package.json'), '{"type":"module"}\n')
     writeFileSync(join(dir, 'order.js'), "import { PlanfileError } from './errors.js'\nexport function keyBetween() {\n  throw new PlanfileError('E_ORDER', 'this scheme refuses every key')\n}\n")
     const stub = await import(pathToFileURL(join(dir, 'normalise.js')).href)
     for (const [name, keys] of [['no siblings', []], ['ordinary siblings', ['a0', 'a5']], ['odd siblings', ['7', 'hello']], ['a sibling of 64 characters', ['y'.repeat(64)]]]) {
@@ -642,7 +645,7 @@ function oddCase(keys, fresh, fill = fillMissing) {
     const r = oddCase(['a0'], 1, buggy.fillMissing)
     t.ok(r.error instanceof TypeError, 'R10 only E_ORDER is treated as a refusal: any other error from keyBetween is not swallowed', String(r.error))
   } finally {
-    rmSync(dir, { recursive: true, force: true })
+    rmSync(temp, { recursive: true, force: true })
   }
 }
 

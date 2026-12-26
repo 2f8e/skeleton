@@ -1,5 +1,5 @@
 // M8, the board interface (docs/BOARD.md): the shell. What frames every screen of the built file: the top bar and
-// its "⋯" menu (src/app/board/render.js), and the layers above the board (src/app/board/popover.js): where a
+// its "⋯" menu (src/app/board/render.js), and the layers above the board (src/shell/popover.js): where a
 // popover opens, what it is called, how it shows that it scrolls, and how many toasts are up, for how long and
 // where.
 //

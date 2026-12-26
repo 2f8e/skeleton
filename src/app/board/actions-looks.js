@@ -14,7 +14,7 @@
 // An estimate is a number in whatever unit the team counts in. The unit is one word of the workspace, kept in
 // `ws.settings` as `estimateUnit`. `settings` merges as one value, so the whole object is written back, with every
 // other key it holds kept.
-import { closed, cut } from './text.js'
+import { closed, cut } from '../../shell/text.js'
 import { COLORS } from '../../core/registry.js'
 
 /** The most an estimate typed here can be, and how many decimals it may have. */

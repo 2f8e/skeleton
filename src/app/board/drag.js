@@ -30,7 +30,7 @@
 // that are left, the card where it was.
 import { laneDrop, lanePut } from './actions-canvas.js'
 import { moveCard, moveCards, moveList } from './actions.js'
-import { h, place } from './dom.js'
+import { h, place } from '../../shell/dom.js'
 import { cardsOf, listsOf } from './model.js'
 
 const START_PX = 4 // a mouse has to travel this far before a press becomes a drag

@@ -8,7 +8,8 @@
 // whole name. Capitals do not matter. A part of a name is never taken for the name, because these commands also
 // delete; the error message says what is close. A name that fits two things is refused, with what tells them apart.
 import { addCards, addList, createBoard, moveCards, renameBoard, renameList, setCardsDone } from '../app/board/actions.js'
-import { archiveBoard, renameWorkspace, restoreBoard, setBoardDesc, setBoardTicks } from '../app/board/actions-board.js'
+import { archiveBoard, restoreBoard, setBoardDesc, setBoardTicks } from '../app/board/actions-board.js'
+import { renameWorkspace } from '../shell/actions-file.js'
 import { addCheckItems } from '../app/board/actions-card.js'
 import { addComment, commentTimes, commentsOf } from '../app/board/actions-comments.js'
 import { REPEATS, datesPatch, isDate, repeatKey, repeatWords, startsAfter } from '../app/board/actions-dates.js'
@@ -16,7 +17,8 @@ import { archiveCards, archiveList, restoreCard, restoreList } from '../app/boar
 import { createLabel, dayOf, editLabel } from '../app/board/actions-labels.js'
 import { estimateOf, estimateUnit, parseEstimate } from '../app/board/actions-looks.js'
 import { createMember, deleteMember, editMember, nameTaken } from '../app/board/actions-members.js'
-import { boardsOf, cardsOf, checkProgress, dueInfo, labelsOf, listsOf, matches } from '../app/board/model.js'
+import { boardsOf, cardsOf, checkProgress, labelsOf, listsOf, matches } from '../app/board/model.js'
+import { dueInfo } from '../shell/dates.js'
 import { titleOf } from '../core/format.js'
 import { COLORS } from '../core/registry.js'
 import { context, count, fail, oneLine, openWorkspace, save, usageError } from './files.js'

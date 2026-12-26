@@ -1,10 +1,10 @@
-// M8, the board interface (docs/BOARD.md, rule 13): src/app/board/text.js, the one place where a text of the data is
+// M8, the board interface (docs/BOARD.md, rule 13): src/shell/text.js, the one place where a text of the data is
 // cut, closed and quoted for the app's own words around it. Pure functions, run in Node.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { suite } from '../lib/assert.mjs'
-import { clip, closed, cut, listed, quoted, shut } from '../../src/app/board/text.js'
+import { clip, closed, cut, listed, quoted, shut } from '../../src/shell/text.js'
 import { titlesFrom } from '../../src/app/board/model.js'
 import { fieldDef } from '../../src/core/registry.js'
 
@@ -66,13 +66,12 @@ const PDI = '\u2069'
 
 // ---- the module itself ----
 {
-  const src = fs.readFileSync(path.join(ROOT, 'src/app/board/text.js'), 'utf8')
+  const src = fs.readFileSync(path.join(ROOT, 'src/shell/text.js'), 'utf8')
   t.eq(Array.from(src.matchAll(/^import .* from '([^']+)'$/gm)).map((m) => m[1]), [], 'text.js imports nothing: it is one of the shared modules, and runs in Node as in the browser')
   // Who uses it: a module that cuts or closes a text by a copy of its own would bring back the faults the copies had.
-  const dir = path.join(ROOT, 'src/app/board')
-  const own = fs.readdirSync(dir).filter((name) => name.endsWith('.js') && name !== 'text.js').filter((name) => /\\u202a-\\u202e\\u2066-\\u2068/.test(fs.readFileSync(path.join(dir, name), 'utf8')))
+  const all = ['src/shell', 'src/app/board'].flatMap((dir) => fs.readdirSync(path.join(ROOT, dir)).filter((name) => name.endsWith('.js') && name !== 'text.js').map((name) => [name, fs.readFileSync(path.join(ROOT, dir, name), 'utf8')]))
+  const own = all.filter(([, text]) => /\\u202a-\\u202e\\u2066-\\u2068/.test(text)).map(([name]) => name)
   t.eq(own, ['popover.js'], 'no other module of the board finds the marks that turn the writing by a copy of its own (popover.js, which is shared too, closes the text of a toast as a whole)')
-  const all = fs.readdirSync(dir).filter((name) => name.endsWith('.js') && name !== 'text.js').map((name) => [name, fs.readFileSync(path.join(dir, name), 'utf8')])
   t.eq(all.filter(([, text]) => /uD800-\\uDBFF|0xd800/i.test(text)).map(([name]) => name), ['markdown.js'], 'no module of the board cuts a text by a rule of its own for half characters (markdown.js looks for a lone half in a link, which is no cut)')
   t.eq(all.filter(([, text]) => /Intl\.Segmenter/.test(text)).map(([name]) => name), ['actions-members.js'], 'and none but the initials of a face (the first character of a word, no cut) asks for the characters of a text itself')
 }

@@ -20,9 +20,9 @@
 import { setCardDone } from './actions.js'
 import { EVERY_MAX, REPEATS, isDate, repeatKey, repeatWords, ruleOf, setDates, startsAfter, todayOf } from './actions-dates.js'
 import { dueParts, dueValue, quickDays } from './actions-labels.js'
-import { button, fill, h, icon } from './dom.js'
+import { button, fill, h, icon } from '../../shell/dom.js'
 import { attempt, isArrow, openPicker, pickerHead } from './labels.js'
-import { dueInfo } from './model.js'
+import { dueInfo } from '../../shell/dates.js'
 
 // The words and the shape of each state of a due date, as the canvas and the dialog have them for their own badge.
 const TILE_WORDS = { done: 'Done', overdue: 'Overdue', soon: 'Due soon', later: 'Due' }

@@ -1,16 +1,15 @@
-// Interface state (docs/BOARD.md rule 8): which board is open, the filter, the theme. It is not content: it never
+// Interface state (docs/BOARD.md rule 8): the theme, and what the app adds: which board is open, the filter. It is not content: it never
 // goes through the store or into the file. It is remembered best-effort in localStorage under
-// `planfile:ui:<docId>`, one entry per workspace, and everything works without it.
+// `<family>:ui:<docId>`, one entry per workspace, and everything works without it.
 //
 // A workspace that has no docId yet (a fresh file that was never changed) has nothing to be remembered under: its
 // state lives in memory until the first change gives the workspace its id.
+import { APP } from '../parts/app.js'
 
 /** The themes a person can choose; `system` follows the device. */
 export const THEMES = Object.freeze(['system', 'light', 'dark'])
 
-const DEFAULTS = Object.freeze({ boardId: null, filter: null, openCardId: null, theme: 'system' })
-const VOLATILE = ['openCardId'] // never remembered: a reload starts with no card open
-const PREFIX = 'planfile:ui:'
+const PREFIX = APP.family + ':' + (APP.app === null ? '' : APP.app + ':') + 'ui:' // each app of a family remembers its own view of a workspace
 
 /** window.localStorage, or null where the browser refuses it. */
 export function browserStorage() {
@@ -23,14 +22,16 @@ export function browserStorage() {
 
 /**
  * The interface state of one page. `storage` is localStorage or anything with getItem and setItem, or null.
+ * `usual`: the app's own keys with the values they start with. `never`: keys of those that are not remembered.
  * → { get(key), set(patch), subscribe(fn), use(docId) }
- *   get(key)       the value: `boardId`, `filter`, `openCardId`, `theme`, or any key a module has set
+ *   get(key)       the value: `theme`, a key of `usual`, or any key a module has set
  *   set(patch)     change keys; listeners hear about it once, and only when a value really changed
  *   subscribe(fn)  fn(changedKeys) after every change; returns a function that ends the subscription
  *   use(docId)     follow a workspace: load what is remembered for it; when nothing is, keep the state as it is
  *                  and remember that. null: keep in memory only. Listeners hear about the keys that changed.
  */
-export function createState(storage) {
+export function createState(storage, { usual = {}, never = [] } = {}) {
+  const DEFAULTS = Object.freeze({ theme: 'system', ...usual })
   let values = { ...DEFAULTS }
   let docId = null
   const listeners = new Set()
@@ -48,7 +49,7 @@ export function createState(storage) {
   function save() {
     if (!storage || !docId) return
     const kept = {}
-    for (const key of Object.keys(values)) if (!VOLATILE.includes(key)) kept[key] = values[key]
+    for (const key of Object.keys(values)) if (!never.includes(key)) kept[key] = values[key]
     try {
       storage.setItem(PREFIX + docId, JSON.stringify(kept))
     } catch (err) {
@@ -65,7 +66,7 @@ export function createState(storage) {
       try {
         fn(changed)
       } catch (err) {
-        console.warn('Planfile: an interface-state listener threw', err)
+        console.warn(APP.name + ': an interface-state listener threw', err)
       }
     }
     return changed
@@ -86,7 +87,7 @@ export function createState(storage) {
       if (id === docId) return
       docId = id || null
       const found = read(docId)
-      if (found) apply({ ...DEFAULTS, ...found, openCardId: values.openCardId })
+      if (found) apply({ ...DEFAULTS, ...found, ...Object.fromEntries(never.map((key) => [key, values[key]])) })
       else if (Object.keys(values).some((key) => values[key] !== DEFAULTS[key])) save() // nothing to remember yet: write nothing
     },
   }

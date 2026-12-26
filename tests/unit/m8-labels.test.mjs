@@ -13,7 +13,8 @@ import { createStore } from '../../src/core/store.js'
 import { SCHEMA } from '../../src/core/version.js'
 import { addCards, createBoard } from '../../src/app/board/actions.js'
 import { cardsWithLabel, createLabel, dayOf, deleteLabel, dueParts, dueValue, editLabel, freeColor, quickDays, removeDue, setCardLabel, setDue } from '../../src/app/board/actions-labels.js'
-import { dueInfo, labelsOf, listsOf, matches } from '../../src/app/board/model.js'
+import { labelsOf, listsOf, matches } from '../../src/app/board/model.js'
+import { dueInfo } from '../../src/shell/dates.js'
 
 const t = suite('m8-labels')
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')

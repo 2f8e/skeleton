@@ -5,10 +5,11 @@
 // Everything on screen is drawn from the store on every paint (rule 2). Rows are kept by board id and redrawn only
 // when their record changed; a field that is being typed in is never rebuilt, and closes quietly with its board.
 import { createBoard, renameBoard } from './actions.js'
-import { archiveBoard, archivedBoards, boardAfter, boardCounts, countsText, deleteBoard, moveBoard, renameWorkspace, restoreBoard, setBoardDesc, setBoardTicks, shiftBoard } from './actions-board.js'
-import { button, fill, h, icon, isTextField, place } from './dom.js'
+import { archiveBoard, archivedBoards, boardAfter, boardCounts, countsText, deleteBoard, moveBoard, restoreBoard, setBoardDesc, setBoardTicks, shiftBoard } from './actions-board.js'
+import { renameWorkspace } from '../../shell/actions-file.js'
+import { button, fill, h, icon, isTextField, place } from '../../shell/dom.js'
 import { boardsOf } from './model.js'
-import { menuItem } from './popover.js'
+import { menuItem } from '../../shell/popover.js'
 import { fieldDef } from '../../core/registry.js'
 
 const SEARCH_FROM = 9 // boards: from here on the switcher has a search field

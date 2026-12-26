@@ -10,10 +10,10 @@
 // one thing undo cannot take back is the engine's clean-up of old archived cards, so the clean-up age is chosen in
 // two steps: choose, read how many cards are already over that age, then apply.
 import { CLEANUP_DAYS, ageText, agoText, archiveCards, archiveCompleted, archiveDays, archiveList, archiveView, archivedWhen, deleteCard, deleteList, expiredCards, listContents, restoreCard, restoreList, setArchiveDays } from './actions-archive.js'
-import { button, fill, h, icon, place } from './dom.js'
+import { button, fill, h, icon, place } from '../../shell/dom.js'
 import { archiveOf, labelsOf } from './model.js'
-import { menuItem } from './popover.js'
-import { clip } from './text.js'
+import { menuItem } from '../../shell/popover.js'
+import { clip } from '../../shell/text.js'
 
 const PAGE = 60 // rows drawn at first, and added at a time
 const NEAR = 320 // how close to the foot of the list (px) the next page is drawn

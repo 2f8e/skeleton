@@ -5,24 +5,25 @@
 //
 // The store is the only source of truth (rule 2): nothing here remembers records. What is on screen is drawn from
 // the store on every paint, and elements are reused where the record is the same object (rule 7).
+import { APP } from '../../parts/app.js'
 import { createBoard, renameBoard } from './actions.js'
 import { mountArchive } from './archive.js'
 import { mountBoards } from './boards.js'
 import { mountDialog } from './dialog.js'
-import { button, fill, h, icon, isTextField } from './dom.js'
+import { button, fill, h, icon, isTextField } from '../../shell/dom.js'
 import { mountDrag } from './drag.js'
 import { mountDue } from './due.js'
-import { mountFilebar } from './filebar.js'
-import { mountFileMenu } from './filemenu.js'
+import { mountFilebar } from '../../shell/filebar.js'
+import { mountFileMenu } from '../../shell/filemenu.js'
 import { mountFilter } from './filter.js'
 import { mountKeys } from './keys.js'
 import { mountLabels } from './labels.js'
 import { mountLists } from './lists.js'
 import { mountMenus } from './menus.js'
 import { FACETS, TEXTS, boardsOf, pickBoard } from './model.js'
-import { createLayers, menuItem } from './popover.js'
-import { browserStorage, createState } from './state.js'
-import { cut } from './text.js'
+import { createLayers, menuItem } from '../../shell/popover.js'
+import { browserStorage, createState } from '../../shell/state.js'
+import { cut } from '../../shell/text.js'
 import { mountWorkbench } from '../workbench.js'
 import { fieldDef } from '../../core/registry.js'
 import { mountMembers } from './members.js'
@@ -30,8 +31,9 @@ import { mountComments } from './comments.js'
 import { mountCovers } from './covers.js'
 import { mountEstimates } from './estimates.js'
 import { mountTemplates } from './templates.js'
-import { mountSettings } from './settings.js'
+import { mountSettings } from '../../shell/settings.js'
 import { mountSelect } from './select.js'
+import { TABS } from './settingstabs.js'
 
 /**
  * The modules that add to the board (menus, the card dialog, the archive, more keys, …): each entry is a function
@@ -58,9 +60,10 @@ function failure(label, err, explain) {
  * engine has started. It reads; it never changes the store by itself.
  * → the board context `ctx`, which every board module is handed:
  *   planfile, store      the engine surface and its store
- *   state                the interface state (src/app/board/state.js)
- *   layers               popovers, toasts and the Escape stack (src/app/board/popover.js)
+ *   state                the interface state (src/shell/state.js)
+ *   layers               popovers, toasts and the Escape stack (src/shell/popover.js)
  *   root                 the app element; `data-theme` on it is 'light' or 'dark'
+ *   tabs                 the pages of the Settings window (src/shell/settingspages.js)
  *   lists                the canvas (src/app/board/lists.js)
  *   drag                 drag and drop (src/app/board/drag.js)
  *   slot                 an element in the top bar, left of the file chip, for controls a module adds
@@ -92,7 +95,7 @@ function failure(label, err, explain) {
  */
 export function mountBoard(planfile, root) {
   const store = planfile.store
-  const state = createState(browserStorage())
+  const state = createState(browserStorage(), { usual: { boardId: null, filter: null, openCardId: null }, never: ['openCardId'] }) // a reload starts with no card open
   const layers = createLayers({ bar: () => top }) // (the top bar: a picker that hangs on the board never lies over it)
   const painters = []
   let frame = 0
@@ -112,6 +115,7 @@ export function mountBoard(planfile, root) {
     state,
     layers,
     root,
+    tabs: TABS,
     lists: null,
     drag: null,
     slot: h('div', { class: 'pf-slot' }),
@@ -122,7 +126,7 @@ export function mountBoard(planfile, root) {
     board: () => shown,
     workspace() {
       const ws = store.get('ws')
-      return (ws && store.value(ws, 'name')) || 'Planfile'
+      return (ws && store.value(ws, 'name')) || APP.name
     },
     now: () => Date.now(),
     frozen: () => store.readonly === true,
@@ -366,7 +370,7 @@ export function mountBoard(planfile, root) {
           box.append(stepRows.undo, stepRows.redo, h('hr', { class: 'pf-menu-rule' }))
         }
         box.append(...rows.workspace, ...rows.board, ...rows.help)
-        box.append(h('div', { class: 'pf-menu-foot', test: 'app-version' }, 'Planfile ' + planfile.version + ' · build ' + String(planfile.build).split('+').pop()))
+        box.append(h('div', { class: 'pf-menu-foot', test: 'app-version' }, APP.name + ' ' + planfile.version + ' · build ' + String(planfile.build).split('+').pop()))
       },
       { test: 'app-menu-list', align: 'end' },
     )
@@ -470,7 +474,7 @@ export function mountBoard(planfile, root) {
     if (!emptyHead) buildEmpty() // once: a workspace is read-only from its start or never (the store is made so)
     const some = store.list('board').length > 0
     const words = ctx.frozen()
-      ? [some ? 'No open boards' : 'Nothing here yet', (some ? 'The boards of this workspace are all archived' : 'This workspace has no boards') + ', and it is read-only in this version of Planfile.']
+      ? [some ? 'No open boards' : 'Nothing here yet', (some ? 'The boards of this workspace are all archived' : 'This workspace has no boards') + ', and it is read-only in this version of ' + APP.name + '.']
       : some
         ? ['Create a board', 'Every board of this workspace is archived. Start a new one, or bring one back.']
         : ['Create your first board', 'A board holds lists, and lists hold cards. Name it after whatever you are planning.']

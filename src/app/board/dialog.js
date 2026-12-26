@@ -22,9 +22,10 @@
 // so a field inside it keeps its text, caret and focus like the dialog's own. A part that throws is left out.
 import { duplicateCard, setCardDone } from './actions.js'
 import { addCheckItems, deleteChecklist, moveCheckItem, removeCheckItem, renameCard, renameCheckItem, setCheckDone, setDescription, stepTarget, tickTask } from './actions-card.js'
-import { button, fill, h, icon, place, setCaret } from './dom.js'
+import { button, fill, h, icon, place, setCaret } from '../../shell/dom.js'
 import { renderMarkdown } from './markdown.js'
-import { dueInfo, labelsOf, showsTick, titlesFrom } from './model.js'
+import { labelsOf, showsTick, titlesFrom } from './model.js'
+import { dueInfo } from '../../shell/dates.js'
 import { stampTime } from '../../core/clock.js'
 import { TEXT_MAX, fieldDef } from '../../core/registry.js'
 

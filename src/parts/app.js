@@ -11,6 +11,9 @@ export const APP = Object.freeze({
   app: null,
   file: 'planfile', // the name of a new file, and of the file in a release, without .html
   repo: '2f8e/planfile', // where the releases are, on GitHub. null: this app has none and never asks
+  // Two words for sentences of the file menu and Settings: where records are seen, and what one can lose its place in.
+  place: 'board', // "does not show on the board"
+  holder: 'list or board', // "has lost the list or board it belongs to"
   // The note at the top of every file, for whoever opens it as text (src/core/guide.js puts it together).
   guide: Object.freeze({
     about: 'project boards in one HTML file that saves into itself',

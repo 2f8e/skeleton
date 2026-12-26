@@ -1,4 +1,4 @@
-// Boards and the workspace name, the write side (docs/BOARD.md rule 3): every action is one store transaction with
+// Boards, the write side (docs/BOARD.md rule 3): every action is one store transaction with
 // a label a person can read, and the few reads the board switcher needs beside src/app/board/model.js. Pure apart
 // from the store it is handed, so it runs in Node.
 //
@@ -61,14 +61,6 @@ export function boardAfter(store, order, goneId) {
   const at = order.indexOf(goneId)
   const tries = at < 0 ? order : order.slice(at + 1).concat(order.slice(0, at).reverse())
   return tries.find((id) => open.has(id)) || now.find((id) => id !== goneId) || null
-}
-
-// ---- the workspace ----
-
-/** "Rename workspace". An empty name takes the name away: the workspace reads "Planfile" again. → false when nothing changed. */
-export function renameWorkspace(store, name) {
-  const next = clean(name)
-  return changed(store, () => store.tx('Rename workspace', (t) => t.update('ws', { name: next || null })))
 }
 
 // ---- boards ----

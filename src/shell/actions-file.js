@@ -1,7 +1,7 @@
 // The two changes the conflict journal offers (docs/BOARD.md rule 3): each is one store transaction with a label a
 // person can read. Pure apart from the store it is handed: no window, no document, so it runs in Node. Each function
 // throws what store.tx throws; a failed transaction changes nothing.
-import { TYPES } from '../../core/registry.js'
+import { TYPES } from '../core/registry.js'
 
 const same = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b)
 /** What a record holds in a field: its own keys only, since a journal entry may name a field `constructor` or `toString`. */
@@ -61,4 +61,12 @@ export function bringBack(store, id, word) {
     for (const one of chain) t.restore(one)
   })
   return chain
+}
+
+/** "Rename workspace". An empty name takes the name away: the workspace is called as the app again. → false when nothing changed. */
+export function renameWorkspace(store, name) {
+  const next = typeof name === 'string' ? name.trim() : ''
+  const before = store.version
+  store.tx('Rename workspace', (t) => t.update('ws', { name: next || null }))
+  return store.version !== before
 }

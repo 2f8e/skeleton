@@ -13,8 +13,8 @@
 // The store changes underneath an open dialog and an open popover (rule 2). The field follows the store while it is
 // untouched, and keeps what is being typed into it; the popover closes when the list it hangs on is gone.
 import { ESTIMATE_DECIMALS, UNITS, UNIT_MAX, closedUnit, estimateOf, estimateUnit, parseEstimate, setEstimate, setEstimateUnit, sumEstimates, withUnit } from './actions-looks.js'
-import { button, fill, h, icon } from './dom.js'
-import { menuItem } from './popover.js'
+import { button, fill, h, icon } from '../../shell/dom.js'
+import { menuItem } from '../../shell/popover.js'
 
 /** The icon of an estimate: a dial with its needle, on the 24 by 24 grid of dom.js. */
 const DIAL = 'M5 18a8 8 0 1 1 14 0M12 14l3.5-4.5'

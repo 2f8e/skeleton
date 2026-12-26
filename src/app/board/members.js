@@ -26,8 +26,8 @@
 // survive every repaint. On a read-only workspace nothing that writes is offered; the faces are shown, and so is
 // "This is me", which writes nothing.
 import { assigneesOf, cardsWithMember, closed, createMember, deleteMember, editMember, firstMember, freeMemberColor, initials, listed, membersOf, nameTaken, putCardMember, quoted, setCardMember } from './actions-members.js'
-import { button, h, icon, place, setCaret } from './dom.js'
-import { menuItem } from './popover.js'
+import { button, h, icon, place, setCaret } from '../../shell/dom.js'
+import { menuItem } from '../../shell/popover.js'
 import { stampOf } from '../../core/record.js'
 import { COLORS, fieldDef } from '../../core/registry.js'
 

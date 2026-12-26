@@ -8,7 +8,7 @@ import { compareVersions } from '../../src/core/upgrade.js'
 import { versionOf } from '../../src/core/release.js'
 import { APP } from '../../src/parts/app.js'
 import { nextCheck } from '../../src/platform/updates.js'
-import { notices } from '../../src/app/board/filewords.js'
+import { notices } from '../../src/shell/filewords.js'
 import { TABS } from '../../src/app/board/settingstabs.js'
 
 const t = suite('m11-updates-unit')

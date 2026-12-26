@@ -40,4 +40,26 @@ export const BOARD = Object.freeze({
   rescued: [{ type: 'card', into: 'list', on: 'board' }],
   // What a person counts by, when the app says how much of theirs something concerns.
   counted: ['card'],
+  // How records and their fields are called, in the order a list of them is told: what a merge brought, what a copy
+  // replaced. `title` is the field a record is known by, where that is not `name`.
+  words: {
+    board: { one: 'board', many: 'boards' },
+    list: { one: 'list', many: 'lists' },
+    card: { one: 'card', many: 'cards', title: 'title' },
+    check: { one: 'checklist item', many: 'checklist items', title: 'text' },
+    label: { one: 'label', many: 'labels' },
+    comment: { one: 'comment', many: 'comments', title: 'body' },
+    link: { one: 'link between cards', many: 'links between cards' },
+    view: { one: 'view', many: 'views' },
+    member: { one: 'person', many: 'people' },
+    sprint: { one: 'sprint', many: 'sprints' },
+  },
+  fieldWords: {
+    title: 'title', desc: 'description', due: 'due date', start: 'start date', done: 'done mark', doneAt: 'completion time',
+    labels: 'labels', assignees: 'people', list: 'list', board: 'board', card: 'card', wip: 'card limit',
+    doneRule: '\u201ccompletes its cards\u201d setting', hideTicks: 'checkbox setting', collapsed: 'folded state', archived: 'archive mark',
+    archivedAt: 'archive time', color: 'colour', text: 'text', body: 'text', estimate: 'estimate', num: 'number', cover: 'cover',
+    sprint: 'sprint', end: 'end date', state: 'state', kind: 'kind', config: 'settings', keyPrefix: 'key prefix',
+    template: 'template mark', recur: 'repeat rule', author: 'author', from: 'first card', to: 'second card',
+  },
 })

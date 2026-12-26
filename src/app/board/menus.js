@@ -15,10 +15,10 @@
 // built-in piece of the same number, and parts of one number by their `key`.
 import { duplicateCard, moveCard, moveList, setCardDone } from './actions.js'
 import { SORTS, copyList, moveAllCards, setDoneRule, setListCollapsed, setListLimit, sortList } from './actions-list.js'
-import { button, fill, h, icon } from './dom.js'
+import { button, fill, h, icon } from '../../shell/dom.js'
 import { boardsOf, cardsOf, completedOf, listsOf } from './model.js'
-import { menuItem, menuLabel } from './popover.js'
-import { clip as clipText } from './text.js'
+import { menuItem, menuLabel } from '../../shell/popover.js'
+import { clip as clipText } from '../../shell/text.js'
 
 const SORT_ROWS = { due: 'Due date, soonest first', title: 'Title, A to Z', newest: 'Newest first', oldest: 'Oldest first' }
 const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), select:not(:disabled)'
@@ -64,7 +64,7 @@ export function refill(box, ...kids) {
 }
 
 /**
- * A menu row. `opts` as for menuItem of src/app/board/popover.js, and: `id` (data-id), `title` (the whole text of a
+ * A menu row. `opts` as for menuItem of src/shell/popover.js, and: `id` (data-id), `title` (the whole text of a
  * label that may be cut short), `wrap` (a long label goes on to a second line), `off` (shown, but not to be had now),
  * `more` (it leads to a second view), `check` (with `checked`: a tick box of its own, not one choice of several).
  */

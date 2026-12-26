@@ -1,7 +1,7 @@
 // M9, the pure parts of src/platform/dav.js and the words about a server (docs/DECISIONS.md 43).
 import { suite } from '../lib/assert.mjs'
 import { basicAuth, davAddress, davError, davMeta, davTag } from '../../src/platform/dav.js'
-import { chipWords, errorWords, menuRows, notices, placeName, saveKeyDoes, statusWords, whyNoUpdate } from '../../src/app/board/filewords.js'
+import { chipWords, errorWords, menuRows, notices, placeName, saveKeyDoes, statusWords, whyNoUpdate } from '../../src/shell/filewords.js'
 
 const t = suite('m9-dav (unit)')
 const H = (o) => new Headers(o)

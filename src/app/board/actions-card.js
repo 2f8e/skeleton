@@ -7,7 +7,7 @@
 // moment ago, and none of these throws for that. A value the store refuses (a text that is too long) still throws
 // what store.tx throws, and changes nothing.
 import { toggleTask } from './markdown.js'
-import { cut } from './text.js'
+import { cut } from '../../shell/text.js'
 import { fieldDef } from '../../core/registry.js'
 
 const oneLine = (text) => (typeof text === 'string' ? text.replace(/\s*[\r\n]+\s*/g, ' ').trim() : '')

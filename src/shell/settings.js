@@ -1,18 +1,18 @@
 // The Settings window (docs/DECISIONS.md 47 and 50): a sheet with tabs at its side, one page each. What stands on the
-// pages is in settingstabs.js: a new page is one more entry of TABS there, and nothing here has to change.
+// pages is in settingspages.js, and in what an app adds: `ctx.tabs` is the list, and nothing here has to change.
 //
 // Hooks: openSettings(tab, what) (with no tab named, the one that was open last; `what` is a part of that page, which
 // its go() opens), openAbout().
 import { fill, h, icon } from './dom.js'
 import { fileBar } from './filebar.js'
 import { keepFocus, sheetFrame } from './filesheets.js'
-import { TABS } from './settingstabs.js'
 
 const STEPS = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }
 
 export function mountSettings(ctx) {
   const { planfile, layers, state } = ctx
   let sheet = null
+  const TABS = ctx.tabs
   let last = TABS[0].id
 
   function open(at, what) {
@@ -33,7 +33,7 @@ export function mountSettings(ctx) {
       count()
       keepFocus(shown.panel, shown.page.draw)
     }
-    /** What a page gets beside the board (settingstabs.js). */
+    /** What a page gets beside the board (settingspages.js). */
     const tools = {
       redraw,
       isOpen: () => !!sheet && sheet.isOpen(),

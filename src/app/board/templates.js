@@ -15,10 +15,10 @@
 //
 // It calls the hooks openCard(cardId, fromEl) and focusCard(cardId) when they are there.
 import { countTemplates, createFromTemplate, isTemplate, openList, searchTemplates, setTemplate, templatesOf, usableTemplate } from './actions-templates.js'
-import { button, h, icon } from './dom.js'
+import { button, h, icon } from '../../shell/dom.js'
 import { matches } from './model.js'
-import { menuItem } from './popover.js'
-import { closed, cut } from './text.js'
+import { menuItem } from '../../shell/popover.js'
+import { closed, cut } from '../../shell/text.js'
 
 // A sheet with a header row and a column at its side: the outline that stands for "template" wherever one is named.
 const GLYPH = 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM4 9.5h16M9.5 9.5V20'

@@ -8,11 +8,12 @@
 // awaited before them (docs/API.md 2).
 //
 // Sets ctx.hooks.openFileMenu(anchorEl), openStore(id) and updater(tools).
+import { APP } from '../parts/app.js'
 import { button, h, icon } from './dom.js'
 import { fileBar } from './filebar.js'
 import { mountSheets } from './filesheets.js'
 import { closedName, errorWords, fileWords, leftBehind, menuRows, notices, statusWords, unsavedFate } from './filewords.js'
-import { fieldDef } from '../../core/registry.js'
+import { fieldDef } from '../core/registry.js'
 
 /** While the menu is open, "Saved 2 minutes ago" is brought up to date this often (ms). */
 const TICK_MS = 5000
@@ -224,7 +225,7 @@ export function mountFileMenu(ctx) {
         el,
         refresh(now) {
           const picks = now.canSavePick
-          const text = picks ? 'Makes a new, empty workspace in a file of its own, and this page then shows it. The workspace you have now stays in its own file.' : 'This browser cannot switch to a new file by itself. Planfile downloads the new, empty workspace as a file: open that file to work in it. This page stays as it is.'
+          const text = picks ? 'Makes a new, empty workspace in a file of its own, and this page then shows it. The workspace you have now stays in its own file.' : 'This browser cannot switch to a new file by itself. ' + APP.name + ' downloads the new, empty workspace as a file: open that file to work in it. This page stays as it is.'
           if (what.textContent !== text) what.textContent = text
           const behind = picks ? leftBehind(now) : ''
           left.hidden = !behind
@@ -244,7 +245,7 @@ export function mountFileMenu(ctx) {
         el,
         refresh(now) {
           const name = closedName(now.fileName || 'the file')
-          const text = 'Replaces everything in ' + name + ' with what this page holds. Whatever the file holds now and this page does not is gone from the file. Planfile first keeps what the file holds as a snapshot, when it can read it.'
+          const text = 'Replaces everything in ' + name + ' with what this page holds. Whatever the file holds now and this page does not is gone from the file. ' + APP.name + ' first keeps what the file holds as a snapshot, when it can read it.'
           if (what.textContent !== text) what.textContent = text
         },
         focus: go,

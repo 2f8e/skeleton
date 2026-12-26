@@ -2,14 +2,15 @@
 // whether the work is in the file and opens the file menu, and banners under the top bar when something about the
 // file needs a decision. It shows what the engine says (planfile.file.status, planfile.file.draft, the events) and
 // calls the file methods from inside the click, as pickers and permission requests demand. It never touches the
-// file itself. Every sentence comes from src/app/board/filewords.js.
+// file itself. Every sentence comes from src/shell/filewords.js.
 //
 // The engine's events are listened to from the moment the bar is mounted, which is before the engine hands out the
 // events it raised while booting (docs/DECISIONS.md 20): a clock that is off, storage that is switched off and a
 // draft that was found are all still told.
+import { APP } from '../parts/app.js'
 import { button, fill, h, icon } from './dom.js'
 import { asToast, chipWords, count, errorWords, fileWords, fitNotices, notices, placeName, saveFailure, saveKeyDoes, saveKeyWords } from './filewords.js'
-import { stampTime } from '../../core/clock.js'
+import { stampTime } from '../core/clock.js'
 
 /** At most this many banners are stacked under the top bar; the rest wait in the file menu. */
 const MAX_BANNERS = 2
@@ -17,9 +18,9 @@ const MAX_BANNERS = 2
 const BARS = new WeakMap() // board context → what its file bar offers the file menu
 
 /**
- * The file bar of the board `ctx`, for the file menu (src/app/board/filemenu.js):
+ * The file bar of the board `ctx`, for the file menu (src/shell/filemenu.js):
  * { env(), run(key, name), watch(fn), buttons, openers }
- *   env()           the file state as src/app/board/filewords.js takes it
+ *   env()           the file state as src/shell/filewords.js takes it
  *   run(key, name)  do what the banner button `key` does (connect, allow, retry, download, restore, discard,
  *                   reload, details, dismiss; `name` is the notice a dismiss puts away)
  *   watch(fn)       call fn() whenever anything a notice or the menu shows may have changed
@@ -141,7 +142,7 @@ export function mountFilebar(ctx) {
         'Sign in',
         async () => {
           const st = await file.reconnect()
-          if (st && st.state === 'needs-permission') ctx.layers.toast('The server still wants a sign-in. Your changes are kept in this browser: reload this page to sign in, and Planfile offers them again.', { kind: 'error', key: 'file-allow' })
+          if (st && st.state === 'needs-permission') ctx.layers.toast('The server still wants a sign-in. Your changes are kept in this browser: reload this page to sign in, and ' + APP.name + ' offers them again.', { kind: 'error', key: 'file-allow' })
         },
         explain('signin'),
       )

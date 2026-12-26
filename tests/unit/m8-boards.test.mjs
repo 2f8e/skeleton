@@ -12,7 +12,8 @@ import { emptyData, serializeData, titleOf } from '../../src/core/format.js'
 import { createStore } from '../../src/core/store.js'
 import { SCHEMA } from '../../src/core/version.js'
 import { addCards, addList, createBoard } from '../../src/app/board/actions.js'
-import { archiveBoard, archivedBoards, boardAfter, boardCounts, countsText, deleteBoard, moveBoard, renameWorkspace, restoreBoard, setBoardDesc, setBoardTicks, shiftBoard } from '../../src/app/board/actions-board.js'
+import { archiveBoard, archivedBoards, boardAfter, boardCounts, countsText, deleteBoard, moveBoard, restoreBoard, setBoardDesc, setBoardTicks, shiftBoard } from '../../src/app/board/actions-board.js'
+import { renameWorkspace } from '../../src/shell/actions-file.js'
 import { boardsOf, listsOf, pickBoard, showsTick } from '../../src/app/board/model.js'
 
 const t = suite('m8-boards')
@@ -42,7 +43,7 @@ const everyName = (store) => store.list('board').map((b) => b.name)
   const code = src.split('\n').filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n')
   t.eq(code.match(/\b(window|document|navigator|localStorage|indexedDB)\b/g) || [], [], 'actions-board.js never names window, document or browser storage, so it runs in Node')
   t.eq(code.match(/\.(pos|c)\s*=[^=]|\bpos:\s/g) || [], [], 'it never writes a position key of its own: ordering is t.move')
-  t.eq((code.match(/store\.tx\('([^']+)'/g) || []).map((m) => m.slice(10, -1)).sort(), ['Archive board', 'Delete board', 'Edit board description', 'Move board', 'Rename workspace', 'Restore board'], 'rule 3: every transaction in it carries a label a person can read')
+  t.eq((code.match(/store\.tx\('([^']+)'/g) || []).map((m) => m.slice(10, -1)).sort(), ['Archive board', 'Delete board', 'Edit board description', 'Move board', 'Restore board'], 'rule 3: every transaction in it carries a label a person can read')
 }
 
 // ---- the workspace name ----

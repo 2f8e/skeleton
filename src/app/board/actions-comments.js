@@ -10,7 +10,7 @@
 // id). That includes a record that has gone: the card or the comment may have been deleted elsewhere a moment ago,
 // and none of these throws for that. A text the store refuses (one that is too long) still throws what store.tx
 // throws, and changes nothing.
-import { closed as closedText } from './text.js'
+import { closed as closedText } from '../../shell/text.js'
 import { isStamp, stampTime } from '../../core/clock.js'
 
 const MINUTE = 60000

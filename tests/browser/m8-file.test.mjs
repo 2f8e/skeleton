@@ -17,7 +17,7 @@ import { createClock } from '../../src/core/clock.js'
 import { extractParts, serializeData } from '../../src/core/format.js'
 import { createStore } from '../../src/core/store.js'
 import { SCHEMA } from '../../src/core/version.js'
-import { buildWords } from '../../src/app/board/filewords.js'
+import { buildWords } from '../../src/shell/filewords.js'
 
 const t = suite('m8-file')
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -271,7 +271,7 @@ const broken = (() => {
   return fileWith(html, serializeData(data))
 })()
 
-/** The file menu's rows in each state (src/app/board/filewords.js, menuRows): a dimmed row ends in "-". */
+/** The file menu's rows in each state (src/shell/filewords.js, menuRows): a dimmed row ends in "-". */
 const ROWS = {
   unlinked: 'connect save-as open create connections download merge',
   linked: 'save save-as open create connections download merge',

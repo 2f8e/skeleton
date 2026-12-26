@@ -1,72 +1,19 @@
-// The pages of the Settings window (settings.js), in the order of its tabs. A page is one entry of TABS:
-//   id, label, icon   the tab. The page is found by tests as `set-<id>`, its tab as `set-tab-<id>`
-//   group             where what is set there lives. Tabs of one group stand together
-//   note              the line under the title
-//   badge(env)        optional: a short text beside the name, '' for none. `env` is what filewords.js describes
-//   page(ctx, tools)  called when the page is first shown → { kids, draw, show, hide, go }: what stands on the page, and
-//                     draw(), which brings it up to date: called when the page is shown and whenever anything changes.
-//                     show() and hide(), both optional: the page comes on screen, and leaves it (another tab, or the
-//                     window closes). go(what), optional: openSettings(tab, what) wants this part of the page
-//   tools             redraw(); isOpen(); home(), to put the focus on the tab; leave(fn), to go on in another window
+// The tabs of the Settings window of the board: those every app has (src/shell/settingspages.js, which says what a tab
+// is) and its own.
 // A setting shown here may have another place in the interface as well: both read and write the same thing.
 import { CLEANUP_DAYS, ageText, archiveDays, expiredCards, setArchiveDays } from './actions-archive.js'
-import { renameWorkspace } from './actions-board.js'
 import { UNITS, UNIT_MAX, estimateUnit, setEstimateUnit } from './actions-looks.js'
-import { connectionsPage } from './connections.js'
-import { button, fill, h } from './dom.js'
-import { fileBar } from './filebar.js'
-import { fieldDef } from '../../core/registry.js'
+import { button, fill, h } from '../../shell/dom.js'
+import { FIRST_TABS, HISTORY_TAB, IN_FILE, LAST_TABS, WORKSPACE, act, field, quiet, show, typed, workspaceTab } from '../../shell/settingspages.js'
 
-const BROWSER = 'This browser'
-const WORKSPACE = 'This workspace'
-const IN_FILE = 'Kept in the file, so it is the same for everybody who uses it.'
-const THEMES = [['system', 'Match the device'], ['light', 'Light'], ['dark', 'Dark']]
-
-const quiet = (words, test) => h('p', { class: 'pf-fs-text pf-fs-dim pf-set-note', test }, words)
-const field = (label, control) => h('label', { class: 'pf-set-row' }, h('span', { class: 'pf-set-label' }, label), control)
-const check = (box, words) => h('label', { class: 'pf-check pf-set-check' }, box, h('span', null, words))
-/** Enter keeps what was typed, as leaving the field does. */
-const typed = (event) => {
-  if (event.key === 'Enter' && !event.isComposing) event.target.dispatchEvent(new Event('change'))
-}
-/** Give a control the value in force, unless somebody is typing into it. */
-const show = (input, value) => {
-  if (input !== document.activeElement && input.value !== String(value)) input.value = String(value)
-}
-/**
- * One change to the workspace, with "Undo" in a toast. Not once the window is closed: a field that is taken out of the
- * page while somebody types in it says "change" too, and Escape is there to drop what was typed.
- */
-const act = (ctx, tools, label, fn, done) => {
-  if (ctx.frozen() || !tools.isOpen()) return
-  ctx.act(label, () => {
-    if (fn()) ctx.sayUndo(done(), 'settings')
-  })
-  tools.redraw()
-}
-
-function general({ state }) {
-  const theme = h('select', { class: 'pf-input', test: 'set-theme', onchange: () => state.set({ theme: theme.value }) }, THEMES.map(([value, label]) => h('option', { value }, label)))
-  const single = h('input', { type: 'checkbox', test: 'set-single', onchange: () => state.set({ singleKeys: single.checked }) })
-  return {
-    kids: [field('Theme', theme), check(single, 'Shortcuts of a single key, such as \u201ce\u201d or \u201c/\u201d. Turn them off if you dictate text or press keys by accident.')],
-    draw() {
-      theme.value = state.get('theme')
-      single.checked = state.get('singleKeys') !== false
-    },
-  }
-}
-
-function workspace(ctx, tools) {
+/** The unit of the estimates, a row of the page about the workspace. */
+function unitRow(ctx, tools) {
   const { store } = ctx
-  const name = h('input', { type: 'text', class: 'pf-input', test: 'set-name', maxlength: fieldDef('workspace', 'name').max, placeholder: 'Planfile', autocomplete: 'off', onkeydown: typed, onchange: () => act(ctx, tools, 'Rename workspace', () => renameWorkspace(store, name.value), () => 'The workspace is now called \u201c' + ctx.workspace() + '\u201d') })
   const unit = h('input', { type: 'text', class: 'pf-input', test: 'set-unit', maxlength: UNIT_MAX, placeholder: UNITS[0], autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', onkeydown: typed, onchange: () => act(ctx, tools, 'Change estimate unit', () => setEstimateUnit(store, unit.value), () => 'Estimates are now counted in \u201c' + estimateUnit(store) + '\u201d') })
   return {
-    kids: [field('Name', name), field('Count estimates in', unit)],
+    kid: field('Count estimates in', unit),
     draw() {
-      const ws = store.get('ws')
-      name.disabled = unit.disabled = ctx.frozen()
-      show(name, (ws && store.value(ws, 'name')) || '')
+      unit.disabled = ctx.frozen()
       show(unit, estimateUnit(store))
     },
   }
@@ -101,44 +48,12 @@ function archive(ctx, tools) {
   }
 }
 
-function about(ctx, tools) {
-  const { updates } = ctx.planfile
-  const page = (words, what) => button(words, { class: 'pf-btn', test: 'set-page-' + what, onclick: () => updates.show(what) })
-  const { kids, draw } = ctx.hooks.updater(tools)
-  return {
-    kids: [kids, h('h4', { class: 'pf-set-head' }, 'On github.com'), h('div', { class: 'pf-fs-actions' }, page('What is new', 'notes'), page('Project page', 'home'), page('Report a problem', 'report'))],
-    draw,
-  }
-}
-
-const misfits = (env) => (env.problems || 0) + (env.orphans || 0)
-
-function trouble(ctx, tools) {
-  const facts = h('dl', { class: 'pf-fs-facts' })
-  return {
-    kids: [facts, h('div', { class: 'pf-fs-actions' }, button('Open diagnostics', { class: 'pf-btn', test: 'set-diagnostics', icon: 'pulse', onclick: () => tools.leave(() => ctx.showDiagnostics(true, () => ctx.hooks.openSettings('trouble'))) })), quiet('Diagnostics is the plain view of everything in this file, record by record.')],
-    draw() {
-      const now = fileBar(ctx).env()
-      const n = misfits(now)
-      fill(
-        facts,
-        h('dt', null, 'Problems in this file'),
-        h('dd', { test: 'set-problems' }, n ? (n === 1 ? '1 entry does' : n + ' entries do') + ' not show on a board. Nothing is lost: diagnostics lists ' + (n === 1 ? 'it.' : 'them.') : 'None'),
-        h('dt', null, 'Storage of this browser'),
-        h('dd', { test: 'set-storage' }, now.storageOff ? 'This browser refuses Planfile some of its storage' : 'Works'),
-      )
-    },
-  }
-}
-
 export const TABS = [
-  { id: 'general', group: BROWSER, label: 'General', icon: 'screen', note: 'Kept in this browser only.', page: general },
-  { id: 'connections', group: BROWSER, label: 'Connections', icon: 'cloud', note: 'Where this page can save its file, so that your other devices see the same work.', page: connectionsPage },
-  { id: 'workspace', group: WORKSPACE, label: 'Workspace', icon: 'board', note: IN_FILE, page: workspace },
+  ...FIRST_TABS,
+  workspaceTab((ctx, tools) => [unitRow(ctx, tools)]),
   { id: 'members', group: WORKSPACE, label: 'Members', icon: 'user', note: 'The people of this workspace. There are no accounts: a member is a name you agree on, to put on cards.', page: (ctx, tools) => ctx.hooks.membersPage(tools) },
   { id: 'labels', group: WORKSPACE, label: 'Labels', icon: 'tag', note: 'Shared by all boards of this workspace.', page: (ctx, tools) => ctx.hooks.labelsPage(tools) },
   { id: 'archive', group: WORKSPACE, label: 'Archive', icon: 'archive', note: IN_FILE, page: archive },
-  { id: 'history', group: WORKSPACE, label: 'History', icon: 'history', note: 'Earlier copies of this workspace, and what was replaced when two copies were joined.', badge: (env) => (env.journal ? String(env.journal) : ''), page: (ctx, tools) => ctx.hooks.historyPage(tools) },
-  { id: 'about', group: 'Planfile', label: 'About and updates', icon: 'info', note: 'Planfile is one HTML file that holds the app and your work.', badge: (env) => (env.update && env.update.newer ? env.update.version : ''), page: about },
-  { id: 'trouble', group: 'Planfile', label: 'Troubleshooting', icon: 'pulse', note: 'For when something looks wrong.', badge: (env) => (misfits(env) ? String(misfits(env)) : ''), page: trouble },
+  HISTORY_TAB,
+  ...LAST_TABS,
 ]

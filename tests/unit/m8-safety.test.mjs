@@ -4,7 +4,7 @@
 //
 //   1  the corpus of hostile and awkward text, shared with tests/browser/m8-safety.test.mjs (it imports
 //      safetyCorpus and fitText from this file; the tests below run only when this file is the one node started)
-//   2  a static proof over src/app/board/*.js and src/app/*.js: no HTML sink, no code from text, no attribute name,
+//   2  a static proof over src/shell/*.js, src/app/board/*.js and src/app/*.js: no HTML sink, no code from text, no attribute name,
 //      handler, style or address that could come from data
 //   3  markdown.js lets only http, https and mailto through, whatever the spelling of the scheme
 //   4  format.js: every corpus entry in every place of a workspace survives serialize → parse unchanged, and never
@@ -21,7 +21,7 @@ import { fillMissing, normaliseData } from '../../src/core/normalise.js'
 import { fieldDef } from '../../src/core/registry.js'
 import { createStore } from '../../src/core/store.js'
 import { SCHEMA } from '../../src/core/version.js'
-import { journalWords, mergeWords, recordWords } from '../../src/app/board/filewords.js'
+import { journalWords, mergeWords, recordWords } from '../../src/shell/filewords.js'
 import { renderMarkdown } from '../../src/app/board/markdown.js'
 
 /**
@@ -164,7 +164,7 @@ export function safetyCorpus() {
 /**
  * What a `string` field of at most `max` characters holds when it is given `text`: trimmed, as the registry trims
  * (R9), and cut where it is longer: between two characters as a reader sees them, never through an emoji that
- * joiners hold together (as `cut` of src/app/board/text.js does it; written out here, because the function is also
+ * joiners hold together (as `cut` of src/shell/text.js does it; written out here, because the function is also
  * handed to a page as text). null when nothing is left.
  */
 export function fitText(text, max) {
@@ -426,7 +426,7 @@ function run() {
     }
     // Names under an "on…" key that are parameters, not functions declared in the file: each was read and is a
     // callback handed in by the caller. A new one fails the proof until it is read and added here.
-    const CALLBACKS = { 'archive.js': ['close'], 'boards.js': ['cancel', 'close'], 'dialog.js': ['run'], 'keys.js': ['close'], 'labels.js': ['onBack', 'onClose'], 'popover.js': ['onPick'] }
+    const CALLBACKS = { 'archive.js': ['close'], 'boards.js': ['cancel', 'close'], 'dialog.js': ['run'], 'keys.js': ['close'], 'labels.js': ['onBack', 'onClose'], 'popover.js': ['onPick'], 'settingstabs.js': ['typed'] } // `typed` is a function of settingspages.js
     const FORBIDDEN_TAGS = ['script', 'iframe', 'frame', 'object', 'embed', 'applet', 'link', 'style', 'meta', 'base', 'img', 'image', 'a', 'area', 'template', 'slot', 'portal', 'video', 'audio', 'source', 'track', 'math', 'svg']
     const RISKY_ATTRS = ['style', 'src', 'srcset', 'srcdoc', 'href', 'action', 'formaction', 'data', 'xlink:href', 'background', 'poster', 'ping', 'id', 'name', 'for', 'form', 'is', 'http-equiv', 'content', 'integrity', 'nonce', 'slot', 'part', 'usemap', 'manifest', 'codebase', 'cite', 'download', 'contenteditable']
 
@@ -582,10 +582,10 @@ function run() {
     }
 
     const files = []
-    for (const dir of ['src/app/board', 'src/app']) {
+    for (const dir of ['src/shell', 'src/app/board', 'src/app']) {
       for (const name of readdirSync(path.join(ROOT, dir)).filter((n) => n.endsWith('.js')).sort()) files.push(source(dir + '/' + name, readFileSync(path.join(ROOT, dir, name), 'utf8')))
     }
-    t.ok(files.length >= 30 && files.some((f) => f.rel === 'src/app/main.js') && files.some((f) => f.rel === 'src/app/board/markdown.js') && files.some((f) => f.rel === 'src/app/board/dom.js'), 'the proof reads every source of the interface: src/app/board/*.js and src/app/*.js (' + files.length + ' files)')
+    t.ok(files.length >= 30 && files.some((f) => f.rel === 'src/app/main.js') && files.some((f) => f.rel === 'src/app/board/markdown.js') && files.some((f) => f.rel === 'src/shell/dom.js'), 'the proof reads every source of the interface: src/shell/*.js, src/app/board/*.js and src/app/*.js (' + files.length + ' files)')
     t.eq(files.filter((f) => !f.ok).map((f) => f.rel), [], 'every source was read to its end, with strings, templates, patterns and comments told apart')
     const real = audit(files)
     for (const name of Object.keys(real)) t.eq(real[name].slice(0, 12), [], name)

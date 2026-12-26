@@ -720,7 +720,7 @@ try {
   // Anchors that are not a tile: inside a dialog sheet, inside a tile, and one that goes away.
   // =================================================================================================================
   await scenario('anchors', async () => {
-    // A stand-in for the sheet of src/app/board/popover.js (the card dialog is another module's): the same elements
+    // A stand-in for the sheet of src/shell/popover.js (the card dialog is another module's): the same elements
     // and classes in the layer root, with everything beside the layer root inert, as `sheet()` leaves the page.
     await inPage(page, () => {
       const layers = document.querySelector('.pf-layers')

@@ -21,7 +21,7 @@
 // without an author, or of whose author nothing is known, shows no name and no face. Where those hooks are missing
 // (rule 13: the members module is not in the build) a comment shows the name its author's record has, and no face.
 import { addComment, ago, closed, commentTimes, commentsOf, editComment, removeComment } from './actions-comments.js'
-import { button, fill, h, icon, place, setCaret } from './dom.js'
+import { button, fill, h, icon, place, setCaret } from '../../shell/dom.js'
 import { renderMarkdown } from './markdown.js'
 import { TEXT_MAX } from '../../core/registry.js'
 

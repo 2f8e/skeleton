@@ -7,6 +7,7 @@
 // open inline input survives the rebuilds that do happen.
 // Every control has a stable data-test attribute. Every action goes through act(), which shows a failure in the
 // message area instead of losing it. No browser dialog is ever used: names are typed into an inline input.
+import { APP } from '../parts/app.js'
 
 const MAX_BOARDS = 50 // boards rendered
 const MAX_CARDS = 200 // cards rendered per list
@@ -120,7 +121,7 @@ export function mountWorkbench(planfile, root) {
 
   const field = {}
   for (const k of ['state', 'file', 'dirty', 'build', 'schema']) field[k] = h('b', { test: 'status-' + k })
-  const statusEl = h('div', { test: 'status', class: 'wb-status' }, 'Planfile · state ', field.state, ' · file ', field.file, ' · ', field.dirty, ' · build ', field.build, ' · schema ', field.schema)
+  const statusEl = h('div', { test: 'status', class: 'wb-status' }, APP.name + ' · state ', field.state, ' · file ', field.file, ' · ', field.dirty, ' · build ', field.build, ' · schema ', field.schema)
   const noticeEl = h('div', { test: 'notices', class: 'wb-notices' })
   const barEl = h('div', { class: 'wb-bar' }, BUTTONS.map(([test, text]) => button(test, text)))
   const optSeparate = h('input', { type: 'checkbox', test: 'opt-separate' })
@@ -338,7 +339,7 @@ export function mountWorkbench(planfile, root) {
     for (const el of barEl.children) el.disabled = !on[el.getAttribute('data-test')]
     const lines = []
     if (st.state === 'readonly-newer') {
-      lines.push(h('div', { test: 'notice-readonly', class: 'wb-warn' }, 'Read-only: this workspace was written by a newer Planfile than this app, which understands schema ' + planfile.schema + '. Nothing can be changed or saved from here. Open the file with the newer app, or update the app in the file.'))
+      lines.push(h('div', { test: 'notice-readonly', class: 'wb-warn' }, 'Read-only: this workspace was written by a newer ' + APP.name + ' than this app, which understands schema ' + planfile.schema + '. Nothing can be changed or saved from here. Open the file with the newer app, or update the app in the file.'))
     }
     if (st.state === 'unsupported') lines.push(h('div', { test: 'notice-unsupported' }, 'This browser has no file pickers. Changes are kept as a draft; use Download copy to save them.'))
     if (st.error) lines.push(h('div', { test: 'notice-error', class: 'wb-warn' }, 'Last file error. ' + st.error.code + ': ' + st.error.message))

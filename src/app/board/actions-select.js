@@ -15,7 +15,7 @@
 // `setDates`): the rules for it are there and nowhere else, and `datesPatch` says what they come to for a card.
 import { datesPatch, isDate, startsAfter } from './actions-dates.js'
 import { cardsOf, listsOf, matches } from './model.js'
-import { clip as clipText } from './text.js'
+import { clip as clipText } from '../../shell/text.js'
 
 const DUE = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/
 const NAME_MAX = 40 // characters of a name that a toast quotes

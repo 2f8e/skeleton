@@ -8,9 +8,10 @@
 //   standing   the second place (docs/DECISIONS.md 57): how it stands, and what can be done about it
 //
 // connections.js opens it, on the page "Connections" of Settings, and gives it its frame. `file.cloud` is the engine's side (src/platform/cloud.js).
+import { APP } from '../parts/app.js'
 import { button, h } from './dom.js'
 import { fileBar } from './filebar.js'
-import { ago, closedName, errorWords, fileWords, isAtHome, leftBehind, placeName, secondName, secondWords, staleWords } from './filewords.js'
+import { ago, closedName, countMine, errorWords, fileWords, isAtHome, leftBehind, placeName, secondName, secondWords, staleWords } from './filewords.js'
 import { clip } from './text.js'
 
 // `lines` are the directions. A line that is done on a page of its own is [what to do there, that page for cloud.visit(), the details].
@@ -19,7 +20,7 @@ const SETUP = {
     where: 'dropbox.com/developers/apps',
     lines: ['Choose \u201cCreate app\u201d, then \u201cScoped access\u201d and \u201cApp folder\u201d, and give it a name.', 'On the Permissions tab turn on files.metadata.read, files.content.read and files.content.write, and press Submit.', 'Copy the App key from the Settings tab. The App secret is not needed.'],
     key: 'App key',
-    reach: 'Planfile can then use one folder in your Dropbox: Apps, and in it the folder with the name of your app.',
+    reach: APP.name + ' can then use one folder in your Dropbox: Apps, and in it the folder with the name of your app.',
   },
   drive: {
     where: 'console.cloud.google.com. Every step opens the page it is done on',
@@ -33,14 +34,14 @@ const SETUP = {
     ],
     again: ['Publish the app', 'audience', 'Does Google ask for this every 7 days? Then your app there is still in testing. Press \u201cPublish app\u201d on this page, then sign in here once more:'],
     key: 'Client ID',
-    reach: 'Planfile can then use the files it made in your Google Drive, and no others.',
+    reach: APP.name + ' can then use the files it made in your Google Drive, and no others.',
   },
   nextcloud: {
-    lines: ['Make an app password: in the settings of your Nextcloud, under Security.', 'Your Nextcloud has to let this page in (CORS). As a rule it does not: the README of Planfile has what to set.'],
+    lines: ['Make an app password: in the settings of your Nextcloud, under Security.', 'Your Nextcloud has to let this page in (CORS). As a rule it does not: the README of ' + APP.name + ' has what to set.'],
     fields: [['address', 'Address of your Nextcloud, or of a folder in it', 'https://cloud.example'], ['key', 'User name', ''], ['secret', 'App password', '']],
   },
   s3: {
-    lines: ['Make a bucket, and a key that may list, read and write in that bucket only, and delete if you want to remove files from here.', 'The bucket has to let this page in (CORS). The README of Planfile has the rule to paste.'],
+    lines: ['Make a bucket, and a key that may list, read and write in that bucket only, and delete if you want to remove files from here.', 'The bucket has to let this page in (CORS). The README of ' + APP.name + ' has the rule to paste.'],
     fields: [['address', 'Address of the storage', 'https://s3.eu-central-1.amazonaws.com'], ['bucket', 'Bucket, or bucket/folder', ''], ['region', 'Region', 'us-east-1'], ['key', 'Access key ID', ''], ['secret', 'Secret access key', '']],
   },
 }
@@ -295,7 +296,7 @@ export function cloudStep(ctx, form, id, second) {
 
   const why = (error) => (error.code === 'E_STALE' ? { message: staleWords(error.info) } : error)
   const OLD = { merge: ['fm-second-merge', 'Bring them back'], delete: ['fm-second-delete', 'Delete them'] }
-  const oldFate = '\u201cBring them back\u201d puts them on the board again. \u201cDelete them\u201d removes them from the file and from every device that saves into it. Either way everything else in the file is merged, and what it holds now is kept under History, in the snapshots.'
+  const oldFate = '\u201cBring them back\u201d puts them on the ' + APP.place + ' again. \u201cDelete them\u201d removes them from the file and from every device that saves into it. Either way everything else in the file is merged, and what it holds now is kept under History, in the snapshots.'
 
   /** It is connected already: how it stands. Drawn again when that changes, and only then: a button keeps its focus. */
   function standing() {
@@ -329,7 +330,7 @@ export function cloudStep(ctx, form, id, second) {
   async function files(err) {
     const failed = failure()
     const list = h('ul', { class: 'pf-fs-list', test: 'fm-cloud-files', hidden: true })
-    const what = fine('Looking for Planfile files\u2026')
+    const what = fine('Looking for ' + APP.name + ' files\u2026')
     const name = h('input', { class: 'pf-input', type: 'text', test: 'fm-cloud-name', maxlength: '90', autocomplete: 'off', spellcheck: 'false', value: baseName(), onkeydown: (e) => {
       if (e.key === 'Enter' && !e.isComposing) connect({ how: 'create' })
     } })
@@ -343,7 +344,7 @@ export function cloudStep(ctx, form, id, second) {
     left.hidden = true
     const takesIn = () => home() && file.blank && !(file.server.at && file.server.at.own) // nothing was made in the file on this computer yet: it can take that workspace in
     const other = button('', { class: 'pf-btn', test: 'fm-cloud-open', hidden: true, onclick: () => connect({ how: 'open', file: chosen.file }) })
-    const risk = fine('Planfile can still use it: it reads the file before and after every save, and merges what another device saved. A change can still be lost: when two devices save in the same moment, and the page whose save was overwritten is closed or left in the background before it looks again, a few seconds later.', 'fm-cloud-risk')
+    const risk = fine(APP.name + ' can still use it: it reads the file before and after every save, and merges what another device saved. A change can still be lost: when two devices save in the same moment, and the page whose save was overwritten is closed or left in the background before it looks again, a few seconds later.', 'fm-cloud-risk')
     risk.hidden = true
     const anyway = button('Use it anyway', { class: 'pf-btn', test: 'fm-cloud-anyway', hidden: true, onclick: () => connect({ ...chosen, anyway: true }) })
     /** The one question that is open while the storage turned out to be careless: use it anyway? Nothing else is offered. */
@@ -423,7 +424,7 @@ export function cloudStep(ctx, form, id, second) {
       const mine = found.find((f) => (beside ? f.second : f.used))
       const here = mine && (beside || file.status.state === 'linked') ? mine : null
       if (name.value === baseName()) name.value = freeName(found)
-      what.textContent = beside ? 'Choose the file of this workspace there, or make a new one. Every change still goes into ' + fileWords(placeName(file.status.fileName, file.server)) + ' first, and a little later into this one too.' + (file.second && !isSecond() ? ' ' + file.second.host + ' is no longer kept in step then: it is one storage at a time.' : '') : here ? 'This page saves into \u201c' + clip(closedName(here.name), 120) + '\u201d. Under another name this workspace becomes a second file, and the page saves into that one from then on; the first stays as it is.' : found.length ? 'Choose the file this page should save into, or make a new one.' : 'There is no file of Planfile in your ' + (id === 's3' ? 'bucket' : service.name) + ' yet.'
+      what.textContent = beside ? 'Choose the file of this workspace there, or make a new one. Every change still goes into ' + fileWords(placeName(file.status.fileName, file.server)) + ' first, and a little later into this one too.' + (file.second && !isSecond() ? ' ' + file.second.host + ' is no longer kept in step then: it is one storage at a time.' : '') : here ? 'This page saves into \u201c' + clip(closedName(here.name), 120) + '\u201d. Under another name this workspace becomes a second file, and the page saves into that one from then on; the first stays as it is.' : found.length ? 'Choose the file this page should save into, or make a new one.' : 'There is no file of ' + APP.name + ' in your ' + (id === 's3' ? 'bucket' : service.name) + ' yet.'
       list.hidden = found.length === 0
       list.replaceChildren(...found.map((f) => {
         const title = clip(closedName(f.name), 120)
@@ -449,7 +450,7 @@ export function cloudStep(ctx, form, id, second) {
 
   /** What the new file is called unless the person says otherwise: the name of the workspace, with a number when that is taken. */
   const plainName = (text) => String(text).replace(/[\\/:*?"<>|\u0000-\u001f\u007f]+/g, ' ').replace(/\.html?\s*$/i, '').replace(/\s+/g, ' ').replace(/^[ .]+/, '').slice(0, 80).trim()
-  const baseName = () => plainName(ctx.store.get('ws').name || '') || 'planfile'
+  const baseName = () => plainName(ctx.store.get('ws').name || '') || APP.file
   function freeName(found) {
     const taken = new Set(found.map((f) => f.name.toLowerCase()))
     for (let n = 1; ; n++) {
@@ -488,7 +489,7 @@ export function cloudStep(ctx, form, id, second) {
       const held = await file.cloud.look(id, { id: f.id })
       if (signal.aborted) return
       rev = held.rev
-      what.textContent = title + ' holds ' + (held.same ? 'the workspace that this page shows' : held.name ? 'the workspace \u201c' + clip(held.name, 120) + '\u201d' : 'a workspace without a name') + ', with ' + (held.cards === 1 ? '1 card' : held.cards + ' cards') + (held.savedAt ? ', saved ' + ago(held.savedAt, ctx.now()) : '') + '. Delete it?'
+      what.textContent = title + ' holds ' + (held.same ? 'the workspace that this page shows' : held.name ? 'the workspace \u201c' + clip(held.name, 120) + '\u201d' : 'a workspace without a name') + ', with ' + countMine(held.cards) + (held.savedAt ? ', saved ' + ago(held.savedAt, ctx.now()) : '') + '. Delete it?'
       go.hidden = fate.hidden = false
     } catch (error) {
       if (signal.aborted) return

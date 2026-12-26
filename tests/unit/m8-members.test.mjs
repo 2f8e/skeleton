@@ -44,7 +44,7 @@ const member = (store, id) => [store.value(store.get(id), 'name'), store.value(s
   const code = src.split('\n').filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n')
   t.eq(code.match(/\b(window|document|navigator|localStorage|indexedDB)\b/g) || [], [], 'actions-members.js never names window, document or browser storage, so it runs in Node')
   t.eq([Array.from(new Set(Array.from(code.matchAll(/'([A-Z][a-z]+ member)'/g), (m) => m[1]))).sort(), (code.match(/store\.tx\(/g) || []).length, Array.from(code.matchAll(/store\.tx\(([^,]+),/g), (m) => m[1]).filter((arg) => !/^('[A-Z][a-z]+ member'|label|on \? 'Assign member' : 'Unassign member')$/.test(arg))], [['Add member', 'Assign member', 'Delete member', 'Edit member', 'Recolour member', 'Rename member', 'Unassign member'], 4, []], 'rule 3: its four transactions carry these seven labels and no other')
-  t.eq(Array.from(src.matchAll(/^import .* from '([^']+)'$/gm)).map((m) => m[1]), ['./text.js', '../../core/registry.js'], 'it imports the shared text module and the registry of src/core, and nothing else')
+  t.eq(Array.from(src.matchAll(/^import .* from '([^']+)'$/gm)).map((m) => m[1]), ['../../shell/text.js', '../../core/registry.js'], 'it imports the shared text module and the registry of src/core, and nothing else')
 }
 
 // ---- initials ----

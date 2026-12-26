@@ -3,10 +3,11 @@
 // the update of the app. Each says in plain words what the engine will do before it is asked to, and what it did
 // afterwards (docs/API.md 5.5, 5.7, 5.8). The store and the file can change underneath: everything here listens and
 // redraws, and survives what it shows going away.
+import { APP } from '../parts/app.js'
 import { bringBack, canPutBack, holdsValue, putBack } from './actions-file.js'
 import { button, fill, h, icon } from './dom.js'
-import { ago, buildWords, closedName, compareBuilds, count, errorWords, fileWords, journalWords, mergeWords, moment, saveFailure, snapshotWords, timeWords, updateNeeds, updateNeedsWords, whyNoUpdate } from './filewords.js'
-import { extractParts } from '../../core/format.js'
+import { ago, buildWords, closedName, compareBuilds, count, countMine, errorWords, fileWords, journalWords, mergeWords, moment, saveFailure, snapshotWords, timeWords, updateNeeds, updateNeedsWords, whyNoUpdate } from './filewords.js'
+import { extractParts } from '../core/format.js'
 
 /** A file that is larger than this is not read: no Planfile file comes near it. */
 const MAX_FILE_BYTES = 256 * 1024 * 1024
@@ -63,7 +64,7 @@ const timeEl = (at, text) => h('time', { datetime: at.datetime, title: at.exact 
 const failure = (err, op, what) => errorWords(err, op) || 'Could not ' + what + (err && err.message ? ': ' + err.message + '.' : '.')
 
 /**
- * For the board `ctx`; `bar` is its file bar (src/app/board/filebar.js).
+ * For the board `ctx`; `bar` is its file bar (src/shell/filebar.js).
  * → { merge(), which opens its sheet; updater(tools) and historyPage(tools), pages of Settings (settingstabs.js) }
  */
 export function mountSheets(ctx, bar) {
@@ -163,7 +164,7 @@ export function mountSheets(ctx, bar) {
       alertEl.hidden = !failed
       alertEl.textContent = failed
       emptyEl.hidden = list !== null && list.length > 0
-      emptyEl.textContent = list === null ? 'Looking for snapshots\u2026' : frozen ? 'No snapshots of this workspace are kept in this browser.' : bar.env().storageOff ? 'No snapshots. This browser is refusing Planfile some of its storage, so it may not be able to keep any.' : 'No snapshots yet. The first one is kept when Planfile first saves into the file.'
+      emptyEl.textContent = list === null ? 'Looking for snapshots\u2026' : frozen ? 'No snapshots of this workspace are kept in this browser.' : bar.env().storageOff ? 'No snapshots. This browser is refusing ' + APP.name + ' some of its storage, so it may not be able to keep any.' : 'No snapshots yet. The first one is kept when ' + APP.name + ' first saves into the file.'
       listEl.hidden = list === null || list.length === 0
       fill(listEl, (list || []).map((snap) => itemEl(snap, frozen)))
     }
@@ -186,7 +187,7 @@ export function mountSheets(ctx, bar) {
     }
 
     return {
-      el: h('section', { test: 'history-snapshots' }, h('h4', { class: 'pf-set-head' }, 'Snapshots'), para('Planfile keeps copies of this workspace in this browser while you work: when it saves (one every ten minutes at most), and just before a merge, an app update or an overwrite. The newest 20 are kept. They are in this browser, not in the file.', 'snap-intro'), noteEl, alertEl, listEl, emptyEl),
+      el: h('section', { test: 'history-snapshots' }, h('h4', { class: 'pf-set-head' }, 'Snapshots'), para(APP.name + ' keeps copies of this workspace in this browser while you work: when it saves (one every ten minutes at most), and just before a merge, an app update or an overwrite. The newest 20 are kept. They are in this browser, not in the file.', 'snap-intro'), noteEl, alertEl, listEl, emptyEl),
       draw,
       show() {
         open = true
@@ -346,8 +347,8 @@ export function mountSheets(ctx, bar) {
     function pickView() {
       const now = bar.env()
       return [
-        para('Pick another copy of this workspace: the conflict copy a sync tool left behind, a backup, a download. Planfile brings in everything that copy has and this one lacks. Where both changed the same thing, the later change wins, and what lost is listed in the conflict journal.', 'merge-intro'),
-        para(now.storageOff ? 'The merge happens as soon as you pick the file, and it cannot be taken back with Undo. Planfile keeps a snapshot first when it can, but this browser is refusing it some of its storage: download a copy first to be safe.' : 'The merge happens as soon as you pick the file. It cannot be taken back with Undo, so Planfile keeps a snapshot of the workspace as it is now first.', 'merge-warning'),
+        para('Pick another copy of this workspace: the conflict copy a sync tool left behind, a backup, a download. ' + APP.name + ' brings in everything that copy has and this one lacks. Where both changed the same thing, the later change wins, and what lost is listed in the conflict journal.', 'merge-intro'),
+        para(now.storageOff ? 'The merge happens as soon as you pick the file, and it cannot be taken back with Undo. ' + APP.name + ' keeps a snapshot first when it can, but this browser is refusing it some of its storage: download a copy first to be safe.' : 'The merge happens as soon as you pick the file. It cannot be taken back with Undo, so ' + APP.name + ' keeps a snapshot of the workspace as it is now first.', 'merge-warning'),
         failed && h('p', { class: 'pf-fs-alert', test: 'merge-error', role: 'alert' }, failed),
         phase === 'busy' ? h('p', { class: 'pf-fs-empty', test: 'merge-busy', role: 'status' }, 'Merging\u2026') : h('div', { class: 'pf-fs-actions' }, filePick(failed ? 'Choose another file\u2026' : 'Choose the file to merge\u2026', { test: 'merge-file', accept: '.html,.htm,.json,text/html,application/json', icon: 'merge', onFile })),
       ]
@@ -357,7 +358,7 @@ export function mountSheets(ctx, bar) {
       const w = done.words
       const lines = w.lines.slice()
       if (!lines.length && done.changes > 0) lines.push(count(done.changes, 'item') + ' changed.')
-      if (w.renumbered > 0) lines.push(count(w.renumbered, 'card') + ' got a new number, because both copies had given out the same one.')
+      if (w.renumbered > 0) lines.push(countMine(w.renumbered) + ' got a new number, because both copies had given out the same one.')
       return [
         h('h3', { class: 'pf-fs-sub', test: 'merge-done' }, 'Merged \u201c' + closedName(done.name) + '\u201d'),
         w.nothing && !lines.length ? para('Nothing changed: this workspace already had everything that file holds.', 'merge-nothing') : h('ul', { class: 'pf-fs-lines', test: 'merge-lines' }, lines.map((line) => h('li', { test: 'merge-line' }, line))),
@@ -429,7 +430,7 @@ export function mountSheets(ctx, bar) {
       'div',
       { test: 'upd-from' },
       h('h4', { class: 'pf-set-head' }, 'From a file you have'),
-      para('The Planfile app lives inside each file. Pick one that has the newer version. Only the app is taken from it: your cards stay exactly as they are, and a snapshot is kept first.', 'upd-intro'),
+      para('The ' + APP.name + ' app lives inside each file. Pick one that has the newer version. Only the app is taken from it: your work stays exactly as it is, and a snapshot is kept first.', 'upd-intro'),
       choose,
     )
 
@@ -459,7 +460,7 @@ export function mountSheets(ctx, bar) {
     const load = () =>
       wait('release', 'fetch the new version', async () => {
         const got = await updates.load()
-        picked = { name: 'Planfile ' + got.version, text: got.text, build: got.build }
+        picked = { name: APP.name + ' ' + got.version, text: got.text, build: got.build }
       })
     const copy = () =>
       wait('update', 'make the copy', async () => {
@@ -497,7 +498,7 @@ export function mountSheets(ctx, bar) {
         newer: 'That is newer than ' + refName + '.',
         same: 'That is the very build ' + (other ? 'this file carries' : 'this page runs') + '. Updating would write the file again and change nothing you can see.',
         rebuilt: 'That is the same version as ' + refName + ', built at another time.',
-        older: 'That is older than ' + refName + '. Planfile does not put an older app into a file.',
+        older: 'That is older than ' + refName + '. ' + APP.name + ' does not put an older app into a file.',
       }
       const best = 'pf-btn' + (verdict === 'newer' ? ' pf-primary' : '')
       const why = whyNoUpdate(now)
@@ -518,7 +519,7 @@ export function mountSheets(ctx, bar) {
           picked && h('dt', null, '\u201c' + closedName(picked.name) + '\u201d carries'),
           picked && h('dd', { test: 'upd-picked' }, buildWords(picked.build)),
         ),
-        h('p', { class: 'pf-fs-text', test: 'upd-latest', role: 'status' }, busy ? 'One moment\u2026' : written ? 'The app in ' + fileWords(now.fileName) + ' is now ' + buildWords(other) + '. Reload this page to start using it.' : info.newer ? 'Planfile ' + info.version + ' is available.' : !info.at ? 'Planfile has not looked for a new version yet.' : info.version === null ? 'No version has been released yet.' : 'This page runs the newest version (looked ' + ago(new Date(info.at).toISOString(), ctx.now()) + ').'),
+        h('p', { class: 'pf-fs-text', test: 'upd-latest', role: 'status' }, busy ? 'One moment\u2026' : written ? 'The app in ' + fileWords(now.fileName) + ' is now ' + buildWords(other) + '. Reload this page to start using it.' : info.newer ? APP.name + ' ' + info.version + ' is available.' : !info.at ? APP.name + ' has not looked for a new version yet.' : info.version === null ? 'No version has been released yet.' : 'This page runs the newest version (looked ' + ago(new Date(info.at).toISOString(), ctx.now()) + ').'),
         picked && h('p', { class: 'pf-fs-verdict', test: 'upd-verdict', 'data-verdict': verdict, role: 'status' }, words[verdict]),
         failed && h('p', { class: 'pf-fs-alert', test: 'upd-error', role: 'alert' }, failed),
         h(
@@ -533,7 +534,7 @@ export function mountSheets(ctx, bar) {
         ),
         (why || picked) && h('p', { class: 'pf-fs-text pf-fs-dim pf-set-note', test: 'upd-after' }, !why ? 'Afterwards this page asks to be reloaded: the new app starts with the reload.' : needs && (picked || now.state === 'linked') ? updateNeedsWords(now) : shut ? why : why + ' A downloaded copy can carry the newer app and this workspace: use it in place of the old file.'),
       )
-      fill(choose, filePick(picked ? 'Choose another file\u2026' : 'Choose a Planfile file\u2026', { test: 'upd-file', accept: '.html,.htm,text/html', icon: 'folder', quiet: true, onFile }))
+      fill(choose, filePick(picked ? 'Choose another file\u2026' : 'Choose a ' + APP.name + ' file\u2026', { test: 'upd-file', accept: '.html,.htm,text/html', icon: 'folder', quiet: true, onFile }))
     }
 
     return { kids: [state, h('label', { class: 'pf-check pf-set-check' }, auto, h('span', null, 'Look for a new version twice a day. This asks github.com and sends nothing about your work.')), from], draw }

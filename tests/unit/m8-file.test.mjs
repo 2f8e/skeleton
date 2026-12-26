@@ -1,5 +1,5 @@
-// M8, the board interface (docs/BOARD.md), the file side: src/app/board/filewords.js (every sentence the file bar,
-// the file menu and its sheets can say) and src/app/board/actions-file.js (the two changes the conflict journal
+// M8, the board interface (docs/BOARD.md), the file side: src/shell/filewords.js (every sentence the file bar,
+// the file menu and its sheets can say) and src/shell/actions-file.js (the two changes the conflict journal
 // offers), in Node against a real store. The file is the product's special trait, so what is said about it is
 // pinned here: which rows the menu offers in which state and why a row is dimmed, which notices show and in which
 // order, a sentence for every error code of docs/API.md section 8, and what a journal entry reads like.
@@ -10,8 +10,8 @@ import { suite } from '../lib/assert.mjs'
 import { smallWorkspace } from '../lib/fixtures.mjs'
 import { createClock } from '../../src/core/clock.js'
 import { createStore } from '../../src/core/store.js'
-import { bringBack, canPutBack, holdsValue, putBack } from '../../src/app/board/actions-file.js'
-import { ago, asToast, buildWords, chipWords, closedName, compareBuilds, count, errorWords, fileWords, fitNotices, journalWords, saveKeyDoes, saveKeyWords, secondName, secondWords, staleWords, stampWords, timeWords, leftBehind, menuRows, mergeWords, moment, notices, recordWords, saveFailure, sizeWords, snapshotWords, statusWords, unsavedFate, whyNoUpdate } from '../../src/app/board/filewords.js'
+import { bringBack, canPutBack, holdsValue, putBack } from '../../src/shell/actions-file.js'
+import { ago, asToast, buildWords, chipWords, closedName, compareBuilds, count, errorWords, fileWords, fitNotices, journalWords, saveKeyDoes, saveKeyWords, secondName, secondWords, staleWords, stampWords, timeWords, leftBehind, menuRows, mergeWords, moment, notices, recordWords, saveFailure, sizeWords, snapshotWords, statusWords, unsavedFate, whyNoUpdate } from '../../src/shell/filewords.js'
 
 const t = suite('m8-file')
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -21,7 +21,7 @@ const MIN = 60000
 const HOUR = 60 * MIN
 const DAY = 24 * HOUR
 
-/** A file state as src/app/board/filebar.js builds it; `over` changes what a case is about. */
+/** A file state as src/shell/filebar.js builds it; `over` changes what a case is about. */
 function env(over = {}) {
   return { state: 'linked', dirty: false, saving: false, fileName: 'plan.html', lastSavedAt: null, error: null, frozen: false, draft: null, canPick: true, canSavePick: true, reload: null, storageOff: false, skew: null, problems: 0, orphans: 0, journal: 0, dismissed: [], diagnostics: true, now: NOW, ...over }
 }
@@ -40,7 +40,7 @@ function open(data = smallWorkspace(3)) {
 // ---- the two modules stay pure ----
 {
   for (const name of ['filewords.js', 'actions-file.js']) {
-    const src = fs.readFileSync(path.join(ROOT, 'src/app/board', name), 'utf8')
+    const src = fs.readFileSync(path.join(ROOT, 'src/shell', name), 'utf8')
     const code = src.split('\n').filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n')
     t.eq(code.match(/\b(window|document|navigator|localStorage|indexedDB)\b/g) || [], [], name + ' never names window, document or browser storage, so it runs in Node')
   }

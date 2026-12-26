@@ -9,6 +9,7 @@
 //   leave()                    back to the list
 //   say(text)                  a toast
 //   saveFirst()                before another workspace takes the tab: save what can be saved
+import { APP } from '../parts/app.js'
 import { button, fill, h } from './dom.js'
 import { fileBar } from './filebar.js'
 import { cloudStep } from './filecloud.js'
@@ -23,7 +24,7 @@ function serverStep(ctx, form) {
   let more = '' // what else can be done after a refusal: 'open' or 'create'
   const edited = () => told('', '') // what was said was about what stood here before
   const info = file.server
-  const address = h('input', { type: 'url', class: 'pf-input', test: 'fm-server-address', placeholder: 'https://cloud.example/plans/planfile.html', autocomplete: 'off', spellcheck: 'false', value: (info.at && !info.at.own && info.at.address) || info.address, oninput: edited })
+  const address = h('input', { type: 'url', class: 'pf-input', test: 'fm-server-address', placeholder: 'https://cloud.example/plans/' + APP.file + '.html', autocomplete: 'off', spellcheck: 'false', value: (info.at && !info.at.own && info.at.address) || info.address, oninput: edited })
   const user = h('input', { type: 'text', class: 'pf-input', test: 'fm-server-user', autocomplete: 'username', autocapitalize: 'off', spellcheck: 'false', oninput: edited })
   const password = h('input', { type: 'password', class: 'pf-input', test: 'fm-server-password', autocomplete: 'current-password', oninput: edited })
   const labelled = (label, input) => h('label', { class: 'pf-fm-field' }, h('span', null, label), input)
@@ -87,7 +88,7 @@ function serverStep(ctx, form) {
         connect('link')
       },
     },
-    fine('Give the address of a Planfile file on a WebDAV server. The user name and the password are used until this page is closed and are not kept anywhere.'),
+    fine('Give the address of a ' + APP.name + ' file on a WebDAV server. The user name and the password are used until this page is closed and are not kept anywhere.'),
     labelled('Address of the file', address),
     labelled('User name, if the server asks for one', user),
     labelled('Password', password),

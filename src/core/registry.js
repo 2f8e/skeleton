@@ -31,6 +31,8 @@ export function joinParts(parts) {
   const letters = { w: 'workspace', x: 'unknown types' }
   const fields = { name: str(200) }
   const settings = { purgeDays: 90 }
+  const words = { __proto__: null }
+  const fieldWords = { __proto__: null, name: 'name', settings: 'settings' }
   const lists = { numbered: [], expiring: [], rescued: [], counted: [] }
   types.workspace = { prefix: 'w', parent: null, ordered: false, fields }
   for (const part of parts) {
@@ -41,11 +43,13 @@ export function joinParts(parts) {
       once(letters, part.types[type].prefix, type, 'id letter')
     }
     for (const type of Object.keys(part.contains || {})) contains[type] = (contains[type] || []).concat(part.contains[type])
+    Object.assign(words, part.words)
+    for (const key of Object.keys(part.fieldWords || {})) if (!(key in fieldWords)) fieldWords[key] = part.fieldWords[key] // the first part to name a field gives the word
     for (const key of Object.keys(lists)) lists[key].push(...(part[key] || []))
   }
   once(fields, 'settings', json, 'workspace field')
   for (const key of Object.keys(lists)) Object.freeze(lists[key])
-  return Object.freeze({ types: Object.freeze(types), order: Object.freeze(Object.keys(types)), contains: Object.freeze(contains), settings: Object.freeze(settings), ...lists })
+  return Object.freeze({ types: Object.freeze(types), order: Object.freeze(Object.keys(types)), contains: Object.freeze(contains), settings: Object.freeze(settings), words: Object.freeze(words), fieldWords: Object.freeze(fieldWords), ...lists })
 }
 
 const APP = joinParts(PARTS)
@@ -66,6 +70,9 @@ export const NUMBERED = APP.numbered
 export const EXPIRING = APP.expiring
 export const RESCUED = APP.rescued
 export const COUNTED = APP.counted
+/** How types are called, { one, many, title } by type, and fields, by name. */
+export const TYPE_WORDS = APP.words
+export const FIELD_WORDS = APP.fieldWords
 
 export function isFieldName(name) {
   return typeof name === 'string' && NAME_RE.test(name) && !RESERVED.includes(name)

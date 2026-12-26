@@ -17,9 +17,9 @@
 // The key handler and the shortcuts sheet both read it, so a key that is not available now (its hook is missing,
 // the workspace is read-only, no board is open) neither acts nor is listed.
 import { moveCard, setCardDone } from './actions.js'
-import { button, fill, h } from './dom.js'
+import { button, fill, h } from '../../shell/dom.js'
 import { cardsOf, listsOf, matches } from './model.js'
-import { menuItem } from './popover.js'
+import { menuItem } from '../../shell/popover.js'
 
 const COL = '[data-test="list-column"]'
 const BOX = '[data-test="list-cards"]'

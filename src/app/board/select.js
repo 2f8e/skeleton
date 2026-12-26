@@ -31,9 +31,9 @@
 // its card with the same key), or by the row "N cards selected…" in the menu of a selected card.
 import { moveCards, setCardsDone } from './actions.js'
 import { cardsInView, clip, dueFrom, dueOf, duePlan, everyDone, rangeOf, rowsOf, setCardsDue, setCardsLabel, setCardsMember, sharesOf } from './actions-select.js'
-import { button, fill, h, icon, isTextField } from './dom.js'
+import { button, fill, h, icon, isTextField } from '../../shell/dom.js'
 import { boardsOf, cardsOf, listsOf, pickBoard } from './model.js'
-import { menuItem, menuLabel } from './popover.js'
+import { menuItem, menuLabel } from '../../shell/popover.js'
 
 const TILE = '.pf-card[data-id]'
 const SAID = ', selected' // what the name of a selected tile ends with

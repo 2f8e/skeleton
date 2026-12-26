@@ -4,7 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { suite } from '../lib/assert.mjs'
 import { headerJson, savedBetween } from '../../src/platform/cloud.js'
-import { menuRows, notices, saveFailure, saveKeyDoes, statusWords } from '../../src/app/board/filewords.js'
+import { menuRows, notices, saveFailure, saveKeyDoes, statusWords } from '../../src/shell/filewords.js'
 
 const t = suite('m10-cloud-unit')
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')

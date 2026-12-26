@@ -14,8 +14,8 @@
 // it closes quietly when its card is gone from the board (deleted, archived, its list archived, another board shown).
 // A filter that hides the card closes nothing. On a read-only workspace covers are shown and nothing else is offered.
 import { coverOf, removeCover, setCover } from './actions-looks.js'
-import { button, h, icon } from './dom.js'
-import { menuItem } from './popover.js'
+import { button, h, icon } from '../../shell/dom.js'
+import { menuItem } from '../../shell/popover.js'
 import { COLORS } from '../../core/registry.js'
 
 const SIZES = [

@@ -6,7 +6,8 @@
 // it does when there is nothing to do. "The cards of a list" are the ones on the canvas with no filter on: archived
 // cards stay where they are, in the archive of their list.
 import { cardPlan, makeCard, placeCard } from './actions.js'
-import { cardsOf, dueInfo } from './model.js'
+import { cardsOf } from './model.js'
+import { dueInfo } from '../../shell/dates.js'
 import { RESERVED, fieldDef } from '../../core/registry.js'
 
 /** The highest card limit a list takes. */

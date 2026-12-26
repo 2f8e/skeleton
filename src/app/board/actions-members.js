@@ -17,7 +17,7 @@
 // pointing at nobody and one undo puts it back on all of them. A card can still name a member that is gone (a merge,
 // a file edited by hand: the store never checks again a member a set already had), so every reader here leaves out
 // what no longer exists, and a tick writes the raw set back as it found it.
-import { clip as clipOf, closed as closedOf, listed as listedOf, quoted as quotedOf, shut as shutOf } from './text.js'
+import { clip as clipOf, closed as closedOf, listed as listedOf, quoted as quotedOf, shut as shutOf } from '../../shell/text.js'
 import { COLORS } from '../../core/registry.js'
 
 const clean = (text) => (typeof text === 'string' ? text.trim() : '')

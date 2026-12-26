@@ -36,10 +36,11 @@
 // list are the children of its .pf-cards (in lanes: of the .pf-cards of its cells) and nothing else is.
 import { cleanLanes, labelLanes, lanePut, laneSide, laneStep, setListCollapsed } from './actions-canvas.js'
 import { addCards, addList, moveCards, renameList, setCardDone } from './actions.js'
-import { button, fill, h, icon, isTextField, place, setCaret } from './dom.js'
-import { cardsOf, checkProgress, dueInfo, labelsOf, listsOf, matches, showsTick, titlesFrom } from './model.js'
-import { menuItem, menuLabel } from './popover.js'
-import { closed, cut } from './text.js'
+import { button, fill, h, icon, isTextField, place, setCaret } from '../../shell/dom.js'
+import { cardsOf, checkProgress, labelsOf, listsOf, matches, showsTick, titlesFrom } from './model.js'
+import { dueInfo } from '../../shell/dates.js'
+import { menuItem, menuLabel } from '../../shell/popover.js'
+import { closed, cut } from '../../shell/text.js'
 import { TYPES, fieldDef } from '../../core/registry.js'
 
 

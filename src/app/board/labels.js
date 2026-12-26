@@ -10,12 +10,12 @@
 //
 // On a read-only workspace the picker does not open, and the page only shows the labels.
 import { cardsWithLabel, createLabel, deleteLabel, editLabel, freeColor, setCardLabel } from './actions-labels.js'
-import { button, fill, h, icon } from './dom.js'
-import { cut } from './text.js'
+import { button, fill, h, icon } from '../../shell/dom.js'
+import { cut } from '../../shell/text.js'
 import { COLORS, fieldDef } from '../../core/registry.js'
 
 const EDGE = 8 // what a popover keeps clear of the window's edge
-const GAP = 4 // between an anchor and its popover (src/app/board/popover.js)
+const GAP = 4 // between an anchor and its popover (src/shell/popover.js)
 const LIST_MAX = 336 // the tallest the list of labels gets before it scrolls: the value in labels.css
 const LIST_MIN = 140 // less room than this under the anchor, and the popover may as well go above it
 const TABBABLE = 'button:not(:disabled), input:not(:disabled), [tabindex]'
@@ -24,7 +24,7 @@ const ARROWS = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'
 /** "Green" for `green`: the colours are named by the registry, so a colour added there is named here. */
 const colorName = (color) => color.charAt(0).toUpperCase() + color.slice(1)
 
-/** Whether a key is one the popover would take for moving through its buttons (src/app/board/popover.js). */
+/** Whether a key is one the popover would take for moving through its buttons (src/shell/popover.js). */
 export function isArrow(event) {
   return ARROWS.includes(event.key)
 }

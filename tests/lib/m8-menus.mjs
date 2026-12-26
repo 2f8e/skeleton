@@ -185,7 +185,7 @@ function installReaders() {
   window.__asked = {} // the key of a part → how often its rows were asked for
   window.__picked = [] // the rows of parts that were pressed: [data-test, the id the menu is about, the anchor]
   const tag = (el) => '<' + el.getAttribute('data-test') + ' ' + (el.closest('[data-id]') || el).getAttribute('data-id') + '>'
-  /** A menu row as menuItem of src/app/board/popover.js builds it, node by node: an icon, the label. */
+  /** A menu row as menuItem of src/shell/popover.js builds it, node by node: an icon, the label. */
   const row = (test, label, onPick) => {
     const el = document.createElement('button')
     el.type = 'button'

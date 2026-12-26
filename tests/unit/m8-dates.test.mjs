@@ -14,7 +14,8 @@ import { SCHEMA } from '../../src/core/version.js'
 import { addCards, createBoard, duplicateCard, markDone, moveCard, moveCards, setCardDone, setCardsDone } from '../../src/app/board/actions.js'
 import { EVERY_MAX, REPEATS, isDate, nextDue, nextOf, nextStart, repeatKey, repeatWords, ruleOf, setDates, startsAfter, todayOf } from '../../src/app/board/actions-dates.js'
 import { moveAllCards } from '../../src/app/board/actions-list.js'
-import { cardsOf, dueInfo, listsOf, matches } from '../../src/app/board/model.js'
+import { cardsOf, listsOf, matches } from '../../src/app/board/model.js'
+import { dueInfo } from '../../src/shell/dates.js'
 
 const t = suite('m8-dates')
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')

@@ -7,10 +7,10 @@
 //
 // Other modules add to the filter through `ctx.parts.filter` (the array FACETS of model.js): each facet is a section
 // of the menu, and what is picked in it is kept as `filter.more[key] = [values]`.
-import { button, h, icon } from './dom.js'
+import { button, h, icon } from '../../shell/dom.js'
 import { menuRow, menuRule, refill } from './menus.js'
 import { facetsOf, optionsOf } from './model.js'
-import { menuLabel } from './popover.js'
+import { menuLabel } from '../../shell/popover.js'
 
 const DUE_ROWS = [
   ['overdue', 'Overdue'],

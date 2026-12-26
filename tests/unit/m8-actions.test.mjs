@@ -11,7 +11,8 @@ import { emptyData } from '../../src/core/format.js'
 import { createStore } from '../../src/core/store.js'
 import { SCHEMA } from '../../src/core/version.js'
 import { STARTER_LISTS, addCards, addList, createBoard, moveCard, moveList, renameBoard, renameList, setCardDone } from '../../src/app/board/actions.js'
-import { archiveOf, boardsOf, cardDrop, cardsOf, checkProgress, dueInfo, labelsOf, listDrop, listsOf, matches, pickBoard, titlesFrom } from '../../src/app/board/model.js'
+import { archiveOf, boardsOf, cardDrop, cardsOf, checkProgress, labelsOf, listDrop, listsOf, matches, pickBoard, titlesFrom } from '../../src/app/board/model.js'
+import { dueInfo } from '../../src/shell/dates.js'
 
 const t = suite('m8-actions')
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')

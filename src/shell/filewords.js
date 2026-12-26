@@ -3,7 +3,7 @@
 // document, nothing of the engine but the values it handed out, so every sentence a person can meet runs in Node
 // and is tested there (tests/unit/m8-file.test.mjs).
 //
-// The file state the functions take is one plain object, `env`, which src/app/board/filebar.js builds:
+// The file state the functions take is one plain object, `env`, which src/shell/filebar.js builds:
 //   state, dirty, saving, fileName, lastSavedAt, error   the fields of planfile.file.status
 //   frozen        the page was loaded with data of a newer schema (store.readonly): nothing can be changed
 //   draft         planfile.file.draft, or null
@@ -19,10 +19,11 @@
 //   problems, orphans, journal   how many quarantine entries, orphan records and journal entries there are
 //   dismissed     the names of the notices the person has put away
 //   now           the time in milliseconds
-import { dueInfo } from './model.js'
+import { dueInfo } from './dates.js'
 import { clip as clipText, closed } from './text.js'
-import { fieldDef } from '../../core/registry.js'
-import { compareVersions } from '../../core/upgrade.js'
+import { APP } from '../parts/app.js'
+import { COUNTED, FIELD_WORDS, NUMBERED, TYPES, TYPE_WORDS, fieldDef } from '../core/registry.js'
+import { compareVersions } from '../core/upgrade.js'
 
 /**
  * A name from outside (a file's name, a title out of a file) as it goes into a sentence of this app. Such a name can
@@ -186,7 +187,7 @@ export function chipWords(st, now) {
     case 'conflict':
       return ['warn', 'Not saving', name + ' cannot be used right now']
     case 'readonly-newer':
-      return ['lock', 'Read-only', 'This file was saved by a newer Planfile']
+      return ['lock', 'Read-only', 'This file was saved by a newer ' + APP.name]
     case 'unsupported':
       return ['warn', 'Not saved to file', 'This browser cannot save into the file']
     default:
@@ -205,39 +206,45 @@ export function secondWords(second, now) {
     case 'paused':
       return 'Not saved here right now: it needs you' + (when ? '. Up to date ' + when : '')
     case 'error':
-      return 'Also saved here, but it could not be reached' + (when ? '. Up to date ' + when : '') + '. Planfile keeps trying'
+      return 'Also saved here, but it could not be reached' + (when ? '. Up to date ' + when : '') + '. ' + APP.name + ' keeps trying'
     default:
       return 'Also saved here. The latest changes follow in a moment'
   }
+}
+
+/** So many of what a person counts by in this app: "2 cards". */
+export function countMine(n) {
+  const said = COUNTED.length ? TYPE_WORDS[COUNTED[0]] : { one: 'entry', many: 'entries' }
+  return count(n, said.one, said.many)
 }
 
 /** E_STALE: what the file holds that is not here any more. `info`: { entries, cards } of the error. */
 export function staleWords(info) {
   const { cards = 0, entries = 0 } = info || {}
   const one = (cards || entries) === 1
-  const what = cards ? count(cards, 'card') : count(entries, 'entry', 'entries')
-  return what + ' in that file ' + (one ? 'is' : 'are') + ' not here. ' + (one ? 'It is' : 'They are') + ' old, and the file was away for so long that Planfile cannot tell whether ' + (one ? 'it was' : 'they were') + ' deleted here in the meantime.'
+  const what = cards ? countMine(cards) : count(entries, 'entry', 'entries')
+  return what + ' in that file ' + (one ? 'is' : 'are') + ' not here. ' + (one ? 'It is' : 'They are') + ' old, and the file was away for so long that ' + APP.name + ' cannot tell whether ' + (one ? 'it was' : 'they were') + ' deleted here in the meantime.'
 }
 
 // ---- errors ----
 
 /** What an error means whatever was being done. A function gets the error's own message. */
 const BY_CODE = {
-  E_NOT_PLANFILE: 'That is not a Planfile file.',
-  E_NEWER_SCHEMA: 'That file was saved by a newer Planfile than this page runs.',
-  E_MIGRATION: 'That file was saved by a Planfile too old for this page to read.',
+  E_NOT_PLANFILE: 'That is not a ' + APP.name + ' file.',
+  E_NEWER_SCHEMA: 'That file was saved by a newer ' + APP.name + ' than this page runs.',
+  E_MIGRATION: 'That file was saved by a ' + APP.name + ' too old for this page to read.',
   E_DIFFERENT_DOC: 'That file holds a different workspace.',
-  E_STALE: 'That file was away for so long that it may hold cards which were deleted here since.',
-  E_VALIDATION: (m) => 'Planfile could not accept that' + (m ? ': ' + m + '.' : '.'),
+  E_STALE: 'That file was away for so long that it may hold ' + (COUNTED.length ? TYPE_WORDS[COUNTED[0]].many : 'entries') + ' which were deleted here since.',
+  E_VALIDATION: (m) => APP.name + ' could not accept that' + (m ? ': ' + m + '.' : '.'),
   E_NOT_FOUND: 'That is no longer there: it was deleted or changed in the meantime.',
   E_REQUIRED: (m) => 'Something that is needed was left empty' + (m ? ' (' + m + ').' : '.'),
   E_REF: 'That points at something that no longer exists: it was deleted in the meantime.',
   E_EXISTS: 'That is already there.',
   E_READONLY: 'This workspace is read-only here, so nothing was changed.',
   E_STATE: (m) => 'That is not possible right now' + (m ? ': ' + m + '.' : '.'),
-  E_ORDER: 'Planfile could not work out the new position. Try the move again.',
-  E_SERIALIZE: 'Planfile stopped before writing: the file it was about to write did not pass its own check. Nothing was written and your changes are kept in this browser. Download a copy to be safe.',
-  E_OLDER_BUILD: 'The file you picked carries an older Planfile than the one this file already has, so nothing was changed.',
+  E_ORDER: APP.name + ' could not work out the new position. Try the move again.',
+  E_SERIALIZE: APP.name + ' stopped before writing: the file it was about to write did not pass its own check. Nothing was written and your changes are kept in this browser. Download a copy to be safe.',
+  E_OLDER_BUILD: 'The file you picked carries an older ' + APP.name + ' than the one this file already has, so nothing was changed.',
   NotAllowedError: 'The browser did not give permission.',
   SecurityError: 'The browser did not give permission.',
   NotFoundError: 'The file is no longer where it was: it was moved, renamed or deleted.',
@@ -252,8 +259,8 @@ const BY_CODE = {
   E_SERVER_DOWN: 'The server could not be reached, or cannot do that right now.',
   E_SERVER_CARELESS: 'This storage does not notice when two devices save at the same time, so work could be lost.',
   E_SERVER_TAG: 'The server does not tell this page which version of the file it has, so saving there would not be safe. Its CORS settings have to expose a strong ETag.',
-  InvalidStateError: 'The file changed while Planfile was working with it. Try again.',
-  InvalidModificationError: 'The file changed while Planfile was working with it. Try again.',
+  InvalidStateError: 'The file changed while ' + APP.name + ' was working with it. Try again.',
+  InvalidModificationError: 'The file changed while ' + APP.name + ' was working with it. Try again.',
 }
 
 const SAME_FILE = ' Pick the file this page was opened from.'
@@ -265,8 +272,8 @@ const sentence = (m) => (m ? m.charAt(0).toUpperCase() + m.slice(1) + '.' : 'Tha
 const BY_OP = {
   connect: {
     E_DIFFERENT_DOC: 'That file holds a different workspace.' + SAME_FILE + ' To switch to the other workspace, use \u201cOpen another file\u2026\u201d.',
-    E_NOT_PLANFILE: 'That file is not a Planfile file.' + SAME_FILE,
-    E_NEWER_SCHEMA: 'That file was saved by a newer Planfile than this page runs. Open that file itself to work on it.',
+    E_NOT_PLANFILE: 'That file is not a ' + APP.name + ' file.' + SAME_FILE,
+    E_NEWER_SCHEMA: 'That file was saved by a newer ' + APP.name + ' than this page runs. Open that file itself to work on it.',
     NotAllowedError: 'The browser did not allow saving into that file, so nothing was changed. This page still saves where it did before.',
     E_STATE: 'This browser cannot open files for saving. Use \u201cDownload a copy\u201d, or open the file in Chrome or Edge.',
   },
@@ -274,14 +281,14 @@ const BY_OP = {
     NotAllowedError: (m) => 'Could not allow saving: the browser did not give permission. Click \u201cAllow saving\u201d again and answer Allow when it asks.' + (m ? ' (' + m + ')' : ''),
     SecurityError: (m) => 'Could not allow saving: the browser did not give permission. Click \u201cAllow saving\u201d again and answer Allow when it asks.' + (m ? ' (' + m + ')' : ''),
     E_DIFFERENT_DOC: 'The file is no longer what this page was opened with: it was changed or replaced in the meantime. Use \u201cConnect file\u2026\u201d and pick it again; if it still holds this workspace, the two are merged.',
-    E_NOT_PLANFILE: 'The file no longer holds a Planfile workspace. Use \u201cConnect file\u2026\u201d to pick the right one, or \u201cSave as\u2026\u201d to write a new one.',
-    E_NEWER_SCHEMA: 'A newer Planfile has saved into the file in the meantime. Reload this page to carry on.',
+    E_NOT_PLANFILE: 'The file no longer holds a ' + APP.name + ' workspace. Use \u201cConnect file\u2026\u201d to pick the right one, or \u201cSave as\u2026\u201d to write a new one.',
+    E_NEWER_SCHEMA: 'A newer ' + APP.name + ' has saved into the file in the meantime. Reload this page to carry on.',
     E_STATE: 'No file is waiting for permission any more.',
   },
   server: {
     E_DIFFERENT_DOC: 'The file at that address holds a different workspace.',
-    E_NOT_PLANFILE: 'The address answers, but not with a Planfile file.',
-    E_NEWER_SCHEMA: 'That file was saved by a newer Planfile than this page runs. Open its address itself to work on it.',
+    E_NOT_PLANFILE: 'The address answers, but not with a ' + APP.name + ' file.',
+    E_NEWER_SCHEMA: 'That file was saved by a newer ' + APP.name + ' than this page runs. Open its address itself to work on it.',
     E_VALIDATION: (m) => (m ? m.charAt(0).toUpperCase() + m.slice(1) + '.' : 'That address cannot be used.'),
     E_SERVER_GONE: 'There is no file at that address yet.',
     E_SERVER_MOVED: 'There is a file at that address already, so nothing was written.',
@@ -289,8 +296,8 @@ const BY_OP = {
   },
   cloud: {
     E_DIFFERENT_DOC: 'That file holds a different workspace.',
-    E_NOT_PLANFILE: 'That file is not a Planfile file.',
-    E_NEWER_SCHEMA: 'That file was saved by a newer Planfile than this page runs. Download it and open it itself to work on it.',
+    E_NOT_PLANFILE: 'That file is not a ' + APP.name + ' file.',
+    E_NEWER_SCHEMA: 'That file was saved by a newer ' + APP.name + ' than this page runs. Download it and open it itself to work on it.',
     E_VALIDATION: sentence,
     E_STATE: 'This browser does not let the page keep anything, so the sign-in would be lost at once.',
     E_SERVER_AUTH: sentence,
@@ -309,9 +316,9 @@ const BY_OP = {
     E_STATE: 'This browser cannot save into a file you choose. Use \u201cDownload a copy\u201d instead.',
   },
   open: {
-    E_NOT_PLANFILE: 'That file is not a Planfile file, so it was not opened. This page is as it was.',
-    E_NEWER_SCHEMA: 'That file was saved by a newer Planfile than this page runs, so it was not opened here. Open that file itself: it carries its own, newer app.',
-    E_MIGRATION: 'That file was saved by a Planfile too old for this page to read, so it was not opened.',
+    E_NOT_PLANFILE: 'That file is not a ' + APP.name + ' file, so it was not opened. This page is as it was.',
+    E_NEWER_SCHEMA: 'That file was saved by a newer ' + APP.name + ' than this page runs, so it was not opened here. Open that file itself: it carries its own, newer app.',
+    E_MIGRATION: 'That file was saved by a ' + APP.name + ' too old for this page to read, so it was not opened.',
     E_STATE: 'This browser cannot open files directly. Open the other file itself, in a new tab.',
   },
   create: {
@@ -327,28 +334,28 @@ const BY_OP = {
   },
   merge: {
     E_DIFFERENT_DOC: 'That file holds a different workspace, so there is nothing to merge. Only copies of this workspace can be merged into it.',
-    E_NOT_PLANFILE: 'That is not a Planfile file, so nothing was merged.',
-    E_NEWER_SCHEMA: 'That file was saved by a newer Planfile than this page runs, so it cannot be merged here. Update the app in this file first, or merge the other way round: open that file and merge this one into it.',
-    E_MIGRATION: 'That file was saved by a Planfile too old for this page to read, so nothing was merged.',
+    E_NOT_PLANFILE: 'That is not a ' + APP.name + ' file, so nothing was merged.',
+    E_NEWER_SCHEMA: 'That file was saved by a newer ' + APP.name + ' than this page runs, so it cannot be merged here. Update the app in this file first, or merge the other way round: open that file and merge this one into it.',
+    E_MIGRATION: 'That file was saved by a ' + APP.name + ' too old for this page to read, so nothing was merged.',
     E_VALIDATION: 'That file could not be read as text, so nothing was merged.',
   },
   snapshot: {
-    E_NOT_FOUND: 'That copy is no longer kept: Planfile keeps the newest 20 and lets older ones go.',
+    E_NOT_FOUND: 'That copy is no longer kept: ' + APP.name + ' keeps the newest 20 and lets older ones go.',
     E_DIFFERENT_DOC: 'That copy belongs to a different workspace, so it was not restored.',
     E_STATE: 'That copy does not fit this workspace any more, so it was not restored. Nothing was changed.',
     E_NOT_PLANFILE: 'That copy is not a readable workspace: it is what an unreadable file held before it was overwritten. Nothing was restored.',
-    E_NEWER_SCHEMA: 'That copy was kept by a newer Planfile than this page runs, so it cannot be restored here.',
-    E_MIGRATION: 'That copy was kept by a Planfile too old for this page to read, so it was not restored.',
+    E_NEWER_SCHEMA: 'That copy was kept by a newer ' + APP.name + ' than this page runs, so it cannot be restored here.',
+    E_MIGRATION: 'That copy was kept by a ' + APP.name + ' too old for this page to read, so it was not restored.',
     E_READONLY: 'Nothing was restored: this page can only show this workspace.',
   },
   release: {
-    E_NOT_PLANFILE: 'What GitHub handed out is not that version of Planfile, so it was not used. Nothing was changed.',
+    E_NOT_PLANFILE: 'What GitHub handed out is not that version of ' + APP.name + ', so it was not used. Nothing was changed.',
     E_SERVER_DOWN: sentence,
   },
   update: {
-    E_NOT_PLANFILE: 'That is not a Planfile file, so there is no app in it to take. Nothing was changed.',
-    E_NEWER_SCHEMA: 'The app in the file you picked is too old for the data in this workspace. Nothing was changed; pick a newer Planfile file.',
-    E_OLDER_BUILD: 'Nothing was changed: the file you picked carries an older Planfile than the one this file already has. Planfile never puts an older app into a file.',
+    E_NOT_PLANFILE: 'That is not a ' + APP.name + ' file, so there is no app in it to take. Nothing was changed.',
+    E_NEWER_SCHEMA: 'The app in the file you picked is too old for the data in this workspace. Nothing was changed; pick a newer ' + APP.name + ' file.',
+    E_OLDER_BUILD: 'Nothing was changed: the file you picked carries an older ' + APP.name + ' than the one this file already has. ' + APP.name + ' never puts an older app into a file.',
     E_STATE: 'The app can only be updated while this page is connected to its file and the file can be written. Nothing was changed.',
     E_READONLY: 'Nothing was changed: this page can only read the file. Reload it first.',
   },
@@ -437,7 +444,7 @@ export function statusWords(env) {
   if (env.frozen) {
     return {
       tone: 'warn', icon: 'lock', title: 'Read-only',
-      text: 'This file was saved by a newer Planfile than the app it carries, so this page can show it but cannot change, save or copy anything. To work on it, open a Planfile file that has the newer app, choose \u201cOpen another file\u2026\u201d there and pick this file; Settings, \u201cAbout and updates\u201d, then brings this file up to date.',
+      text: 'This file was saved by a newer ' + APP.name + ' than the app it carries, so this page can show it but cannot change, save or copy anything. To work on it, open a ' + APP.name + ' file that has the newer app, choose \u201cOpen another file\u2026\u201d there and pick this file; Settings, \u201cAbout and updates\u201d, then brings this file up to date.',
     }
   }
   if (isWaiting(env)) return { tone: 'warn', icon: 'cloud', title: 'The file in the cloud was not reached', text: waitWords(env) }
@@ -450,21 +457,21 @@ export function statusWords(env) {
         text: (env.lastSavedAt ? 'Saved ' + ago(env.lastSavedAt, env.now) + '.' : 'Everything is in this file.') + ' Every change is saved into it as you work.',
       }
     case 'needs-permission':
-      if (env.server && env.server.at) return { tone: 'warn', icon: 'lock', title: name + ': saving is paused', text: 'The server wants you to sign in before Planfile may save into this file. Choose \u201cSign in\u2026\u201d.' + kept }
-      return { tone: 'warn', icon: 'lock', title: name + ': saving is paused', text: 'The browser wants your OK before Planfile may save into this file. Choose \u201cAllow saving\u201d and answer Allow.' + kept }
+      if (env.server && env.server.at) return { tone: 'warn', icon: 'lock', title: name + ': saving is paused', text: 'The server wants you to sign in before ' + APP.name + ' may save into this file. Choose \u201cSign in\u2026\u201d.' + kept }
+      return { tone: 'warn', icon: 'lock', title: name + ': saving is paused', text: 'The browser wants your OK before ' + APP.name + ' may save into this file. Choose \u201cAllow saving\u201d and answer Allow.' + kept }
     case 'error': {
       const why = saveFailure(env.error, env.server)
-      return { tone: 'bad', icon: 'warn', title: name + ': the last save failed', text: (why ? why + ' ' : '') + 'The file still holds what it held before. ' + (safe ? 'Your changes are kept in this browser and Planfile keeps trying; ' : 'Planfile keeps trying; ') + '\u201cSave now\u201d tries at once.' }
+      return { tone: 'bad', icon: 'warn', title: name + ': the last save failed', text: (why ? why + ' ' : '') + 'The file still holds what it held before. ' + (safe ? 'Your changes are kept in this browser and ' + APP.name + ' keeps trying; ' : APP.name + ' keeps trying; ') + '\u201cSave now\u201d tries at once.' }
     }
     case 'conflict':
       if (env.error && env.error.code === 'E_DIFFERENT_DOC') {
-        return { tone: 'bad', icon: 'warn', title: name + ' now holds a different workspace', text: 'Nothing is saved into it.' + kept + ' If the file was swapped by mistake, put the right one back and Planfile carries on by itself. Or keep working in a new file with \u201cSave as\u2026\u201d, or replace what the file holds with \u201cOverwrite\u2026\u201d.' }
+        return { tone: 'bad', icon: 'warn', title: name + ' now holds a different workspace', text: 'Nothing is saved into it.' + kept + ' If the file was swapped by mistake, put the right one back and ' + APP.name + ' carries on by itself. Or keep working in a new file with \u201cSave as\u2026\u201d, or replace what the file holds with \u201cOverwrite\u2026\u201d.' }
       }
-      return { tone: 'bad', icon: 'warn', title: name + ' cannot be read right now', text: 'It may be half-written or damaged, so nothing is saved into it.' + kept + ' Planfile keeps looking and carries on by itself once the file is readable. Or keep working in a new file with \u201cSave as\u2026\u201d, or replace what the file holds with \u201cOverwrite\u2026\u201d.' }
+      return { tone: 'bad', icon: 'warn', title: name + ' cannot be read right now', text: 'It may be half-written or damaged, so nothing is saved into it.' + kept + ' ' + APP.name + ' keeps looking and carries on by itself once the file is readable. Or keep working in a new file with \u201cSave as\u2026\u201d, or replace what the file holds with \u201cOverwrite\u2026\u201d.' }
     case 'readonly-newer':
-      if (inCloud(env)) return { tone: 'warn', icon: 'lock', title: name + ': saving has stopped', text: 'A newer Planfile has saved into this file, and this page is too old to save after it. Download the file from ' + env.server.at.host + ' and open it to carry on with the newer app' + (env.dirty ? '. Download a copy of this page first: your latest changes can be merged there.' : '.') }
-      if (isAway(env)) return { tone: 'warn', icon: 'lock', title: name + ': saving has stopped', text: 'A newer Planfile has saved into this file, and this page is too old to save after it. Open the file at its own address to carry on with the newer app: ' + env.server.at.address + (env.dirty ? '. Download a copy of this page first: your latest changes can be merged there.' : '.') }
-      return { tone: 'warn', icon: 'lock', title: name + ': saving has stopped', text: 'A newer Planfile has saved into this file, and this page is too old to save after it. Reload to carry on with the newer app.' + (!env.dirty ? '' : safe ? ' Your latest changes are kept in this browser and are offered again after the reload.' : ' Download a copy before you reload: this browser may not keep your latest changes.') }
+      if (inCloud(env)) return { tone: 'warn', icon: 'lock', title: name + ': saving has stopped', text: 'A newer ' + APP.name + ' has saved into this file, and this page is too old to save after it. Download the file from ' + env.server.at.host + ' and open it to carry on with the newer app' + (env.dirty ? '. Download a copy of this page first: your latest changes can be merged there.' : '.') }
+      if (isAway(env)) return { tone: 'warn', icon: 'lock', title: name + ': saving has stopped', text: 'A newer ' + APP.name + ' has saved into this file, and this page is too old to save after it. Open the file at its own address to carry on with the newer app: ' + env.server.at.address + (env.dirty ? '. Download a copy of this page first: your latest changes can be merged there.' : '.') }
+      return { tone: 'warn', icon: 'lock', title: name + ': saving has stopped', text: 'A newer ' + APP.name + ' has saved into this file, and this page is too old to save after it. Reload to carry on with the newer app.' + (!env.dirty ? '' : safe ? ' Your latest changes are kept in this browser and are offered again after the reload.' : ' Download a copy before you reload: this browser may not keep your latest changes.') }
     case 'unsupported':
       if (isOffered(env)) return { tone: 'warn', icon: 'file', title: 'Not connected to a file', text: OFFERED(env) }
       return { tone: 'warn', icon: 'warn', title: 'This browser cannot save into the file', text: (env.dirty ? (safe ? 'Your changes are kept in this browser only. ' : 'Your changes are not in a file. ') : '') + 'Use \u201cDownload a copy\u201d to get a file with everything in it, or open the file in Chrome or Edge on a computer, where every change is saved by itself.' }
@@ -476,14 +483,14 @@ export function statusWords(env) {
 
 // ---- the rows of the file menu ----
 
-const WHY_FROZEN = 'Not possible here: this page can only show this workspace, because it was saved by a newer Planfile than the app in this file.'
-const WHY_STALE = 'Not possible until this page is reloaded: a newer Planfile has saved into the file.'
+const WHY_FROZEN = 'Not possible here: this page can only show this workspace, because it was saved by a newer ' + APP.name + ' than the app in this file.'
+const WHY_STALE = 'Not possible until this page is reloaded: a newer ' + APP.name + ' has saved into the file.'
 const WHY_NO_PICKER = 'This browser cannot open or save files directly. Chrome and Edge on a computer can.'
 
 /** Why the app in the file cannot be replaced in this state, as a sentence; null when it can. */
 export function whyNoUpdate(env) {
   const st = env.state
-  if (env.frozen === true) return 'Not possible from this page, which cannot write into the file. Open this file from a Planfile file that has the newer app, and update it from there.'
+  if (env.frozen === true) return 'Not possible from this page, which cannot write into the file. Open this file from a ' + APP.name + ' file that has the newer app, and update it from there.'
   if (st === 'readonly-newer') return WHY_STALE
   if (inCloud(env)) return 'This page is not the file in ' + env.server.at.host + ', so it cannot replace the app in it. Update the file this page was opened from.'
   if (isAway(env)) return 'This page is not the file on the server. Open the file at its own address and update the app there.'
@@ -577,16 +584,16 @@ export function notices(env, { all = false } = {}) {
   }
   // One reload notice at most: a file that became newer outranks an app that was merely replaced.
   const newer = (st === 'readonly-newer' && !frozen) || env.reload === 'newer-schema'
-  if (newer && inCloud(env)) add('reload', 'warn', 'warn', 'A newer Planfile changed the file in ' + env.server.at.host + '.', 'Saving has stopped. Download that file and open it to carry on.', ['download', 'options'])
-  else if (newer && isAway(env)) add('reload', 'warn', 'warn', 'A newer Planfile changed the file on the server.', 'Saving has stopped. Open the file at its own address to carry on.', ['download', 'options'])
-  else if (newer && (kept || !env.dirty)) add('reload', 'warn', 'warn', 'A newer Planfile changed this file.', kept ? 'Saving has stopped. Reload to carry on; your latest changes are kept in this browser.' : 'Saving has stopped. Reload to carry on.', ['reload'])
-  else if (newer) add('reload', 'warn', 'warn', 'A newer Planfile changed this file.', 'Saving has stopped. Download a copy before you reload: this browser may not keep your latest changes.', ['download', 'reload'])
+  if (newer && inCloud(env)) add('reload', 'warn', 'warn', 'A newer ' + APP.name + ' changed the file in ' + env.server.at.host + '.', 'Saving has stopped. Download that file and open it to carry on.', ['download', 'options'])
+  else if (newer && isAway(env)) add('reload', 'warn', 'warn', 'A newer ' + APP.name + ' changed the file on the server.', 'Saving has stopped. Open the file at its own address to carry on.', ['download', 'options'])
+  else if (newer && (kept || !env.dirty)) add('reload', 'warn', 'warn', 'A newer ' + APP.name + ' changed this file.', kept ? 'Saving has stopped. Reload to carry on; your latest changes are kept in this browser.' : 'Saving has stopped. Reload to carry on.', ['reload'])
+  else if (newer) add('reload', 'warn', 'warn', 'A newer ' + APP.name + ' changed this file.', 'Saving has stopped. Download a copy before you reload: this browser may not keep your latest changes.', ['download', 'reload'])
   if (st === 'conflict') {
     const other = env.error && env.error.code === 'E_DIFFERENT_DOC'
     add('conflict', 'warn', 'warn', other ? name + ' now holds a different workspace.' : name + ' cannot be read right now.', kept ? 'Nothing is saved into it. Your changes are kept in this browser.' : 'Nothing is saved into it. Download a copy to keep your changes.', ['download', 'options'])
   } else if (st === 'error') {
     const why = saveFailure(env.error, env.server)
-    add('error', 'warn', 'warn', 'Could not save into ' + name + '.', (why ? why + ' ' : '') + (kept ? 'Your changes are kept in this browser, and Planfile keeps trying.' : 'Planfile keeps trying.'), ['retry'])
+    add('error', 'warn', 'warn', 'Could not save into ' + name + '.', (why ? why + ' ' : '') + (kept ? 'Your changes are kept in this browser, and ' + APP.name + ' keeps trying.' : APP.name + ' keeps trying.'), ['retry'])
   } else if (st === 'needs-permission') {
     if (env.server && env.server.at) add('permission', 'warn', 'lock', 'Saving is paused.', 'The server wants you to sign in to save into ' + name + '.', ['signin'])
     else add('permission', 'warn', 'lock', 'Saving is paused.', 'The browser needs your OK to save into ' + name + '.', ['allow'])
@@ -597,10 +604,10 @@ export function notices(env, { all = false } = {}) {
     const long = two.savedAt && env.now - Date.parse(two.savedAt) > DAY_MS
     if (two.state === 'signin') add('second', 'warn', 'lock', 'The second place is paused.', two.host + ' wants you to sign in again to save into ' + closedName(two.name) + '.' + fine, ['second', 'dismiss'])
     else if (two.state === 'paused') add('second', 'warn', 'warn', 'The second place is paused.', (two.error.code === 'E_STALE' ? staleWords(two.error.info) : errorWords(two.error, 'cloud') || two.error.message) + fine, ['second', 'dismiss'])
-    else if (two.state === 'error' && long) add('second', 'warn', 'cloud', secondName(two) + ' was last reached ' + ago(two.savedAt, env.now) + '.', 'Planfile keeps trying.' + fine, ['second', 'dismiss'])
+    else if (two.state === 'error' && long) add('second', 'warn', 'cloud', secondName(two) + ' was last reached ' + ago(two.savedAt, env.now) + '.', APP.name + ' keeps trying.' + fine, ['second', 'dismiss'])
   }
   if (lacksHome(env)) add('local', 'info', 'file', 'This workspace is only in ' + env.server.at.host + '.', 'Choose the file on this computer that you opened, or make a new one. Every change is then saved there first, with or without a network, and ' + env.server.at.host + ' is kept in step with it.' + dropped(env, env.server.at.host), env.canSavePick ? ['local', 'local-new', 'dismiss'] : ['local', 'dismiss'])
-  if (frozen) add('readonly', 'warn', 'lock', 'Read-only.', 'This file was saved by a newer Planfile. You can look around, but changes need the newer app.', [])
+  if (frozen) add('readonly', 'warn', 'lock', 'Read-only.', 'This file was saved by a newer ' + APP.name + '. You can look around, but changes need the newer app.', [])
   else if (isWaiting(env)) add('connect', 'warn', 'cloud', 'The file in the cloud was not reached.', waitWords(env), ['again', 'options'])
   else if (isOffered(env)) add('connect', 'info', 'cloud', 'This page came from a server that can store it.', 'Save to ' + env.server.host + ', and every change goes into the file there.' + (kept ? ' Until then, changes stay in this browser.' : ''), env.canPick ? ['server', 'connect'] : ['server', 'download'])
   else if (st === 'unlinked') add('connect', 'info', 'file', 'Connect this page to its file.', 'Then every change is saved into it.' + (kept ? ' Until then, changes stay in this browser.' : ''), ['connect'])
@@ -610,21 +617,21 @@ export function notices(env, { all = false } = {}) {
     const safe = st === 'linked'
     const out = st === 'unlinked' ? 'Connect the file, or download a copy, to be safe.' : st === 'needs-permission' ? 'Allow saving, or download a copy, to be safe.' : 'Download a copy to be safe.'
     const text = frozen ? 'Nothing can be changed on this page, so nothing can be lost here.' : safe ? 'Saving into the file works as usual. But snapshots may not be kept, and the browser may not remember this file for next time.' : 'Changes that are not in a file may be lost when this tab closes, and snapshots may not be kept. ' + out
-    add('storage', safe || frozen ? 'info' : 'warn', 'warn', 'This browser is not letting Planfile keep safety copies.', text, ['dismiss'])
+    add('storage', safe || frozen ? 'info' : 'warn', 'warn', 'This browser is not letting ' + APP.name + ' keep safety copies.', text, ['dismiss'])
   }
   if (env.draft && !frozen) {
     const at = moment(env.draft.at, env.now)
     add('draft', 'info', 'history', 'Unsaved changes from an earlier session', (at ? 'were found (' + at + ').' : 'were found.') + (env.draft.baseMatches ? '' : ' They were made on another version of this file.'), ['restore', 'discard'])
   }
-  if (env.update && env.update.newer && !env.reload && !newer && !frozen) add('update', 'info', 'bolt', 'Planfile ' + env.update.version + ' is available.', 'This page runs version ' + env.update.current + '.', ['update', 'dismiss'])
+  if (env.update && env.update.newer && !env.reload && !newer && !frozen) add('update', 'info', 'bolt', APP.name + ' ' + env.update.version + ' is available.', 'This page runs version ' + env.update.current + '.', ['update', 'dismiss'])
   if (env.reload && !newer) add('reload', 'info', 'sync', 'The app in this file was updated.', 'Reload to use the new version.', ['reload'])
   const bad = env.problems || 0
   const lost = env.orphans || 0
   if (bad + lost > 0) {
     const parts = []
     if (bad > 0) parts.push(count(bad, 'entry', 'entries') + ' in this file could not be read')
-    if (lost > 0) parts.push(count(lost, 'item') + (lost === 1 ? ' has' : ' have') + ' lost the list or board ' + (lost === 1 ? 'it belongs' : 'they belong') + ' to')
-    add('problems', 'info', 'info', parts.join(', and ') + '.', 'Nothing is lost: ' + (bad + lost === 1 ? 'it is' : 'they are') + ' kept in the file exactly as ' + (bad + lost === 1 ? 'it is' : 'they are') + ', but ' + (bad + lost === 1 ? 'does' : 'do') + ' not show on the board.', ['details', 'dismiss'])
+    if (lost > 0) parts.push(count(lost, 'item') + (lost === 1 ? ' has' : ' have') + ' lost the ' + APP.holder + ' ' + (lost === 1 ? 'it belongs' : 'they belong') + ' to')
+    add('problems', 'info', 'info', parts.join(', and ') + '.', 'Nothing is lost: ' + (bad + lost === 1 ? 'it is' : 'they are') + ' kept in the file exactly as ' + (bad + lost === 1 ? 'it is' : 'they are') + ', but ' + (bad + lost === 1 ? 'does' : 'do') + ' not show on the ' + APP.place + '.', ['details', 'dismiss'])
   }
   if (env.skew) {
     const at = env.skew.time ? moment(new Date(env.skew.time).toISOString(), env.now) : ''
@@ -655,7 +662,7 @@ export function leftBehind(env) {
   if (unsavedFate(env) !== 'park') return ''
   const where = env.state === 'unlinked' || env.state === 'unsupported' ? 'are not in any file' : 'could not be saved into ' + closedName(env.fileName || 'the file')
   if (env.storageOff) return 'Your latest changes ' + where + ', and this browser may not keep them. Download a copy first to have them in a file.'
-  return 'Your latest changes ' + where + '. They will stay in this browser, and Planfile offers them again the next time this workspace\u2019s file is opened here. Download a copy first to have them in a file.'
+  return 'Your latest changes ' + where + '. They will stay in this browser, and ' + APP.name + ' offers them again the next time this workspace\u2019s file is opened here. Download a copy first to have them in a file.'
 }
 
 // ---- snapshots ----
@@ -663,31 +670,18 @@ export function leftBehind(env) {
 const SNAP_WHY = words({
   save: 'Kept while saving',
   merge: 'Kept just before a merge',
-  migration: 'Kept before the data was brought up to a newer Planfile',
+  migration: 'Kept before the data was brought up to a newer ' + APP.name,
   'update-app': 'Kept just before the app was updated',
   overwrite: 'What the file held before it was overwritten',
 })
 
 /** One snapshot in words: { when, ago, why, size }. */
 export function snapshotWords(snap, now) {
-  return { when: moment(snap.at, now), ago: ago(snap.at, now), why: SNAP_WHY[snap.reason] || 'Kept by Planfile', size: sizeWords(snap.size) + ' of data' }
+  return { when: moment(snap.at, now), ago: ago(snap.at, now), why: SNAP_WHY[snap.reason] || 'Kept by ' + APP.name, size: sizeWords(snap.size) + ' of data' }
 }
 
 // ---- merges ----
 
-const TYPE_WORDS = words({
-  card: ['card', 'cards'],
-  list: ['list', 'lists'],
-  board: ['board', 'boards'],
-  check: ['checklist item', 'checklist items'],
-  label: ['label', 'labels'],
-  comment: ['comment', 'comments'],
-  link: ['link between cards', 'links between cards'],
-  view: ['view', 'views'],
-  member: ['person', 'people'],
-  sprint: ['sprint', 'sprints'],
-})
-const TYPE_ORDER = ['board', 'list', 'card', 'check', 'label', 'comment', 'link', 'view', 'member', 'sprint']
 const KIND_WORDS = { create: 'Added', update: 'Changed', delete: 'Deleted', restore: 'Brought back' }
 
 /** Counts by type as words: "2 lists, 5 cards". Types the board does not know are "other entries". */
@@ -695,15 +689,15 @@ function byType(counts) {
   const parts = []
   let other = 0
   for (const type of Object.keys(counts)) if (!TYPE_WORDS[type] && type !== 'workspace') other += counts[type]
-  for (const type of TYPE_ORDER) if (counts[type]) parts.push(count(counts[type], TYPE_WORDS[type][0], TYPE_WORDS[type][1]))
+  for (const type of Object.keys(TYPE_WORDS)) if (counts[type]) parts.push(count(counts[type], TYPE_WORDS[type].one, TYPE_WORDS[type].many))
   if (counts.workspace) parts.push('the workspace\u2019s own settings')
   if (other) parts.push(count(other, 'other entry', 'other entries'))
   return parts.join(', ')
 }
 
-/** A change nobody made: the workspace's counter of card numbers moving on because cards came in. */
+/** A change nobody made: a counter of the workspace (of card numbers) moving on because records came in. */
 function bookkeeping(change) {
-  return change.type === 'workspace' && change.kind === 'update' && Array.isArray(change.fields) && change.fields.every((name) => name === 'cardSeq')
+  return change.type === 'workspace' && change.kind === 'update' && Array.isArray(change.fields) && change.fields.every((name) => NUMBERED.some((rule) => rule.counter === name))
 }
 
 /**
@@ -717,7 +711,7 @@ export function mergeWords(events, result) {
   for (const event of events || []) {
     for (const change of event.changes || []) {
       if (event.origin === 'maintenance') {
-        if (change.type === 'card' && change.kind === 'update') renumbered++
+        if (NUMBERED.some((rule) => rule.type === change.type) && change.kind === 'update') renumbered++
       } else if (kinds[change.kind] && !bookkeeping(change)) kinds[change.kind][change.type] = (kinds[change.kind][change.type] || 0) + 1
     }
   }
@@ -732,27 +726,25 @@ export function mergeWords(events, result) {
 
 // ---- the conflict journal ----
 
-const FIELD_WORDS = words({ title: 'title', name: 'name', desc: 'description', due: 'due date', start: 'start date', done: 'done mark', doneAt: 'completion time', labels: 'labels', assignees: 'people', list: 'list', board: 'board', card: 'card', wip: 'card limit', doneRule: '\u201ccompletes its cards\u201d setting', hideTicks: 'checkbox setting', collapsed: 'folded state', archived: 'archive mark', archivedAt: 'archive time', color: 'colour', text: 'text', body: 'text', settings: 'settings', estimate: 'estimate', num: 'number', cover: 'cover', sprint: 'sprint', end: 'end date', state: 'state', kind: 'kind', config: 'settings', keyPrefix: 'key prefix', template: 'template mark', recur: 'repeat rule', author: 'author', from: 'first card', to: 'second card' })
 const FROM = words({ disk: 'from the file', link: 'from the file you connected', second: 'from the second place', draft: 'from the unsaved changes you restored', merge: 'from the merged file' })
 const IN = words({ disk: 'in the file', link: 'in the file you connected', second: 'in the second place', draft: 'in the unsaved changes you restored', merge: 'in the merged file' })
-const NAME_FIELD = words({ card: 'title', check: 'text', comment: 'body' })
-const TYPE_NAME = words({ card: 'Card', list: 'List', board: 'Board', check: 'Checklist item', label: 'Label', comment: 'Comment', link: 'Link between cards', view: 'View', member: 'Person', sprint: 'Sprint', workspace: 'The workspace' })
-
 /** A record as a person knows it: `Card #12 “Fix login”`, `List “To do”`, `The workspace`. */
 export function recordWords(store, rec) {
   if (!rec) return ''
-  const kind = TYPE_NAME[rec.type] || 'Entry'
-  if (rec.type === 'workspace') return kind
-  const label = store.value(rec, NAME_FIELD[rec.type] || 'name')
-  const num = rec.type === 'card' ? store.value(rec, 'num') : null
+  if (rec.type === 'workspace') return 'The workspace'
+  const said = TYPE_WORDS[rec.type] || { one: 'entry' }
+  const kind = said.one.charAt(0).toUpperCase() + said.one.slice(1)
+  const label = store.value(rec, said.title || 'name')
+  const rule = NUMBERED.find((one) => one.type === rec.type)
+  const num = rule ? store.value(rec, rule.field) : null
   return kind + (typeof num === 'number' ? ' #' + num : '') + (typeof label === 'string' && label ? ' ' + quote(clip(label, 60)) : '')
 }
 
 /** A field value as text, whole: what the journal shows so that it can be read and copied. */
-function valueText(store, field, value) {
+function valueText(store, kind, value) {
   if (value === undefined || value === null || value === '') return ''
   if (typeof value === 'string') {
-    if (field === 'list' || field === 'board' || field === 'card' || field === 'sprint' || field === 'author' || field === 'from' || field === 'to') {
+    if (kind === 'ref') {
       const rec = store.get(value, { deleted: true })
       return rec ? recordWords(store, rec) : value
     }
@@ -790,7 +782,7 @@ function said(text, at) {
  * gone for good no longer says what it was: then every type that has a field of that name is asked.
  */
 function kindOf(rec, field) {
-  const def = (rec ? [rec.type] : TYPE_ORDER).map((type) => fieldDef(type, field)).find(Boolean)
+  const def = (rec ? [rec.type] : Object.keys(TYPES)).map((type) => fieldDef(type, field)).find(Boolean)
   return def ? def.kind : ''
 }
 
@@ -809,7 +801,7 @@ export function journalWords(store, entry) {
   const what = rec ? recordWords(store, rec) : 'Something that is gone from the file since (' + entry.id + ')'
   const from = FROM[entry.source] || 'from another copy'
   const where = IN[entry.source] || 'in another copy'
-  const noun = rec ? (TYPE_WORDS[rec.type] || ['entry'])[0] : 'entry'
+  const noun = rec ? (TYPE_WORDS[rec.type] || { one: 'entry' }).one : 'entry'
   const gone = !!rec && rec.deleted === true
   const out = { id: entry.id, what, text: '', parts: [], mine: '', mineAt: null, theirs: '', restorable: false, gone, noun, field: entry.field === 'pos' ? 'position' : FIELD_WORDS[entry.field] || entry.field }
   const say = (...parts) => {
@@ -829,8 +821,8 @@ export function journalWords(store, entry) {
   const kind = kindOf(rec, entry.field)
   const mineAt = timeWords(kind, entry.discarded)
   const theirsAt = timeWords(kind, entry.kept)
-  const mine = mineAt ? mineAt.text : valueText(store, entry.field, entry.discarded)
-  const theirs = theirsAt ? theirsAt.text : valueText(store, entry.field, entry.kept)
+  const mine = mineAt ? mineAt.text : valueText(store, kind, entry.discarded)
+  const theirs = theirsAt ? theirsAt.text : valueText(store, kind, entry.kept)
   out.mine = mine
   out.mineAt = mineAt
   out.theirs = theirs
