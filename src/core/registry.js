@@ -1,8 +1,11 @@
 // The schema-1 registry: record types, their fields, field kinds and value normalisation (spec 7.4, 7.5, R9).
+// The types themselves belong to the parts the app is made of (src/parts). Only the workspace record is here.
+import { PARTS } from '../parts/index.js'
 import { isId } from './ids.js'
 import { cmp, stableStringify } from './json.js'
+import { PALETTE, json, str } from './kinds.js'
 
-export const COLORS = Object.freeze(['green', 'yellow', 'orange', 'red', 'purple', 'blue', 'teal', 'pink', 'gray'])
+export const COLORS = PALETTE
 export const RESERVED = Object.freeze(['id', 'type', 'c', 'fu'])
 export const NAME_RE = /^[a-z][A-Za-z0-9]{0,31}$/
 export const POS_RE = /^[0-9A-Za-z]{1,64}$/
@@ -10,49 +13,59 @@ export const TEXT_MAX = 100000
 export const JSON_MAX = 20000
 
 const EMPTY = Object.freeze([])
-const str = (max) => ({ kind: 'string', max })
-const text = { kind: 'text' }
-const bool = { kind: 'bool' }
-const date = { kind: 'date' }
-const instant = { kind: 'instant' }
-const json = { kind: 'json' }
-const ref = (of, required) => ({ kind: 'ref', of, required: !!required })
-const set = (of) => ({ kind: 'set', of })
-const color = { kind: 'enum', values: COLORS, default: 'gray' }
 const DELETED = { kind: 'bool' }
 const POS = { kind: 'pos' }
+
+/**
+ * The parts of an app as one description. Pure, and exported for the tests: two parts that claim the same type,
+ * the same first letter of an id, the same setting or the same field of the workspace are a mistake in the app,
+ * and it is told before anything is read or written.
+ */
+export function joinParts(parts) {
+  const once = (into, key, value, what) => {
+    if (Object.prototype.hasOwnProperty.call(into, key)) throw new Error('two parts of the app have the ' + what + ' "' + key + '"')
+    into[key] = value
+  }
+  const types = { __proto__: null } // no inherited keys: a record may have the type `constructor` or `toString` (R1)
+  const contains = { __proto__: null }
+  const letters = { w: 'workspace', x: 'unknown types' }
+  const fields = { name: str(200) }
+  const settings = { purgeDays: 90 }
+  const lists = { numbered: [], expiring: [], rescued: [], counted: [] }
+  types.workspace = { prefix: 'w', parent: null, ordered: false, fields }
+  for (const part of parts) {
+    for (const key of Object.keys(part.workspace || {})) once(fields, key, part.workspace[key], 'workspace field')
+    for (const key of Object.keys(part.settings || {})) once(settings, key, part.settings[key], 'setting')
+    for (const type of Object.keys(part.types || {})) {
+      once(types, type, part.types[type], 'record type')
+      once(letters, part.types[type].prefix, type, 'id letter')
+    }
+    for (const type of Object.keys(part.contains || {})) contains[type] = (contains[type] || []).concat(part.contains[type])
+    for (const key of Object.keys(lists)) lists[key].push(...(part[key] || []))
+  }
+  once(fields, 'settings', json, 'workspace field')
+  for (const key of Object.keys(lists)) Object.freeze(lists[key])
+  return Object.freeze({ types: Object.freeze(types), order: Object.freeze(Object.keys(types)), contains: Object.freeze(contains), settings: Object.freeze(settings), ...lists })
+}
+
+const APP = joinParts(PARTS)
 
 /**
  * prefix: id prefix letter. parent: the ref field that names the container (null for top-level types).
  * ordered: has `pos`. Every type also has `deleted` (bool).
  */
-export const TYPES = Object.freeze({
-  __proto__: null, // no inherited keys: a record may have the type `constructor` or `toString` (R1)
-  workspace: { prefix: 'w', parent: null, ordered: false, fields: { name: str(200), cardSeq: { kind: 'int', rule: 'max' }, keyPrefix: str(8), settings: json } },
-  member: { prefix: 'u', parent: null, ordered: false, fields: { name: str(100), color } },
-  label: { prefix: 't', parent: null, ordered: false, fields: { name: str(60), color } },
-  sprint: { prefix: 's', parent: null, ordered: false, fields: { name: str(200), start: date, end: date, state: { kind: 'enum', values: ['planned', 'active', 'closed'], default: 'planned' } } },
-  board: { prefix: 'b', parent: null, ordered: true, fields: { name: str(200), desc: text, hideTicks: bool, archived: bool } },
-  list: { prefix: 'l', parent: 'board', ordered: true, fields: { board: ref('board', true), name: str(200), wip: { kind: 'int' }, doneRule: bool, collapsed: bool, archived: bool } },
-  card: {
-    prefix: 'c', parent: 'list', ordered: true,
-    fields: {
-      list: ref('list', true), title: { kind: 'string', max: 500, required: true }, desc: text, num: { kind: 'int' },
-      labels: set('label'), assignees: set('member'), due: date, start: date, done: bool, doneAt: instant,
-      estimate: { kind: 'number' }, cover: str(20), archived: bool, archivedAt: instant, sprint: ref('sprint'),
-      template: bool, recur: json,
-    },
-  },
-  check: { prefix: 'k', parent: 'card', ordered: true, fields: { card: ref('card', true), text: str(500), done: bool } },
-  comment: { prefix: 'm', parent: 'card', ordered: false, fields: { card: ref('card', true), body: text, author: ref('member') } },
-  link: { prefix: 'n', parent: null, ordered: false, fields: { from: ref('card', true), to: ref('card', true), kind: { kind: 'enum', values: ['blocks', 'relates'], default: 'relates' } } },
-  view: { prefix: 'v', parent: 'board', ordered: true, fields: { board: ref('board', true), name: str(200), config: json } },
-})
-
+export const TYPES = APP.types
 /** F9 order of types in the file. */
-export const TYPE_ORDER = Object.freeze(['workspace', 'member', 'label', 'sprint', 'board', 'list', 'card', 'check', 'comment', 'link', 'view'])
+export const TYPE_ORDER = APP.order
 /** Settings defaults (spec 7.5). */
-export const SETTINGS_DEFAULTS = Object.freeze({ purgeDays: 90, archiveDays: 0 })
+export const SETTINGS_DEFAULTS = APP.settings
+/** 7.7: what a record contains, as [type, ref field] pairs. */
+export const CONTAINS = APP.contains
+/** The rules of the parts, for the store: see docs/PARTS.md. */
+export const NUMBERED = APP.numbered
+export const EXPIRING = APP.expiring
+export const RESCUED = APP.rescued
+export const COUNTED = APP.counted
 
 export function isFieldName(name) {
   return typeof name === 'string' && NAME_RE.test(name) && !RESERVED.includes(name)

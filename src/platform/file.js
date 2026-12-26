@@ -19,7 +19,7 @@ import { makeId } from '../core/ids.js'
 import { hashText, sameValue } from '../core/json.js'
 import { adoptExternal, mergeData } from '../core/merge.js'
 import { canonRecord, valueOf } from '../core/record.js'
-import { fieldDef, normaliseValue } from '../core/registry.js'
+import { COUNTED, fieldDef, normaliseValue } from '../core/registry.js'
 import { replaceApp } from '../core/upgrade.js'
 import { SCHEMA } from '../core/version.js'
 import { describe, isMoved, isPermissionError, readFrom, replaceText, selfCheck, stampOf, unmoved } from './access.js'
@@ -671,7 +671,7 @@ export function createFile({ store, clock, page, boot, emit, journal, handleStor
     if (dataText === null) throw new PlanfileError('E_NOT_PLANFILE', 'the file has no Planfile data block')
     const data = parseDataText(dataText)
     const ws = data.records.find((r) => r && r.type === 'workspace')
-    return { rev, name: (ws && typeof ws.name === 'string' && ws.name) || '', cards: data.records.filter((r) => r && r.type === 'card' && r.deleted !== true).length, savedAt: typeof data.savedAt === 'string' ? data.savedAt : null, same: !missing(data.docId) && data.docId === store.docId }
+    return { rev, name: (ws && typeof ws.name === 'string' && ws.name) || '', cards: data.records.filter((r) => r && COUNTED.includes(r.type) && r.deleted !== true).length, savedAt: typeof data.savedAt === 'string' ? data.savedAt : null, same: !missing(data.docId) && data.docId === store.docId }
   }
 
   /** Delete a file there: `chosen` is `{ id, rev }`, with the rev lookCloud() gave. Never the one this page uses. */

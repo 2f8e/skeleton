@@ -15,6 +15,7 @@ import { PlanfileError } from '../core/errors.js'
 import { extractDataText, headerOf, sameHeader, serializeData, spliceFile, titleOf } from '../core/format.js'
 import { adoptExternal } from '../core/merge.js'
 import { canonRecord, stampOf as fieldStamp } from '../core/record.js'
+import { COUNTED } from '../core/registry.js'
 import { settingsOf } from '../core/store.js'
 import { SCHEMA } from '../core/version.js'
 import { describe, isMoved, isPermissionError, readFrom, replaceText, selfCheck, stampOf, unmoved } from './access.js'
@@ -301,7 +302,7 @@ export function createSecond({ store, clock, cloud, main }) {
     if (read.key !== store.contentKey()) {
       const { old, records } = sift(incoming.records)
       if (old.length > 0 && !hand && isLongAgo(read.header) && answer === null) {
-        throw fail('E_STALE', 'the file holds entries that may have been deleted for good since', { entries: old.length, cards: old.filter((rec) => rec.type === 'card').length, since: place !== null ? place.at : read.header.savedAt || null })
+        throw fail('E_STALE', 'the file holds entries that may have been deleted for good since', { entries: old.length, cards: old.filter((rec) => COUNTED.includes(rec.type)).length, since: place !== null ? place.at : read.header.savedAt || null })
       }
       // Deleted now, rather than left out: so every other device that still has them learns of it.
       const gone = answer === 'delete' ? new Set(old) : new Set()

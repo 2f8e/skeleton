@@ -15,7 +15,7 @@ import { diffData } from './merge.js'
 import { quarantineReason } from './normalise.js'
 import { keyBetween, keysBetween } from './order.js'
 import { canonRecord, fieldNames, recordLine, stampOf, valueOf } from './record.js'
-import { SETTINGS_DEFAULTS, TYPES, compareRecords, defaultOf, fieldDef, isFieldName, isOrdered, isTypeName, normaliseValue, parentField, refFields } from './registry.js'
+import { CONTAINS, EXPIRING, NUMBERED, RESCUED, SETTINGS_DEFAULTS, TYPES, compareRecords, defaultOf, fieldDef, isFieldName, isOrdered, isTypeName, normaliseValue, parentField, refFields } from './registry.js'
 
 const UNDO_DEPTH = 200
 const COALESCE_MS = 1500
@@ -29,13 +29,8 @@ const OLD_REASON = 'quarantined earlier'
 const REFS = new Map(Object.keys(TYPES).map((type) => [type, refFields(type).map((r) => Object.freeze({ field: r.field, kind: r.kind, of: r.of, required: r.required, key: type + SEP + r.field }))]))
 /** type → its required refs. A live record with one of them pointing nowhere is an orphan (R11). */
 const REQUIRED = new Map(Array.from(REFS, ([type, refs]) => [type, refs.filter((r) => r.kind === 'ref' && r.required)]).filter((entry) => entry[1].length > 0))
-/** 7.7: what a record contains, as [type, ref field] pairs. A link goes with either of its cards. */
-const CASCADE = Object.freeze({
-  __proto__: null,
-  board: [['list', 'board'], ['view', 'board']],
-  list: [['card', 'list']],
-  card: [['check', 'card'], ['comment', 'card'], ['link', 'from'], ['link', 'to']],
-})
+/** 7.8: type → its rule about numbers. */
+const NUMBER_OF = new Map(NUMBERED.map((rule) => [rule.type, rule]))
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k)
 const missing = (x) => x === undefined || x === null
@@ -482,14 +477,14 @@ export function createStore({ data, clock, now, rand, readonly = false }) {
     cur.tails.set(key, draft.pos)
   }
 
-  /** 7.8: a new card takes the next number. One that brings a number keeps it and the counter follows. */
-  function number(draft) {
+  /** 7.8: a new record of a numbered type (a card) takes the next number. One that brings a number keeps it and the counter follows. */
+  function number(draft, { field, counter }) {
     if (!peek('ws')) rawCreate({ id: 'ws', type: 'workspace' })
-    const seq = valueOf(peek('ws'), 'cardSeq') || 0
-    if (!own(draft, 'num')) {
-      draft.num = seq + 1
-      rawSet('ws', 'cardSeq', seq + 1)
-    } else if (draft.num > seq) rawSet('ws', 'cardSeq', draft.num)
+    const seq = valueOf(peek('ws'), counter) || 0
+    if (!own(draft, field)) {
+      draft[field] = seq + 1
+      rawSet('ws', counter, seq + 1)
+    } else if (draft[field] > seq) rawSet('ws', counter, draft[field])
   }
 
   /** The record and everything it contains (7.7), as the transaction sees them, tombstones included. */
@@ -498,7 +493,7 @@ export function createStore({ data, clock, now, rand, readonly = false }) {
     const seen = new Set([root.id])
     for (let i = 0; i < out.length; i++) {
       const rec = out[i]
-      for (const [type, field] of CASCADE[rec.type] || NONE) {
+      for (const [type, field] of CONTAINS[rec.type] || NONE) {
         for (const child of related(type, field, rec.id)) {
           if (seen.has(child.id)) continue
           seen.add(child.id)
@@ -588,7 +583,7 @@ export function createStore({ data, clock, now, rand, readonly = false }) {
         if (own(draft, 'pos')) cur.tails.delete(tailKey(type, draft[parentField(type)]))
         else append(draft)
       }
-      if (type === 'card') number(draft)
+      if (NUMBER_OF.has(type)) number(draft, NUMBER_OF.get(type))
       return id
     },
 
@@ -977,12 +972,13 @@ export function createStore({ data, clock, now, rand, readonly = false }) {
     const at = now()
     const settings = settingsOf(recs.get('ws'))
     return run('Maintenance', (t) => {
-      if (settings.archiveDays > 0) {
-        const limit = at - settings.archiveDays * DAY_MS
-        for (const id of byType.get('card') || NONE) {
-          const card = recs.get(id)
-          if (card.deleted === true || card.archived !== true || typeof card.archivedAt !== 'string') continue
-          if (Date.parse(card.archivedAt) < limit) t.remove(id)
+      for (const rule of EXPIRING) {
+        if (!(settings[rule.setting] > 0)) continue
+        const limit = at - settings[rule.setting] * DAY_MS
+        for (const id of byType.get(rule.type) || NONE) {
+          const rec = recs.get(id)
+          if (rec.deleted === true || rec[rule.flag] !== true || typeof rec[rule.at] !== 'string') continue
+          if (Date.parse(rec[rule.at]) < limit) t.remove(id)
         }
       }
       const limit = at - settings.purgeDays * DAY_MS
@@ -994,18 +990,24 @@ export function createStore({ data, clock, now, rand, readonly = false }) {
     }, 'maintenance').changes.length
   }
 
-  /** R14. Returns the number of cards that got a new number. Not undoable. */
+  /** R14. Returns the number of records (cards) that got a new number. Not undoable. */
   function repairNumbers() {
     guard()
+    let repaired = 0
+    for (const rule of NUMBERED) repaired += repairNumbersOf(rule)
+    return repaired
+  }
+
+  function repairNumbersOf({ type, field, counter, label }) {
     const groups = new Map()
     let top = 0
-    for (const id of byType.get('card') || NONE) {
-      const card = recs.get(id)
-      if (card.deleted === true || typeof card.num !== 'number') continue
-      if (card.num > top) top = card.num
-      const group = groups.get(card.num)
-      if (group) group.push(card)
-      else groups.set(card.num, [card])
+    for (const id of byType.get(type) || NONE) {
+      const rec = recs.get(id)
+      if (rec.deleted === true || typeof rec[field] !== 'number') continue
+      if (rec[field] > top) top = rec[field]
+      const group = groups.get(rec[field])
+      if (group) group.push(rec)
+      else groups.set(rec[field], [rec])
     }
     const losers = []
     for (const group of groups.values()) {
@@ -1015,48 +1017,57 @@ export function createStore({ data, clock, now, rand, readonly = false }) {
     }
     if (losers.length === 0) return 0
     losers.sort(byCreation)
-    run('Repair card numbers', () => {
+    run(label, () => {
       if (!peek('ws')) rawCreate({ id: 'ws', type: 'workspace' })
-      // never below a number a live card already has, so one pass always ends without duplicates
-      let seq = Math.max(valueOf(peek('ws'), 'cardSeq') || 0, top)
-      for (const card of losers) rawSet(card.id, 'num', ++seq)
-      rawSet('ws', 'cardSeq', seq)
+      // never below a number a live record already has, so one pass always ends without duplicates
+      let seq = Math.max(valueOf(peek('ws'), counter) || 0, top)
+      for (const rec of losers) rawSet(rec.id, field, ++seq)
+      rawSet('ws', counter, seq)
     }, 'maintenance')
     return losers.length
   }
 
-  /** R11: orphan cards go to a list named "Recovered" on their last known board, or on the first board. */
+  /**
+   * R11: an orphan of a rescued type (a card) goes to a container named "Recovered" (a list) on the last known
+   * place of its container (the board), or on the first one there is.
+   */
   function adoptOrphans() {
     guard()
-    const cards = orphans().filter((rec) => rec.type === 'card').sort(byPos)
-    if (cards.length === 0) return 0
+    let adopted = 0
+    for (const rule of RESCUED) adopted += adoptOrphansOf(rule)
+    return adopted
+  }
+
+  function adoptOrphansOf({ type, into, on }) {
+    const lost = orphans().filter((rec) => rec.type === type).sort(byPos)
+    if (lost.length === 0) return 0
     run('Recover orphans', (t) => {
       const homes = new Map()
       let first = null
-      const firstBoard = () => {
+      const firstPlace = () => {
         if (first === null) {
-          const boards = list('board')
-          first = boards.length > 0 ? boards[0].id : t.create('board', { name: RECOVERED })
+          const places = list(on)
+          first = places.length > 0 ? places[0].id : t.create(on, { name: RECOVERED })
         }
         return first
       }
-      const homeOn = (boardId) => {
-        let id = homes.get(boardId)
+      const homeOn = (placeId) => {
+        let id = homes.get(placeId)
         if (id === undefined) {
-          const found = children(boardId, 'list').find((l) => l.name === RECOVERED && l.archived !== true)
-          id = found ? found.id : t.create('list', { board: boardId, name: RECOVERED })
-          homes.set(boardId, id)
+          const found = children(placeId, into).find((l) => l.name === RECOVERED && l.archived !== true)
+          id = found ? found.id : t.create(into, { [parentField(into)]: placeId, name: RECOVERED })
+          homes.set(placeId, id)
         }
         return id
       }
-      for (const card of cards) {
-        const was = recs.get(card.list)
-        const board = was && was.type === 'list' ? recs.get(was.board) : undefined
-        const boardId = board && board.type === 'board' && board.deleted !== true ? board.id : firstBoard()
-        t.move(card.id, { parent: homeOn(boardId) })
+      for (const rec of lost) {
+        const was = recs.get(rec[parentField(type)])
+        const place = was && was.type === into ? recs.get(was[parentField(into)]) : undefined
+        const placeId = place && place.type === on && place.deleted !== true ? place.id : firstPlace()
+        t.move(rec.id, { parent: homeOn(placeId) })
       }
     }, 'local')
-    return cards.length
+    return lost.length
   }
 
   // ---- build ----
