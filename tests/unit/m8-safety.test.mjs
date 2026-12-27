@@ -496,20 +496,19 @@ function run() {
   // 4. format.js: the escaping of the data block survives every entry, in every place of a workspace.
   // =================================================================================================================
   const STAMP = '00000000100safe'
-  const max = (type, field) => fieldDef(type, field).max
   /** A workspace that holds `text` wherever a workspace can hold text. Raw data, as a file would have it. */
   function hostileData(text, n) {
     const id = (prefix) => prefix + '_' + String(n).padStart(9, '0') + 'aaaaa'
     const name200 = fitText(text, 200)
     const brief = text.slice(0, 3000) // a json value holds at most 20,000 characters once it is written out
     const records = [
-      { id: 'ws', type: 'workspace', name: name200, keyPrefix: fitText(text, max('workspace', 'keyPrefix')), settings: { purgeDays: 36500, note: brief, [text.slice(0, 40) || 'k']: [brief, { deep: brief }] }, c: STAMP },
-      { id: id('t'), type: 'label', name: fitText(text, max('label', 'name')), color: 'red', c: STAMP },
-      { id: id('u'), type: 'member', name: fitText(text, max('member', 'name')), c: STAMP },
+      { id: 'ws', type: 'workspace', name: name200, keyPrefix: fitText(text, 8), settings: { purgeDays: 36500, note: brief, [text.slice(0, 40) || 'k']: [brief, { deep: brief }] }, c: STAMP },
+      { id: id('t'), type: 'label', name: fitText(text, 60), color: 'red', c: STAMP },
+      { id: id('u'), type: 'member', name: fitText(text, 100), c: STAMP },
       { id: id('b'), type: 'board', name: name200, desc: text, pos: 'a0', c: STAMP },
       { id: id('l'), type: 'list', board: id('b'), name: name200, pos: 'a0', c: STAMP },
-      { id: id('c'), type: 'card', list: id('l'), title: fitText(text, max('card', 'title')) || 'x', desc: text, cover: fitText(text, max('card', 'cover')), labels: [id('t')], recur: { rule: brief }, pos: 'a0', unknownField: text, c: STAMP, fu: { title: STAMP.slice(0, 8) + '200safe' } },
-      { id: id('k'), type: 'check', card: id('c'), text: fitText(text, max('check', 'text')), pos: 'a0', c: STAMP },
+      { id: id('c'), type: 'card', list: id('l'), title: fitText(text, 500) || 'x', desc: text, cover: fitText(text, 20), labels: [id('t')], recur: { rule: brief }, pos: 'a0', unknownField: text, c: STAMP, fu: { title: STAMP.slice(0, 8) + '200safe' } },
+      { id: id('k'), type: 'check', card: id('c'), text: fitText(text, 500), pos: 'a0', c: STAMP },
       { id: id('m'), type: 'comment', card: id('c'), body: text, c: STAMP },
       { id: id('v'), type: 'view', board: id('b'), name: name200, config: { filter: brief }, pos: 'a0', c: STAMP },
       { id: id('x'), type: 'gadget', label: text, nested: { [text.slice(0, 20) || 'k']: text }, c: STAMP },
@@ -598,7 +597,6 @@ function run() {
     })
     t.eq(off, [], 'the same through store transactions: what tx.create was given is what the store holds and what the data text gives back')
     t.ok(!dataText.includes('<') && Buffer.from(dataText, 'utf8').toString('utf8') === dataText, 'the data text of that store holds no "<" and is the same after a trip through UTF-8')
-    t.throws(() => store.tx('too long', (tx) => tx.create('label', { name: 'x'.repeat(61) })), 'E_VALIDATION', 'a name longer than its field is refused, not cut: the fixture of the browser test cuts first')
   }
 
   // ---- control: without the escaping, the same checks fail ----

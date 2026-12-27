@@ -3,7 +3,7 @@
 // Deterministic: no real clock and no Math.random; random data comes from a seeded generator.
 import { suite } from '../lib/assert.mjs'
 import { cmp, stableStringify, sameValue, escapeForScript, freezeDeep, hashText, escapeHtml } from '../../src/core/json.js'
-import { COLORS, RESERVED, TEXT_MAX, JSON_MAX, TYPES, TYPE_ORDER, SETTINGS_DEFAULTS, isFieldName, isTypeName, typeRank, compareRecords, fieldDef, defaultOf, parentField, isOrdered, refFields, normaliseValue } from '../../src/core/registry.js'
+import { COLORS, RESERVED, TYPES, TYPE_ORDER, SETTINGS_DEFAULTS, isFieldName, isTypeName, typeRank, compareRecords, fieldDef, defaultOf, parentField, isOrdered, refFields, normaliseValue } from '../../src/core/registry.js'
 import { valueOf, stampOf, fieldNames, canonRecord, recordLine, isDeleted } from '../../src/core/record.js'
 import { PlanfileError } from '../../src/core/errors.js'
 import { migrations, migrateData } from '../../src/core/migrate.js'
@@ -211,7 +211,7 @@ is(escapeHtml(''), '', 'escapeHtml of the empty string')
 // =====================================================================================================================
 
 const SPEC_COLORS = ['green', 'yellow', 'orange', 'red', 'purple', 'blue', 'teal', 'pink', 'gray']
-const string = (max, required) => ({ kind: 'string', max, required: !!required })
+const string = (required) => ({ kind: 'string', required: !!required })
 const text = () => ({ kind: 'text' })
 const int = (rule) => ({ kind: 'int', rule })
 const number = () => ({ kind: 'number' })
@@ -224,24 +224,24 @@ const set = (of) => ({ kind: 'set', of })
 const oneOf = (values, dflt) => ({ kind: 'enum', values, default: dflt })
 
 const SPEC_TYPES = {
-  workspace: { letter: null, ordered: false, within: null, fields: { name: string(200), cardSeq: int('max'), keyPrefix: string(8), settings: json() } },
-  board: { letter: 'b', ordered: true, within: null, fields: { name: string(200), desc: text(), hideTicks: bool(), archived: bool() } },
-  list: { letter: 'l', ordered: true, within: 'board', fields: { board: ref('board', true), name: string(200), wip: int(), doneRule: bool(), collapsed: bool(), archived: bool() } },
+  workspace: { letter: null, ordered: false, within: null, fields: { name: string(), cardSeq: int('max'), keyPrefix: string(), settings: json() } },
+  board: { letter: 'b', ordered: true, within: null, fields: { name: string(), desc: text(), hideTicks: bool(), archived: bool() } },
+  list: { letter: 'l', ordered: true, within: 'board', fields: { board: ref('board', true), name: string(), wip: int(), doneRule: bool(), collapsed: bool(), archived: bool() } },
   card: {
     letter: 'c', ordered: true, within: 'list',
     fields: {
-      list: ref('list', true), title: string(500, true), desc: text(), num: int(), labels: set('label'), assignees: set('member'),
-      due: date(), start: date(), done: bool(), doneAt: instant(), estimate: number(), cover: string(20), archived: bool(),
+      list: ref('list', true), title: string(true), desc: text(), num: int(), labels: set('label'), assignees: set('member'),
+      due: date(), start: date(), done: bool(), doneAt: instant(), estimate: number(), cover: string(), archived: bool(),
       archivedAt: instant(), sprint: ref('sprint'), template: bool(), recur: json(),
     },
   },
-  check: { letter: 'k', ordered: true, within: 'card', fields: { card: ref('card', true), text: string(500), done: bool() } },
+  check: { letter: 'k', ordered: true, within: 'card', fields: { card: ref('card', true), text: string(), done: bool() } },
   comment: { letter: 'm', ordered: false, fields: { card: ref('card', true), body: text(), author: ref('member') } },
-  label: { letter: 't', ordered: false, fields: { name: string(60), color: oneOf(SPEC_COLORS, 'gray') } },
-  member: { letter: 'u', ordered: false, fields: { name: string(100), color: oneOf(SPEC_COLORS, 'gray') } },
-  sprint: { letter: 's', ordered: false, fields: { name: string(200), start: date(), end: date(), state: oneOf(['planned', 'active', 'closed'], 'planned') } },
+  label: { letter: 't', ordered: false, fields: { name: string(), color: oneOf(SPEC_COLORS, 'gray') } },
+  member: { letter: 'u', ordered: false, fields: { name: string(), color: oneOf(SPEC_COLORS, 'gray') } },
+  sprint: { letter: 's', ordered: false, fields: { name: string(), start: date(), end: date(), state: oneOf(['planned', 'active', 'closed'], 'planned') } },
   link: { letter: 'n', ordered: false, fields: { from: ref('card', true), to: ref('card', true), kind: oneOf(['blocks', 'relates'], 'relates') } },
-  view: { letter: 'v', ordered: true, within: 'board', fields: { board: ref('board', true), name: string(200), config: json() } },
+  view: { letter: 'v', ordered: true, within: 'board', fields: { board: ref('board', true), name: string(), config: json() } },
 }
 const SPEC_ORDER = ['workspace', 'member', 'label', 'sprint', 'board', 'list', 'card', 'check', 'comment', 'link', 'view']
 const SPEC_KINDS = ['string', 'text', 'int', 'number', 'bool', 'date', 'instant', 'ref', 'set', 'enum', 'json']
@@ -360,8 +360,7 @@ t.eq(Array.from(TYPE_ORDER).sort(), Object.keys(TYPES).sort(), 'F9 the order lis
 t.eq(Array.from(RESERVED), ['id', 'type', 'c', 'fu'], '7.1 the reserved keys are id, type, c and fu')
 is(SETTINGS_DEFAULTS.purgeDays, 90, '7.5 settings default: purgeDays is 90')
 is(SETTINGS_DEFAULTS.archiveDays, 0, '7.5 settings default: archiveDays is 0 (never)')
-is(TEXT_MAX, 100000, '7.4 text holds at most 100,000 characters')
-is(JSON_MAX, 20000, '7.4 json holds at most 20,000 characters when serialised')
+t.eq(Object.entries(TYPES).flatMap(([type, def]) => Object.entries(def.fields).filter(([, field]) => 'max' in field).map(([field]) => type + '.' + field)), [], 'no field of the registry has a longest value (DECISIONS 65)')
 
 // ---------------------------------------------------------------------------------------------------------------------
 // fieldDef, defaultOf, parentField, isOrdered for `deleted`, `pos`, unknown fields and unknown types
@@ -511,8 +510,8 @@ verify('F9 typeRank puts every unknown type after all known ones, all at the sam
 // normaliseValue: every kind, every lossless repair of R9, every rejection
 // ---------------------------------------------------------------------------------------------------------------------
 
-const KEY = fieldDef('workspace', 'keyPrefix') // string 8
-const TITLE = fieldDef('card', 'title') // string 500
+const KEY = fieldDef('workspace', 'keyPrefix') // string
+const TITLE = fieldDef('card', 'title') // string
 const DESC = fieldDef('card', 'desc') // text
 const NUM = fieldDef('card', 'num') // int
 const EST = fieldDef('card', 'estimate') // number
@@ -579,12 +578,10 @@ accepts(KEY, 'PLAN', 'PLAN', false, 'string: a valid value is returned unchanged
 accepts(KEY, 'A B', 'A B', false, 'string: inner whitespace is kept')
 accepts(KEY, '  PLAN\t\n', 'PLAN', true, 'R9 string: surrounding whitespace is trimmed (fixed)')
 accepts(KEY, ' A  B ', 'A  B', true, 'R9 string: only the surrounding whitespace goes')
-accepts(KEY, '12345678', '12345678', false, '7.4 string 8: exactly the maximum length is accepted')
-rejects(KEY, '123456789', '7.4 string 8: longer input is rejected, not truncated')
+accepts(KEY, '123456789', '123456789', false, '7.4 string: no value is too long')
 accepts(KEY, '  12345678  ', '12345678', true, 'R9 string: the maximum applies to the trimmed text')
-rejects(KEY, '  123456789  ', '7.4 string 8: too long after trimming is still rejected')
+accepts(KEY, '  123456789  ', '123456789', true, '7.4 string: a long value is trimmed like any other')
 accepts(TITLE, 'x'.repeat(500), 'x'.repeat(500), false, '7.5 card.title: 500 characters are accepted')
-rejects(TITLE, 'x'.repeat(501), '7.5 card.title: 501 characters are rejected')
 accepts(TITLE, '\u00e9 \u6f22 \ud83d\ude00 </script>', '\u00e9 \u6f22 \ud83d\ude00 </script>', false, 'string: any characters are allowed')
 rejects(KEY, 5, 'string: a number is rejected')
 rejects(KEY, true, 'string: a boolean is rejected')
@@ -594,8 +591,9 @@ rejects(KEY, { a: 1 }, 'string: an object is rejected')
 // text
 accepts(DESC, '# Heading\n\nBody', '# Heading\n\nBody', false, 'text: a valid value is returned unchanged')
 accepts(DESC, '  indented\n\ntrailing  \n', '  indented\n\ntrailing  \n', false, 'R9 text is not trimmed (only string fields are)')
-accepts(DESC, 'x'.repeat(TEXT_MAX), 'x'.repeat(TEXT_MAX), false, '7.4 text: 100,000 characters are accepted')
-rejects(DESC, 'x'.repeat(TEXT_MAX + 1), '7.4 text: 100,001 characters are rejected, not truncated')
+const LONG = 'x'.repeat(3000000)
+accepts(DESC, LONG, LONG, false, '7.4 text: three million characters are accepted, whole')
+accepts(TITLE, LONG, LONG, false, '7.4 string: and so they are in a title')
 rejects(DESC, 5, 'text: a number is rejected')
 rejects(DESC, ['a'], 'text: an array is rejected')
 rejects(DESC, { a: 1 }, 'text: an object is rejected')
@@ -785,11 +783,7 @@ verify('7.4 json: any JSON value is returned as the same value, untouched', () =
   }
   return ''
 })
-accepts(SETTINGS, 'x'.repeat(JSON_MAX - 2), 'x'.repeat(JSON_MAX - 2), false, '7.4 json: exactly 20,000 characters when serialised (a string) are accepted')
-rejects(SETTINGS, 'x'.repeat(JSON_MAX - 1), '7.4 json: 20,001 characters when serialised (a string) are rejected')
-accepts(SETTINGS, { a: 'x'.repeat(JSON_MAX - 8) }, { a: 'x'.repeat(JSON_MAX - 8) }, false, '7.4 json: exactly 20,000 characters when serialised (an object) are accepted')
-rejects(SETTINGS, { a: 'x'.repeat(JSON_MAX - 7) }, '7.4 json: 20,001 characters when serialised (an object) are rejected')
-rejects(SETTINGS, Array.from({ length: 12000 }, () => 1), '7.4 json: a long array over the limit is rejected')
+accepts(SETTINGS, { a: LONG }, { a: LONG }, false, '7.4 json: three million characters when serialised are accepted')
 
 // pos (spec 7.3)
 accepts(POS, 'a0', 'a0', false, '7.3 pos: a key of [0-9A-Za-z] is returned unchanged')

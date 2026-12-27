@@ -2,6 +2,15 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.4
+
+No text is too long any more (`docs/DECISIONS.md`, 65).
+
+- **`str` takes no number.** In the app's parts write `name: str` instead of `name: str(200)`. A `str(200)` that is left fails at once when the app is built or tested.
+- `TEXT_MAX` and `JSON_MAX` are gone from `src/core/registry.js`, and `fieldDef(…).max` with them. Take `maxlength` off the fields of the app's own pages.
+
+An app takes it over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.3
 
 There is no size limit any more (`docs/DECISIONS.md`, 64).

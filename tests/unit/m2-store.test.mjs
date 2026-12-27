@@ -130,14 +130,14 @@ const unchanged = (w, was) => w.store.version === was.version && w.events.length
 
   t.throws(() => w.store.tx('bad', (x) => {
     x.create('board', { name: 'made before the failure' })
-    x.update(f.c1, { title: 'x'.repeat(501) })
+    x.update(f.c1, { title: 5 })
   }), 'E_VALIDATION', 'T1 a value that fails validation throws E_VALIDATION')
   t.ok(unchanged(w, was), 'T1 a validation failure undoes the earlier steps of the same transaction')
   t.eq(w.store.list('board').length, 1, 'T1 the record created before the failure does not exist')
 
   // E_VALIDATION
   const bad = (name, fn) => t.throws(() => w.store.tx('bad', fn), 'E_VALIDATION', 'T1 E_VALIDATION: ' + name)
-  bad('a string longer than its maximum is rejected, not cut', (x) => x.update(f.b, { name: 'n'.repeat(201) }))
+  bad('a string field given a number', (x) => x.update(f.b, { name: 201 }))
   bad('a bool given as text', (x) => x.update(f.c1, { done: 'yes' }))
   bad('a date that is not a date', (x) => x.update(f.c1, { due: 'tomorrow' }))
   bad('a number that is not finite', (x) => x.update(f.c1, { estimate: Infinity }))
@@ -157,7 +157,6 @@ const unchanged = (w, was) => w.store.version === was.version && w.events.length
   bad('a function as a value', (x) => x.update(f.c1, { extra: () => 1 }))
   bad('a value JSON cannot hold, inside an unknown field', (x) => x.update(f.c1, { extra: { deep: [undefined] } }))
   bad('a patch that is not an object', (x) => x.update(f.c1, 'title'))
-  bad('json longer than its maximum', (x) => x.update('ws', { settings: { big: 'x'.repeat(20001) } }))
   bad('a second workspace record', (x) => x.create('workspace', { name: 'another' }))
   bad('removing the workspace record', (x) => x.remove('ws'))
   t.throws(() => w.store.tx('no function'), 'E_VALIDATION', 'T1 E_VALIDATION: a transaction without a function')

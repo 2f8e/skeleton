@@ -16,8 +16,8 @@ const PLACES = {
   workspace: { seq: counter },
   settings: { keepDays: 5 },
   types: {
-    room: { prefix: 'r', parent: null, ordered: true, fields: { name: str(50) } },
-    thing: { prefix: 'h', parent: 'room', ordered: true, fields: { room: ref('room', true), name: str(50), old: bool } },
+    room: { prefix: 'r', parent: null, ordered: true, fields: { name: str } },
+    thing: { prefix: 'h', parent: 'room', ordered: true, fields: { room: ref('room', true), name: str, old: bool } },
   },
   contains: { room: [['thing', 'room']] },
   numbered: [{ type: 'thing', field: 'no', counter: 'seq', label: 'Repair numbers' }],

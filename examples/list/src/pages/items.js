@@ -23,7 +23,7 @@ export function itemRow(ctx, { where = false } = {}) {
 
   return ({ id }) => {
     const tick = button('', { class: 'pf-icon-btn', test: 'item-done', icon: 'check', label: 'Done', onclick: () => setDone(id) })
-    const input = h('input', { class: 'pf-input sl-title', test: 'item-title', 'aria-label': 'Item', maxlength: '500', autocomplete: 'off', onchange: () => rename(id, input.value.trim()), onkeydown: (event) => {
+    const input = h('input', { class: 'pf-input sl-title', test: 'item-title', 'aria-label': 'Item', autocomplete: 'off', onchange: () => rename(id, input.value.trim()), onkeydown: (event) => {
       if (event.key === 'Enter' && !event.isComposing) rename(id, input.value.trim())
     } })
     const list = h('span', { class: 'sl-where', test: 'item-list', hidden: !where })

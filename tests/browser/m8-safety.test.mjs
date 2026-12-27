@@ -1257,7 +1257,7 @@ try {
 
   await scenario('problems: entries a file brings that are no records, and the plain view of everything', async () => {
     // a small workspace with hostile names, and entries that cannot be records: an id and a type that are markup, a
-    // colour that breaks out of an attribute, titles that are too long, bare strings, a card without its list
+    // colour that breaks out of an attribute, a done that is a word, bare strings, a card without its list
     const tag = '<img src=x onerror=' + P + '>'
     const { store } = newStore()
     const ids = store.tx('fixture', (tx) => {
@@ -1271,14 +1271,14 @@ try {
     const stamp = data.records.find((rec) => rec.id === ids.card).c
     data.records.push(
       { id: tag, type: 'card', list: ids.list, title: 'an id that is markup', c: stamp },
-      { id: 'c-long', type: 'card', list: ids.list, title: tag + 'x'.repeat(520), c: stamp },
+      { id: 'c-long', type: 'card', list: ids.list, title: tag + 'x'.repeat(520), done: 'yes', c: stamp },
       { id: 'l-colour', type: 'label', name: tag, color: '"><svg onload=' + P + '>', c: stamp },
       { id: 'c-type', type: '<iframe src="javascript:' + P + '">', title: tag, c: stamp },
       { id: 'c-lost', type: 'card', list: 'no-such-list', title: tag + ' without a list', c: stamp },
       { id: '__proto__', type: 'card', list: ids.list, title: tag, c: stamp },
-      // too long, and where the plain view cuts what it shows of an entry there is a run of emoji, in two phases
-      { id: 'c-emoji', type: 'card', list: ids.list, title: '\ud83d\ude00'.repeat(300), c: stamp },
-      { id: 'c-emoji2', type: 'card', list: ids.list, title: '\ud83d\ude00'.repeat(300), c: stamp },
+      // no records either, and where the plain view cuts what it shows of an entry there is a run of emoji, in two phases
+      { id: 'c-emoji', type: 'card', list: ids.list, title: '\ud83d\ude00'.repeat(300), done: 'yes', c: stamp },
+      { id: 'c-emoji2', type: 'card', list: ids.list, title: '\ud83d\ude00'.repeat(300), done: 'yes', c: stamp },
       tag,
       [tag],
       null,
@@ -1290,7 +1290,7 @@ try {
     const page = await open(ctx, '/broken.html')
     await page.waitForSelector(q('bench'))
     const held = await inPage(page, () => [window.planfile.store.problems.length, window.planfile.store.orphans().length])
-    t.ok(held[0] >= 6, 'a file with entries that are no records (an id and a type that are markup, a colour that breaks out of an attribute, titles that are too long, bare strings): it boots, and they are put aside (' + held[0] + ' in quarantine, ' + held[1] + ' orphans)', JSON.stringify(held))
+    t.ok(held[0] >= 6, 'a file with entries that are no records (an id and a type that are markup, a colour that breaks out of an attribute, a done that is a word, bare strings): it boots, and they are put aside (' + held[0] + ' in quarantine, ' + held[1] + ' orphans)', JSON.stringify(held))
     t.eq(await inPage(page, async (text) => {
       await window.planfile.file.mergeFrom(text)
       return window.planfile.journal.map((entry) => entry.field).sort()

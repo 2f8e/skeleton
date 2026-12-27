@@ -65,7 +65,7 @@ bad({ id: 'c_badbool', type: 'card', list: 'l_todo', title: 'Done is not a boole
 bad({ id: 'c_baddate', type: 'card', list: 'l_todo', title: 'Due is not a date', pos: 'aD', due: 'next tuesday', c: S(23) }, 'invalid value: date', /due/)
 bad({ id: 'c_badpos', type: 'card', list: 'l_todo', title: 'Pos is not a key', pos: 'not a key!', c: S(24) }, 'invalid value: pos', /pos/)
 bad({ id: 'c_badref', type: 'card', list: 42, title: 'The list is a number', c: S(25) }, 'invalid value: ref', /list/)
-bad({ id: 'c_toolong', type: 'card', list: 'l_todo', title: 'x'.repeat(501), c: S(26) }, 'invalid value: string over its maximum', /title/)
+bad({ id: 'c_badtitle', type: 'card', list: 'l_todo', title: 501, c: S(26) }, 'invalid value: a string field that holds a number', /title/)
 bad({ id: 'c_badkey', type: 'card', list: 'l_todo', title: 'A key that is not a field name', 'Bad-Key': 1, c: S(27) }, 'invalid field name', /Bad-Key|field name/)
 bad({ id: 'c_script', type: 'card', list: 'l_todo', title: 'holds a closing </script> tag and a <!-- comment', done: 0, c: S(28) }, 'invalid value, with characters F4 escapes', /done/)
 bad(null, 'not an object (null)', /not an object/)

@@ -214,7 +214,7 @@ write('next.html', next.html)
   const noSource = cli('new', 'n2.html', '--name', 'X', '--from', 'missing.html')
   t.ok(failed(noSource, 1, /cannot read missing\.html/) && !existsSync(p('n2.html')), 'C2 new from a missing file: exit 1, nothing created', flat(show(noSource)))
   const longName = cli('new', 'n3.html', '--name', 'x'.repeat(201), '--from', 'seed.html')
-  t.ok(failed(longName, 1, /E_VALIDATION/) && !existsSync(p('n3.html')), 'C2 new with a name over 200 characters: exit 1, nothing created', flat(show(longName)))
+  t.ok(longName.code === 0 && JSON.parse(cli('info', 'n3.html', '--json').out).name === 'x'.repeat(201), 'C2 new takes a name of any length, whole', flat(show(longName)))
   // DECISIONS 36: a hand-made source whose styles spell the data marker would get the data spliced in at the wrong place
   write('twice.html', built.html.replace('</style>', '/* a note that spells id="planfile' + '-data" */</style>'))
   const twice = cli('new', 'n4.html', '--name', 'X', '--from', 'twice.html')
@@ -385,7 +385,7 @@ let shipId = null
   }
   bad('a failing operation after a good one', apply('w.html', [{ op: 'create', type: 'card', id: 'c_never', fields: { list: 'l_todo', title: 'Never' } }, { op: 'update', id: 'c_missing', fields: { title: 'x' } }]), 1, /ops\[1\] \(update c_missing\).*E_NOT_FOUND/)
   t.eq(rec('w.html', 'c_never'), undefined, 'T1 a failing operation aborts the whole apply: the earlier create is not in the file')
-  bad('a value that fails validation', apply('w.html', [{ op: 'update', id: 'c_login', fields: { title: 'x'.repeat(501) } }]), 1, /ops\[0\].*E_VALIDATION/)
+  bad('a value that fails validation', apply('w.html', [{ op: 'update', id: 'c_login', fields: { title: 5 } }]), 1, /ops\[0\].*E_VALIDATION/)
   bad('an enum value outside its list', apply('w.html', [{ op: 'update', id: 't_bug', fields: { color: 'mauve' } }]), 1, /E_VALIDATION/)
   bad('a ref to a record that does not exist', apply('w.html', [{ op: 'create', type: 'card', fields: { list: 'l_nowhere', title: 'x' } }]), 1, /E_REF/)
   bad('a missing required field', apply('w.html', [{ op: 'create', type: 'card', fields: { list: 'l_todo' } }]), 1, /E_REQUIRED/)

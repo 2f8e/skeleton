@@ -209,9 +209,7 @@ function quarantined(name, entry, pattern, id) {
 
   // cause 8: a known field that normaliseValue rejects, kind by kind
   quarantined('string field holding a number', card({ title: 5 }), /title/, 'c_bad')
-  quarantined('string field over its maximum', { id: 'b_bad', type: 'board', name: long(201), pos: 'a0', c: C }, /name.*200/, 'b_bad')
   quarantined('text field holding a number', card({ desc: 42 }), /desc/, 'c_bad')
-  quarantined('text field over 100,000 characters', card({ desc: long(100001) }), /desc.*100000/, 'c_bad')
   quarantined('int field holding a word', { id: 'l_bad', type: 'list', board: 'b_1', wip: 'three', c: C }, /wip/, 'l_bad')
   quarantined('int field holding a fraction', { id: 'l_bad', type: 'list', board: 'b_1', wip: 1.5, c: C }, /wip/, 'l_bad')
   quarantined('int field holding a fraction as text', card({ num: '1.5' }), /num/, 'c_bad')
@@ -233,7 +231,6 @@ function quarantined(name, entry, pattern, id) {
   quarantined('set field with one bad member', card({ assignees: ['u_ok', 'not ok'] }), /assignees/, 'c_bad')
   quarantined('enum field outside its list', { id: 't_bad', type: 'label', name: 'Odd', color: 'magenta', c: C }, /color/, 't_bad')
   quarantined('enum field of a sprint', { id: 's_bad', type: 'sprint', state: 'done', c: C }, /state/, 's_bad')
-  quarantined('json field over 20,000 characters', { id: 'v_bad', type: 'view', board: 'b_1', config: { big: long(20000) }, c: C }, /config.*20000/, 'v_bad')
   quarantined('pos with a space on an ordered type', card({ pos: 'a 0' }), /pos/, 'c_bad')
   quarantined('pos that is a number', { id: 'b_bad', type: 'board', pos: 5, c: C }, /pos/, 'b_bad')
   quarantined('pos of 65 characters', card({ pos: long(65) }), /pos/, 'c_bad')
