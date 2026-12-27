@@ -13,6 +13,10 @@ The tag `planfile-2026.12.5-on-shell` is the whole of Planfile, board and all it
 - **`src/css/shell.css`** holds what the bar, menus, sheets and toasts need of the board's styles. The computed styles of everything in the bar's file chip, the menus, Settings, the file menu, sheets, banners and toasts were compared with Planfile's at seven sizes and settings: they are the same.
 - `window.planfile`, `PlanfileError`, `E_NOT_PLANFILE` and `tools/planfile.mjs` keep their names in every app.
 
+## Taken over from Planfile since then
+
+- `918642b` and `3a310cf`: no size limit in the build, nor for a chosen file (in Planfile DECISIONS 63, here 64).
+
 ## Tests that did not come along
 
 | Planfile's test | Why, and what stands in for it |

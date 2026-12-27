@@ -11,6 +11,7 @@ import { smallWorkspace } from '../lib/fixtures.mjs'
 import { createClock } from '../../src/core/clock.js'
 import { createStore } from '../../src/core/store.js'
 import { bringBack, canPutBack, holdsValue, putBack } from '../../src/shell/actions-file.js'
+import { readFileText } from '../../src/shell/filesheets.js'
 import { ago, asToast, buildWords, chipWords, closedName, compareBuilds, count, errorWords, fileWords, fitNotices, journalWords, saveKeyDoes, saveKeyWords, secondName, secondWords, staleWords, stampWords, timeWords, leftBehind, menuRows, mergeWords, moment, notices, recordWords, saveFailure, sizeWords, snapshotWords, statusWords, unsavedFate, whyNoUpdate } from '../../src/shell/filewords.js'
 
 const t = suite('m8-file')
@@ -35,6 +36,16 @@ function open(data = smallWorkspace(3)) {
   const log = []
   store.subscribe((event) => log.push(event.origin + ':' + event.label))
   return { store, log, fresh: () => log.splice(0) }
+}
+
+// ---- a chosen file: does it load or not (DECISIONS 64) ----
+
+{
+  const file = (size, text) => ({ size, text: async () => text })
+  const said = (picked) => readFileText(picked).then((text) => 'read: ' + text, (err) => err.message)
+  t.eq(await said(file(400 * 1024 * 1024, 'all of it')), 'read: all of it', 'a chosen file is read whatever its size')
+  t.eq(await said(file(600 * 1024 * 1024, '')), 'it is 629.1 MB, more than this browser could load', 'a browser that hands back an empty text for a file that is not empty could not load it, and that is what is said')
+  t.eq(await said(file(0, '')), 'read: ', 'an empty file is an empty text')
 }
 
 // ---- the two modules stay pure ----

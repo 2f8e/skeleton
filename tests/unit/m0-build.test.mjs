@@ -12,7 +12,7 @@ import { emptyData, extractDataText, extractParts, parseDataText, renderFile, se
 import { replaceApp } from '../../src/core/upgrade.js'
 import { APP_VERSION, SCHEMA } from '../../src/core/version.js'
 import {
-  BuildError, ENTRY, MAX_BYTES, analyzeModule, buildHtml, bundleSources, checkBuild, checkSources, firstTokenDifference, intoFile, main, moduleVar,
+  BuildError, ENTRY, analyzeModule, buildHtml, bundleSources, checkBuild, checkSources, firstTokenDifference, intoFile, main, moduleVar,
   stripCssComments, stripJsComments, tabIndent, tokenize,
 } from '../../tools/build.mjs'
 import { suite } from '../lib/assert.mjs'
@@ -1047,14 +1047,12 @@ try {
   t.ok(checked.ok && checked.problems.length === 0, 'B4 the check passes on the real tree', JSON.stringify(checked.problems))
   t.eq([checked.bytes, checked.build], [bytesOf(real.html), real.build], 'B4 the check reports the size and build id of the real build')
   t.eq(await checkSources(), [], 'B4 checkSources finds no violation in the real sources')
-  t.eq(MAX_BYTES, 2 * 1024 * 1024, 'B4 the default size limit is 2 MB (DECISIONS 49)')
-  t.ok(checked.bytes <= MAX_BYTES, 'B4 the real build is within the limit')
   {
-    const over = await checkBuild({ maxBytes: checked.bytes - 1 })
-    t.ok(!over.ok && over.problems.some((p) => /^B4: the output is \d+ bytes, above the limit of \d+/.test(p)), 'B4 the check fails when the output exceeds the size limit', JSON.stringify(over.problems))
-    t.ok((await checkBuild({ maxBytes: checked.bytes })).ok, 'B4 an output exactly at the size limit passes')
-    const withComments = await checkBuild({ maxBytes: checked.bytes - 1, keepComments: true })
-    t.ok(withComments.ok && withComments.bytes > checked.bytes, 'B4 (DECISIONS 41) the size limit is for the build without comments: the build with them, which is larger, is checked for everything else and its size is reported, not judged', JSON.stringify([withComments.problems, withComments.bytes, checked.bytes]))
+    // DECISIONS 64: the size is told, never judged
+    const big = 'a'.repeat(3 * 1024 * 1024)
+    const root = tree({ 'src/app/main.js': "const big = '" + big + "'\nwindow.planfile = { size: big.length }\n" }, { core: true })
+    const res = await checkBuild({ root })
+    t.eq([res.ok, res.problems, res.bytes > big.length], [true, [], true], 'B4 (DECISIONS 64) an app of more than 3 MB passes the check, which reports its size')
   }
   {
     // A build that is not deterministic: this tree's format.js numbers the seed data by call.
@@ -1446,7 +1444,7 @@ try {
     const res = run(['--keep-comments', '--out', file])
     t.ok(res.status === 0 && res.stderr === '' && readFileSync(file, 'utf8') === keep.html && oneLine(res.stdout) && res.stdout.includes(bytesOf(keep.html) + ' bytes') && res.stdout.includes(keep.build), 'CLI --keep-comments writes the build that holds the comments of the sources', JSON.stringify([res.status, res.stdout, res.stderr]))
     const check = run(['--check', '--keep-comments'])
-    t.ok(check.stdout.includes('with the comments in; the limit of ' + MAX_BYTES + ' is for the build without them'), 'CLI --check --keep-comments says that the size limit is not for this build', check.stdout)
+    t.ok(!/limit/i.test(check.stdout) && !/limit/i.test(run(['--check']).stdout), 'CLI --check names a size and no limit (DECISIONS 64)', check.stdout)
     t.ok(check.status === 0 && oneLine(check.stdout) && check.stdout.includes(String(bytesOf(keep.html))) && check.stdout.includes(keep.build), 'CLI --check --keep-comments checks that build and prints its size and build id', JSON.stringify(check.stdout))
     const target = join(dir, 'w.html')
     writeFileSync(target, real.html)
