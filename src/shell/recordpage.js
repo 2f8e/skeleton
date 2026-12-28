@@ -82,7 +82,7 @@ export function recordPage(ctx, at, spec) {
     more.hidden = ctx.frozen()
     next.paint(inside || ctx.frozen() ? null : spec.next(one))
 
-    steps.hidden = inside
+    steps.hidden = inside || tabs.filter((entry) => entry.tab !== aside).length < 2 // one tab is nothing to choose from
     for (const entry of tabs) {
       entry.el.hidden = entry.tab === aside
       entry.mark.paint(entry.tab.state ? entry.tab.state(one) : null)

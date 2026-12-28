@@ -39,7 +39,7 @@ export function mountList(ctx, at) {
   function mountFirst() {
     const id = () => (first() ? first().id : '')
     const note = recordField(ctx, { id, field: 'note', label: 'Note of the first item', long: true, test: 'first-note' })
-    const when = recordField(ctx, { id, field: 'doneAt', label: 'Done in the year', test: 'first-year', read: (text) => (/^\d{2}(\d{2})?$/.test(text.trim()) ? { value: (text.trim().length === 2 ? '20' : '') + text.trim() + '-01-01T00:00:00.000Z' } : { problem: 'A year, such as 2027' }), show: (value) => value.slice(0, 4) })
+    const when = recordField(ctx, { id, field: 'doneAt', label: 'Done in the year', test: 'first-year', said: (value) => 'the year ' + value.slice(0, 4), value: (rec) => store.value(rec, 'doneAt'), save: (value) => store.tx('Edit year', (t) => t.update(id(), { doneAt: value, done: value !== null })), read: (text) => (/^\d{2}(\d{2})?$/.test(text.trim()) ? { value: (text.trim().length === 2 ? '20' : '') + text.trim() + '-01-01T00:00:00.000Z' } : { problem: 'A year, such as 2027' }), show: (value) => value.slice(0, 4) })
     const done = recordCheck(ctx, { id, field: 'done', label: 'Done', test: 'first-done' })
     const parts = [note, when, done]
     return { el: h('div', { class: 'pf-card pf-stack' }, parts.map((part) => part.el)), paint: () => parts.forEach((part) => part.paint()) }

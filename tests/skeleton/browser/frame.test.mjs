@@ -26,13 +26,22 @@ const overlaps = (page) => page.evaluate(() => {
 })
 const wsName = (page) => page.evaluate(() => window.planfile.store.value(window.planfile.store.get('ws'), 'name'))
 const toasts = (page) => page.evaluate(() => Array.from(document.querySelectorAll('[data-test="toast"] [data-test="toast-text"]'), (el) => el.textContent))
-/** What sticks out of the window, or is too small to be pressed with a finger (`least` px high). */
+/** What sticks out of the window, or is too small to be pressed with a finger (`least` px high), a title without room for its words, and one tab to choose from. */
 const misfits = (page, scope, least) => page.evaluate(async ([sel, min]) => {
   await Promise.all(document.getAnimations().map((one) => one.finished.catch(() => {}))) // a menu opens a little smaller than it is
   const out = []
   const seen = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'
   if (document.scrollingElement.scrollWidth > window.innerWidth) out.push('the page scrolls sideways')
   for (const el of document.querySelectorAll('.pf-page')) if (seen(el) && el.scrollWidth > el.clientWidth + 1) out.push('the page inside the frame scrolls sideways')
+  for (const bar of document.querySelectorAll('.pf-steps-bar')) if (seen(bar) && Array.from(bar.children).filter(seen).length < 2) out.push('a row of tabs has a single one')
+  for (const title of document.querySelectorAll('.pf-page-title')) {
+    for (const { 0: word, index } of seen(title) && title.clientHeight > 1 ? title.textContent.matchAll(/\S+/g) : []) {
+      const range = document.createRange()
+      range.setStart(title.firstChild, index)
+      range.setEnd(title.firstChild, index + word.length)
+      if (word.length < 16 && range.getClientRects().length > 1) out.push('the title has no room for "' + word + '"')
+    }
+  }
   for (const root of document.querySelectorAll(sel)) {
     for (const el of [root, ...root.querySelectorAll('*')]) {
       if (!seen(el)) continue

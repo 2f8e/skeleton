@@ -71,6 +71,9 @@ export function grow(el) {
  *   read, show  for what is typed one way and kept another (an amount, a day, a length). read(text) →
  *               { value } or { problem: 'words' }; show(value) → text. What was understood is shown while somebody types,
  *               and it is kept when the field is left or Enter is pressed. Plain text is kept while it is typed
+ *   said        with read: what is said while somebody types, when that is more than show() gives
+ *   value, save  for what is worked out from several fields: value(rec) → what is shown, save(value) keeps it, as one
+ *               step of undo with a label. `field` then only names it
  *   type, mode  the type and inputmode of the input
  * → { el, input, paint() }
  */
@@ -86,7 +89,7 @@ export function recordField(ctx, opts) {
   let typing = false // what stands in it is somebody's and not the record's
 
   const rec = () => store.get(opts.id())
-  const value = () => (rec() ? store.value(rec(), opts.field) : null)
+  const value = () => (!rec() ? null : opts.value ? opts.value(rec()) : store.value(rec(), opts.field))
   const text = () => {
     const now = value()
     return now === null || now === undefined ? '' : smart ? opts.show(now) : String(now)
@@ -101,6 +104,7 @@ export function recordField(ctx, opts) {
     if (!rec() || ctx.frozen()) return
     const now = value()
     if ((now === undefined ? null : now) === next) return
+    if (opts.save) return void ctx.act(label, () => opts.save(next))
     ctx.act(label, () => store.tx(label, (t) => t.update(opts.id(), { [opts.field]: next }), coalesce ? { coalesce: opts.field + ':' + opts.id() } : undefined))
   }
   /** What is typed, understood: { value } or { problem }. */
@@ -127,7 +131,7 @@ export function recordField(ctx, opts) {
       return
     }
     const got = understood()
-    const shown = got.problem || got.value === null ? '' : opts.show(got.value)
+    const shown = got.problem || got.value === null ? '' : (opts.said || opts.show)(got.value)
     tell(shown && shown !== input.value.trim() ? '= ' + shown : '')
   })
   input.addEventListener('blur', settle)

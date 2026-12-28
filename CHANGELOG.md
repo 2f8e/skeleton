@@ -2,6 +2,10 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.11
+
+`recordField` can show and keep what is worked out from several fields of a record (`value`, `save`), and say more than it shows (`said`). On a phone, the buttons of a page go below a title they leave no room for. A record page with a single tab beside its `aside` shows no row of tabs. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.10
 
 An app can take over a part of another app, and a page can be printed or give a text to another program.

@@ -9,7 +9,7 @@ export function mountDone(ctx) {
   })
   return listPage(ctx, {
     test: 'done',
-    title: 'Done',
+    title: 'Everything finished',
     others: [
       { label: 'Print', icon: 'print', test: 'done-print', always: true, run: () => ctx.print() },
       { label: 'As text', icon: 'download', test: 'done-text', always: true, run: () => ctx.planfile.file.downloadText('Done: ' + ctx.workspace() + '.txt', store.list('item').filter((item) => store.value(item, 'done') === true).map((item) => store.value(item, 'title')).join('\n')) },
