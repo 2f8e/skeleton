@@ -210,6 +210,28 @@ const scenarios = {
     t.eq(await toasts(page), ['This workspace is read-only here, so there is nothing to save'], 'Ctrl+S says why nothing is saved')
     page.errors.length = 0
   },
+
+  'merging the file of another workspace': async () => {
+    const page = await open({ width: 320, height: 700, touch: true })
+    const other = sampleFile(distText(), 'Other') // made anew, so it is another workspace
+    const pick = async () => {
+      await T(page, 'file-chip').click()
+      await T(page, 'fm-merge').click()
+      await T(page, 'merge-file').setInputFiles({ name: 'other.html', mimeType: 'text/html', buffer: Buffer.from(other) })
+    }
+    const before = await page.evaluate(() => { delete window.__ctx.hooks.bringIn; return window.planfile.store.version })
+    await pick()
+    await T(page, 'merge-error').waitFor()
+    t.ok((await T(page, 'merge-error').textContent()).includes('holds a different workspace') && (await T(page, 'merge-bring-in').count()) === 0, 'an app that cannot take it in says that it is another workspace, and offers nothing')
+    await page.keyboard.press('Escape')
+    await page.evaluate(() => { window.__ctx.hooks.bringIn = async (file) => { window.__brought = [file.name, (await file.text()).length] } })
+    await pick()
+    await T(page, 'merge-other').waitFor()
+    t.eq([(await T(page, 'merge-other').textContent()).includes('other.html'), await T(page, 'merge-error').count(), await misfits(page, q('merge-sheet'), 40)], [true, 0, []], 'one that can says so and offers it, on a small phone too')
+    await T(page, 'merge-bring-in').tap()
+    await page.waitForFunction(() => window.__brought)
+    t.eq([await page.evaluate(() => window.__brought), await T(page, 'merge-sheet').count(), await page.evaluate(() => window.planfile.store.version)], [['other.html', other.length], 0, before], 'the app is handed the file that was picked. The window is closed, and nothing was changed on the way')
+  },
 }
 
 for (const [width, touch, dark] of [[320, true, false], [481, false, false], [761, false, true], [768, true, true], [901, false, false], [1280, false, true]]) {

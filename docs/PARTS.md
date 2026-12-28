@@ -87,7 +87,7 @@ The code names them by number.
 10. **Every control has a `data-test`,** and what shows a record also has its `id`. Tests use the real pointer and keyboard.
 11. **Everything can be done with the keyboard.** Escape closes the topmost layer and gives the focus back. A button that is only an icon has a label.
 12. **Small screens and touch.** Nothing scrolls sideways at 320 px, and what is pressed is at least 40 px high on a touch screen.
-13. **Modules meet through `ctx.hooks`,** not through imports, and a control whose hook is missing is not shown.
+13. **Modules meet through `ctx.hooks`,** not through imports, and a control whose hook is missing is not shown. An app that can take in another workspace sets `ctx.hooks.bringIn = (file) => …`: "Merge another file" then leads there when somebody picks one.
 
 ## Commands: `src/commands/index.js`
 

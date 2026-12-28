@@ -2,6 +2,14 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.5
+
+"Merge another file" is no dead end any more, in an app that can take in another workspace.
+
+- **New, and optional:** a feature of the app sets `ctx.hooks.bringIn = (file) => …`. Somebody who picks a file of another workspace in "Merge another file" is then told what it is and offered "Bring it in…", which hands over the file. Without the hook everything is as it was, so an app that has no such thing has nothing to do.
+
+An app takes it over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.4
 
 No text is too long any more (`docs/DECISIONS.md`, 65).

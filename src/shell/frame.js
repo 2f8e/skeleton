@@ -47,6 +47,8 @@ const put = (el, text) => {
  *   tabs                 the pages of the Settings window
  *   slot                 an element in the top bar, left of the file chip, for controls an app adds
  *   hooks                what modules offer each other: openFileMenu, openSettings, openAbout, openShortcuts, saveNow, …
+ *                        An app may add bringIn(file): it can take in another workspace. "Merge another file" then
+ *                        leads there with the File that was picked, instead of only refusing it
  *   menu                 an array of functions `(close) => element` whose rows go into the "⋯" menu
  *   keys                 an array of shortcuts (keys.js); an app adds its own
  *   open(id)             go to a page
