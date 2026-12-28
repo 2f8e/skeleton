@@ -2,6 +2,10 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.19
+
+**A window can say what will come of it.** `told(values)` of `openForm` gives the words above its buttons, such as a sum that follows what is ticked; a tick box takes `amount`, the words at the end of its row. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.18
 
 **Tab after typing in a picker goes to the field that the choice brings along** (`when` in `openForm`), and no longer past it. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
