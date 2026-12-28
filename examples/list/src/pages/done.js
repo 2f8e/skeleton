@@ -11,7 +11,7 @@ export function mountDone(ctx) {
     test: 'done',
     title: 'Everything finished',
     others: [
-      { label: 'Print', icon: 'print', test: 'done-print', always: true, run: () => ctx.print() },
+      { label: 'Print', key: 'Ctrl+P', icon: 'print', test: 'done-print', always: true, run: () => ctx.print() },
       { label: 'As text', icon: 'download', test: 'done-text', always: true, run: () => ctx.planfile.file.downloadText('Done: ' + ctx.workspace() + '.txt', store.list('item').filter((item) => store.value(item, 'done') === true).map((item) => store.value(item, 'title')).join('\n')) },
     ],
     filters: [{ id: 'note', label: 'Which', usual: 'all', options: [{ id: 'all', label: 'All' }, { id: 'noted', label: 'With a note' }] }],

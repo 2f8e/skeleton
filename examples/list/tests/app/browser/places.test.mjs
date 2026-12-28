@@ -150,6 +150,13 @@ const scenarios = {
     t.eq(page.errors, [], 'no error in the console')
   },
 
+  'a shortcut stands on its button': async () => {
+    const page = await b.open({})
+    await page.evaluate(() => window.__ctx.go('items/done'))
+    await settled(page)
+    t.eq([await page.locator(q('done-print')).getAttribute('title'), await page.locator(q('done-text')).getAttribute('title')], ['Print (Ctrl+P)', null], 'when it has one')
+  },
+
   'a press while the page moves': async () => {
     for (const touch of [true, false]) {
       const page = await b.open({ width: 320, height: 640, touch })
@@ -164,6 +171,14 @@ const scenarios = {
       await press('add-item-go')
       await settled(page)
       t.eq([await T('add-item').count(), await page.evaluate(() => { const { store } = window.planfile; return store.list('item').filter((rec) => rec.title === 'Bread').map((rec) => store.get(rec.list).name) })], [0, ['Bakery']], (touch ? 'by touch' : 'with a mouse') + ': the list below a field closes when a button is pressed, and the press still counts for that button', JSON.stringify(before))
+      await page.evaluate(() => window.__ctx.hooks.openMake())
+      await press('make-item')
+      await T('add-item-title').fill('Rolls')
+      await press('add-item-list')
+      await press('add-item-urgent')
+      await settled(page)
+      t.eq([await T('add-item-urgent').isChecked(), await T('add-item-list-list').isVisible()], [true, false], 'and so does one on a tick box')
+      await page.keyboard.press('Escape')
       await page.evaluate(() => window.__ctx.go('list/l_1/items'))
       await settled(page)
       const at = await T('row-open').first().boundingBox()

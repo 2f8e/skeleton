@@ -2,6 +2,10 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.13
+
+A press counts for the tick box it began on as well. The actions of `pageHead` take `key`, their shortcut, and name it when somebody points at the button. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.12
 
 **A press counts for the button it began on, also when the page moves under it.** In a window with a list to choose from, pressing the button while the list was open did nothing: the list closed, the button moved, and the press ended beside it. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
