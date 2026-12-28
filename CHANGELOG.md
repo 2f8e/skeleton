@@ -2,6 +2,10 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.20
+
+**A row of a list looks at the room its list has,** not at the room of the page. In a list that stands beside a second column, or in a small window, a row with an action, an amount and facts kept no room for its name. The facts stand below it now. **`page` of a record can be a function** `(ctx, id)` that gives the id of the page, for a type whose records belong to different ones. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.19
 
 **A window can say what will come of it.** `told(values)` of `openForm` gives the words above its buttons, such as a sum that follows what is ticked; a tick box takes `amount`, the words at the end of its row. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.

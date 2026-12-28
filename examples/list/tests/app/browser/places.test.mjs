@@ -264,6 +264,28 @@ const scenarios = {
     t.eq(page.errors, [], 'no error in the console')
   },
 
+  'a full row in a narrow list': async () => {
+    const page = await b.open({ width: 1200, height: 800 })
+    await page.evaluate(() => window.__ctx.go('list/l_1'))
+    await page.locator(q('list-items')).waitFor()
+    const look = () => page.evaluate(() => {
+      const row = document.querySelector('[data-test="list-items"] [data-test="row"]')
+      const part = (name) => row.querySelector('[data-test="' + name + '"]')
+      part('row-title').textContent = 'Harbor Bakery'
+      for (const [name, text] of [['row-facts', 'due Tue, Dec 22 \u00b7 $1,000 of $2,400 paid'], ['row-state', '6 days late'], ['row-amount', '$1,400'], ['row-act', 'Enter payment'], ['row-more', '']]) {
+        part(name).hidden = false
+        if (text) part(name).textContent = text
+      }
+      const cut = (el) => el.scrollWidth > el.clientWidth + 1
+      return [cut(part('row-title')), cut(part('row-facts')), row.scrollWidth <= row.clientWidth + 1]
+    })
+    t.eq(await look(), [false, false, true], 'beside a second column a row still shows its name and its facts')
+    await page.setViewportSize({ width: 900, height: 800 })
+    await settled(page)
+    t.eq(await look(), [false, false, true], 'and in a small window')
+    t.eq(page.errors, [], 'no error in the console')
+  },
+
   'paper, and a text for another program': async () => {
     const page = await b.open({ dark: true })
     const T = (name) => page.locator(q(name))

@@ -17,6 +17,8 @@ t.eq([path('#/jobs'), path('#/jobs', () => 'done'), path('#/jobs', () => 'gone')
 t.eq([path('#/jobs/done'), path('#/jobs/nowhere'), path('#/nowhere'), path(''), path(null), path('#/')], ['jobs/done', null, null, null, null, null], 'what leads nowhere is nothing')
 const job = placeOf(APP, '#/job/p_1/quote/v2')
 t.eq([job.type, job.id, job.tab, job.rest, job.page.id, job.path], ['job', 'p_1', 'quote', ['v2'], 'jobs', 'job/p_1/quote/v2'], 'a record, a tab of it, and what is its own')
+const told = { ...APP, records: { job: { page: (ctx, id) => (id === ctx ? 'today' : 'jobs') } } }
+t.eq([placeOf(told, 'job/p_1', undefined, 'p_1').page.id, placeOf(told, 'job/p_2', undefined, 'p_1').page.id], ['today', 'jobs'], 'which page a record belongs to can depend on the record')
 t.eq([path('#/job/p_1'), path('#/job'), path('#/job/..'), path('#/job/p_1/<b>')], ['job/p_1', null, null, null], 'a record needs an id, and a tab a plain word')
 t.eq([path('#/constructor/p_1'), path('#/toString')], [null, null], 'what every object has is no address')
 t.eq([samePlace(job, placeOf(APP, 'job/p_1')), samePlace(job, placeOf(APP, 'job/p_2')), samePlace(null, job)], [true, false, false], 'the tabs of a record are one page')
