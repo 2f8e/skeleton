@@ -7,6 +7,7 @@
 //   (d) unlink() forgets the handle
 //   (e) two workspaces, two files: each page re-links to its own file only
 //   (f) without IndexedDB linking works for the session, a reload does not re-link, one storage-unavailable (K5)
+//   (g) an address that names a page of the app (#/…) changes nothing of that
 //   P3  a file whose app code differs from the running app links normally, and saving keeps the file's own app code
 import { suite } from '../lib/assert.mjs'
 import { launch, openApp, publish, distText, fileWith } from '../lib/browser.mjs'
@@ -358,6 +359,21 @@ try {
   t.eq(titlesIn(fileA), ['first workspace, card one', 'first workspace, card two'], 'P1 the first page saves into its own file only')
   t.eq(titlesIn(fileB), ['second workspace, card one', 'second workspace, card two'], 'P1 the second page saves into its own file only')
   t.eq([la.seen.pickers + lb.seen.pickers, pa.errors, pb.errors], [0, [], []], '(e) no picker and no console errors')
+
+  // ---- (g) the address says which page of the app is on show (src/shell/places.js) ----
+  {
+    const { ctx, page } = await linkedWorkspace('from another page')
+    await page.evaluate(() => window.history.pushState({ pf: 1 }, '', '#/some/place'))
+    await reload(page)
+    const got = await page.evaluate(look, FILE)
+    t.eq([linkOf(got), got.cards, page.url().endsWith('#/some/place')], [['linked', FILE, ['linked']], ['from another page'], true], 'a file is found again whatever page of the app the address names')
+    await page.evaluate(async () => {
+      window.addCard('and saved')
+      await window.__t.saved()
+    })
+    t.eq(titlesIn(await page.evaluate((name) => window.__t.read(name), FILE)), ['from another page', 'and saved'], 'and is saved into')
+    await ctx.close()
+  }
 
   // ---- (f) IndexedDB unavailable (K5) ----
   b.server.put('/planfile.html', html)

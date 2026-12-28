@@ -2,6 +2,10 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.8
+
+Two more windows in `src/shell/forms.js`: `openFields`, for a record that has no page of its own, and `openMessage`, which says something at length. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.7
 
 A page that is left open is drawn again when the day changes, and when somebody comes back to it, so "today" is always today. The parts of a record page stand in the middle of their buttons. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.

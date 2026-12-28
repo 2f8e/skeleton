@@ -139,6 +139,36 @@ const scenarios = {
     t.eq(page.errors, [], 'no error in the console')
   },
 
+  'windows of a record': async () => {
+    const page = await b.open({ width: 320, height: 640, touch: true })
+    const T = (name) => page.locator(q(name))
+    await page.evaluate(() => window.__ctx.go('list/l_1/items'))
+    await T('row-open').first().tap()
+    t.eq([await T('edit-item-title').inputValue(), await focus(page), await T('edit-item').evaluate((el) => el.scrollWidth <= el.clientWidth)], ['Milk', 'edit-item-title', true], 'a record without a page opens in a window, in its first field')
+    await T('edit-item-title').fill('Oat milk')
+    t.eq(await value(page, 'i_1', 'title'), 'Oat milk', 'what is typed there is saved at once')
+    await page.evaluate(() => window.planfile.store.tx('Elsewhere', (tx) => tx.update('i_1', { note: 'Two' }), { origin: 'external' }))
+    await settled(page)
+    t.eq(await T('edit-item-note').inputValue(), 'Two', 'a change from elsewhere is shown')
+    await page.evaluate(() => window.planfile.store.tx('Elsewhere', (tx) => tx.remove('i_1'), { origin: 'external' }))
+    await settled(page)
+    t.eq([await T('edit-item').count(), await T('row').count()], [0, 1], 'and it closes when the record is gone')
+    await T('row-open').first().tap()
+    await T('edit-item-delete').tap()
+    await settled(page)
+    t.eq([await T('edit-item').count(), await T('row').count(), await T('toast-action').count()], [0, 0, 1], 'Delete closes it, and Undo is offered')
+    await back(page)
+    await page.evaluate(() => window.__ctx.go('list/l_1'))
+    await settled(page)
+    await T('record-more').tap()
+    await T('list-page-about').tap()
+    t.eq(await T('message-points').locator('li').count(), 2, 'a message says what it has to say')
+    await T('message-go').tap()
+    await settled(page)
+    t.eq([await T('message').count(), await where(page)], [0, 'lists'], 'and its button leads on')
+    t.eq(page.errors, [], 'no error in the console')
+  },
+
   'a list': async () => {
     const page = await b.open()
     const T = (name) => page.locator(q(name))
@@ -196,10 +226,14 @@ const scenarios = {
     await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')))
     const keys = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes(':draft:')))
     t.ok(keys.length > 0 && keys.every((key) => !key.includes('#')), 'the draft is kept under the address of the file, not of the page in it', keys.join(' '))
-    await page.evaluate(() => window.history.replaceState(null, '', window.location.pathname))
+    const url = page.url()
     await page.reload()
     await page.waitForFunction(() => window.planfile && window.planfile.file.draft)
-    t.ok(true, 'and it is found again wherever the file is opened')
+    t.eq([page.url(), url.endsWith('#/items/done'), await where(page)], [url, true, 'items/done'], 'and it is found again after a reload on that page')
+    await page.evaluate(() => { window.location.href = window.location.pathname + '#/lists' })
+    await page.reload()
+    await page.waitForFunction(() => window.planfile && window.planfile.file.draft)
+    t.eq(await page.evaluate(() => window.planfile.file.draft !== null), true, 'and on any other')
   },
 }
 await Promise.all(Object.entries(scenarios).map(async ([name, run]) => {

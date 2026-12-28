@@ -1,9 +1,9 @@
-// A window with a few fields for something new (docs/PARTS.md, "Pieces"). What exists already is changed where it stands
-// (pieces.js). One field is enough to begin with: the rest is under "More" and can wait.
+// The windows of an app (docs/PARTS.md, "Pieces"): openForm for something new, openFields for a record that has no page
+// of its own, openMessage to say something at length. What has a page is changed there (pieces.js). One field is enough to begin with: the rest is under "More" and can wait.
 import { button, fill, h } from './dom.js'
 import { sheetFrame } from './filesheets.js'
 import { createPicker } from './picker.js'
-import { grow } from './pieces.js'
+import { grow, recordField } from './pieces.js'
 
 /**
  * `opts`:
@@ -157,5 +157,49 @@ export function openForm(ctx, opts) {
       refresh(null)
     },
     { test: opts.test, label: opts.title, size: 'small', focus: '.pf-form input, .pf-form textarea, .pf-form [role="radio"][tabindex="0"]' },
+  )
+}
+
+/**
+ * A window with the fields of one record that has no page of its own, changed where they stand and saved at once. It
+ * closes when the record goes, whoever deleted it. `opts`:
+ *   test, title
+ *   fields    those of recordField (pieces.js), without id
+ *   remove()  optional: delete the record, behind the button "Delete". It is one step of undo and offers it (sayUndo)
+ * → the sheet
+ */
+export function openFields(ctx, id, opts) {
+  const made = opts.fields.map((field) => recordField(ctx, { id: () => id, ...field }))
+  let off = () => {}
+  const sheet = ctx.layers.sheet(
+    (body, close) => {
+      const gone = opts.remove && !ctx.frozen() && button('Delete', { class: 'pf-btn pf-quiet', test: opts.test + '-delete', icon: 'trash', onclick: () => {
+        close()
+        ctx.act('Delete', opts.remove)
+      } })
+      fill(sheetFrame(body, close, opts.title), h('div', { class: 'pf-stack' }, made.map((one) => one.el)), h('div', { class: 'pf-form-foot pf-form-ends' }, button('Close', { class: 'pf-btn pf-primary', test: opts.test + '-close', onclick: () => close() }), gone))
+    },
+    { test: opts.test, label: opts.title, size: 'small', focus: 'textarea, input', onClose: () => off() },
+  )
+  const paint = () => (ctx.store.get(id) ? made.forEach((one) => one.paint()) : sheet.close())
+  off = ctx.planfile.on('change', paint)
+  paint()
+  return sheet
+}
+
+/**
+ * A window that says something at some length: `text`, then `points` one below the other, and `action` { label, icon,
+ * test, run }, optional, beside "Close". For what is short there is a toast. → the sheet
+ */
+export function openMessage(ctx, { test, title, text, points = [], action }) {
+  return ctx.layers.sheet(
+    (body, close) => {
+      const go = action && button(action.label, { class: 'pf-btn pf-primary', test: action.test, icon: action.icon, onclick: () => {
+        close()
+        action.run()
+      } })
+      fill(sheetFrame(body, close, title), h('p', { class: 'pf-fs-text' }, text), points.length > 0 && h('ul', { class: 'pf-fs-lines', test: test + '-points' }, points.map((point) => h('li', null, point))), h('div', { class: 'pf-fs-actions' }, go, button('Close', { class: 'pf-btn', test: test + '-close', onclick: () => close() })))
+    },
+    { test, label: title, size: 'small' },
   )
 }

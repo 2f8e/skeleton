@@ -91,7 +91,7 @@ What pages are put together from, so that a list is a list in every app. Each fi
 |---|---|
 | `src/shell/listpage.js` | `listPage`, `createList`: groups, rows, filters in sight, "Show more", an empty list that says what to do. `openMenu` for a "⋯" menu, `pageHead` |
 | `src/shell/recordpage.js` | `recordPage`: what it belongs to, name, state, facts, the next step as a button, and tabs. On a phone the tabs are rows that open as pages |
-| `src/shell/forms.js` | `openForm`: a window for something new, with what is needed in sight and the rest under "More" |
+| `src/shell/forms.js` | `openForm`: a window for something new, with what is needed in sight and the rest under "More". `openFields`: one for a record that has no page of its own. `openMessage`: one that says something at length |
 | `src/shell/pieces.js` | `recordField`, `recordCheck`: change a record where it stands, without "Save". `stateMark`, `notice`, `emptyBox` |
 | `src/shell/picker.js` | `createPicker`, `pickButton`: choose one of many by typing, or make it on the spot |
 

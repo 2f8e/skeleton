@@ -1,5 +1,6 @@
 // The page of one list: a record page (src/shell/recordpage.js) with its items, and something about it beside them.
 import { h } from '../shell/dom.js'
+import { openFields, openMessage } from '../shell/forms.js'
 import { createList } from '../shell/listpage.js'
 import { recordCheck, recordField } from '../shell/pieces.js'
 import { recordPage } from '../shell/recordpage.js'
@@ -10,10 +11,18 @@ export function mountList(ctx, at) {
   const open = () => items().filter((item) => store.value(item, 'done') !== true)
   const first = () => items()[0]
 
+  const openItem = (id) => openFields(ctx, id, {
+    test: 'edit-item', title: 'Item',
+    fields: [{ field: 'title', label: 'What is to be done', keep: true, test: 'edit-item-title' }, { field: 'note', label: 'Note', long: true, test: 'edit-item-note' }],
+    remove() {
+      store.tx('Delete item', (t) => t.remove(id))
+      ctx.sayUndo('Item deleted', 'item')
+    },
+  })
   function mountItems() {
     return createList(ctx, {
       test: 'list-items',
-      read: () => ({ groups: [{ id: 'all', rows: items().map((item) => ({ id: item.id, title: store.value(item, 'title'), done: store.value(item, 'done') === true, open: () => ctx.go('items/' + (store.value(item, 'done') ? 'done' : 'open')) })) }] }),
+      read: () => ({ groups: [{ id: 'all', rows: items().map((item) => ({ id: item.id, title: store.value(item, 'title'), done: store.value(item, 'done') === true, open: () => openItem(item.id) })) }] }),
       empty: () => ({ title: 'This list is empty', actions: [{ label: 'New item', test: 'list-new-item', icon: 'plus', run: () => ctx.hooks.openMake() }] }),
     })
   }
@@ -40,7 +49,7 @@ export function mountList(ctx, at) {
       { id: 'about', label: 'About', aside: true, mount: () => ({ el: h('div', { class: 'pf-card', test: 'list-about' }, 'A list of the sample app.'), paint() {} }) },
     ],
     first: () => 'items',
-    menu: (rec) => [{ label: 'Delete list', icon: 'trash', danger: true, test: 'list-page-delete', run: () => ctx.act('Delete list', () => {
+    menu: (rec) => [{ label: 'About lists', icon: 'info', test: 'list-page-about', run: () => openMessage(ctx, { test: 'message', title: 'About lists', text: 'A list holds what is to be done.', points: ['It has a name', 'It can be deleted, and brought back'], action: { label: 'All lists', test: 'message-go', run: () => ctx.go('lists') } }) }, { label: 'Delete list', icon: 'trash', danger: true, test: 'list-page-delete', run: () => ctx.act('Delete list', () => {
       store.tx('Delete list', (t) => t.remove(rec.id))
       ctx.sayUndo('List deleted', 'list')
     }) }],
