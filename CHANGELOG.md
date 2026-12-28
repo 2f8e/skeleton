@@ -2,6 +2,10 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.24
+
+**The button of a form can say what will happen.** `submit` of `openForm` can be a function of what was chosen. A field of the kind `own` shows something between the others, such as what is about to be sent, and `size: 'wide'` gives it room. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.23
 
 **Services: an app can connect to something over the network,** such as a service that sends its email. It declares each in a folder of its own, `src/services/`, and gives them as `SCREEN.services` (`docs/PARTS.md`, "Services"). Settings, Connections then has a form for each, which asks the service before it keeps a key. The skeleton makes every request: only to the hosts named, over https, with a time limit, with the keys kept in the browser and taken out of whatever comes back. `ctx.services.run()` tells apart what was refused, what never went out, and what nobody knows, so that nothing is done twice by itself. An app without services has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.

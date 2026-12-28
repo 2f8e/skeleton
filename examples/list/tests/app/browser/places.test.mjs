@@ -56,6 +56,11 @@ const scenarios = {
     await T('add-item-list').fill('H\u00c4RD')
     await page.keyboard.press('Enter')
     t.eq([await T('add-item-told').textContent(), await T('add-item-urgent-amount').textContent()], ['', '1 there'], 'and is quiet when there is nothing to say; a tick box can have an amount at its end')
+    const words = async () => [await T('add-item-there').isVisible(), await T('add-item-there').textContent(), await T('add-item-go').textContent()]
+    const usual = await words()
+    await T('add-item-urgent').check()
+    t.eq([usual, (await words())[2]], [[true, 'There already: Nails', 'Add item'], 'Put it first'], 'a form can show something of its own between the fields, and its button can say what was chosen')
+    await T('add-item-urgent').uncheck()
     await T('add-item-more').click()
     t.eq(await focus(page), 'add-item-note', 'More unfolds the rest and goes there')
     await page.keyboard.type('Two tubes')

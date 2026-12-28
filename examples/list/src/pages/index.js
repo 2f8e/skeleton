@@ -1,6 +1,7 @@
 // The screen of the sample app (docs/PARTS.md): a page, a page with two views, a record with a page of its own, what
 // "New" makes and what "Search" finds, and the Settings that every app has.
 import { mountDiagnostics } from '../shell/diagnostics.js'
+import { h } from '../shell/dom.js'
 import { openForm } from '../shell/forms.js'
 import { FIRST_TABS, HISTORY_TAB, LAST_TABS, workspaceTab } from '../shell/settingspages.js'
 import { mountDone } from './done.js'
@@ -16,13 +17,18 @@ const newList = (ctx) => openForm(ctx, {
 const newItem = (ctx, about) => {
   const { store } = ctx
   const lists = () => store.list('list').map((rec) => ({ id: rec.id, label: store.value(rec, 'name') || 'Unnamed list' }))
+  const there = h('p', { test: 'add-item-there' })
   const here = about && about.type === 'list' ? lists().find((one) => one.id === about.id) : null
   openForm(ctx, {
-    test: 'add-item', title: 'New item', submit: 'Add item',
+    test: 'add-item', title: 'New item', submit: (now) => (now.urgent ? 'Put it first' : 'Add item'),
     fields: [
       { id: 'title', label: 'What is to be done?', required: 'Say what is to be done.' },
       { id: 'list', label: 'List', kind: 'pick', value: here, options: lists, create: (text) => 'Create \u201c' + text + '\u201d', required: 'Choose a list, or type the name of a new one.' },
       { id: 'urgent', label: 'Put it first', kind: 'check', amount: '1 there', when: (now) => !!(now.list && now.list.id) }, // a new list has nothing it could go before
+      { id: 'there', kind: 'own', el: there, when: (now) => !!(now.list && now.list.id), paint: ({ list }) => {
+        const names = list && list.id ? store.children(list.id, 'item').map((rec) => store.value(rec, 'title')) : []
+        there.textContent = names.length ? 'There already: ' + names.join(', ') : 'Nothing is there yet'
+      } },
       { id: 'note', label: 'Note', kind: 'long', more: true },
       { id: 'after', label: 'Put it after', kind: 'pick', more: true, follows: 'list', options: (now) => (now.list && now.list.id ? store.children(now.list.id, 'item') : []).map((rec) => ({ id: rec.id, label: store.value(rec, 'title') })) },
     ],
