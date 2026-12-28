@@ -2,6 +2,10 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.17
+
+**A text field of several lines is as high as its text from the start, at every width.** Before, it grew with the first letter typed, and a longer text was cut off until then. A name in one line (`oneLine`) takes one. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.16
 
 On a phone, the "⋯" of a row with an amount stays beside it. The drawing of a printed page had the class of the windows, `pf-sheet`; it is `pf-paper` now, and a test finds a class that two files of styles declare. An app that styles the drawing takes the new name.

@@ -289,6 +289,26 @@ const scenarios = {
     t.eq(page.errors, [], 'no error in the console')
   },
 
+  'a field as high as its text': async () => {
+    const page = await b.open({ width: 1280, height: 700 })
+    await page.evaluate(() => window.__ctx.open('list/l_1/first'))
+    await settled(page)
+    const cut = (name) => page.locator(q(name)).evaluate((el) => [el.scrollHeight > el.clientHeight + 1, el.offsetHeight])
+    const wide = await cut('first-note')
+    await page.setViewportSize({ width: 320, height: 700 })
+    await page.waitForTimeout(100)
+    const small = await cut('first-note')
+    t.eq([wide[0], small[0], small[1] > wide[1]], [false, false, true], 'its text is whole at every width', JSON.stringify([wide, small]))
+    await page.locator(q('first-note')).evaluate((el) => { el.parentElement.style.width = '160px' }) // nothing is drawn again for that
+    await page.waitForTimeout(100)
+    t.eq((await cut('first-note'))[0], false, 'also when only its place gets narrower')
+    await page.evaluate(() => window.__ctx.open('list/l_1/items'))
+    await settled(page)
+    await page.locator(q('list-items') + ' ' + q('row-title')).first().click()
+    await settled(page)
+    t.eq((await cut('edit-item-note'))[0], false, 'and in a window, as soon as it opens')
+  },
+
   'the end of a page': async () => {
     const page = await b.open({ width: 320, height: 640, touch: true })
     await page.evaluate(() => {
