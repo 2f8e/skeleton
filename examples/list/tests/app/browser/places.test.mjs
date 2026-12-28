@@ -150,6 +150,33 @@ const scenarios = {
     t.eq(page.errors, [], 'no error in the console')
   },
 
+  'a press while the page moves': async () => {
+    for (const touch of [true, false]) {
+      const page = await b.open({ width: 320, height: 640, touch })
+      const T = (name) => page.locator(q(name))
+      const press = async (name) => (touch ? T(name).tap() : T(name).click())
+      await page.evaluate(() => window.__ctx.hooks.openMake())
+      await press('make-item')
+      await T('add-item-title').fill('Bread')
+      await press('add-item-list')
+      await T('add-item-list').fill('Bakery')
+      const before = await T('add-item-go').boundingBox()
+      await press('add-item-go')
+      await settled(page)
+      t.eq([await T('add-item').count(), await page.evaluate(() => { const { store } = window.planfile; return store.list('item').filter((rec) => rec.title === 'Bread').map((rec) => store.get(rec.list).name) })], [0, ['Bakery']], (touch ? 'by touch' : 'with a mouse') + ': the list below a field closes when a button is pressed, and the press still counts for that button', JSON.stringify(before))
+      await page.evaluate(() => window.__ctx.go('list/l_1/items'))
+      await settled(page)
+      const at = await T('row-open').first().boundingBox()
+      await page.mouse.move(at.x + 20, at.y + 10)
+      await page.mouse.down()
+      await page.mouse.move(at.x + 20, at.y + 300)
+      await page.mouse.up()
+      await settled(page)
+      t.eq(await T('edit-item').count(), 0, 'a press that is moved away does nothing')
+      t.eq(page.errors, [], 'no error in the console')
+    }
+  },
+
   'windows of a record': async () => {
     const page = await b.open({ width: 320, height: 640, touch: true })
     const T = (name) => page.locator(q(name))
