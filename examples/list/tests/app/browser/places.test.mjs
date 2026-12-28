@@ -200,6 +200,20 @@ const scenarios = {
     t.eq(page.errors, [], 'no error in the console')
   },
 
+  'the end of a page': async () => {
+    const page = await b.open({ width: 320, height: 640, touch: true })
+    await page.evaluate(() => {
+      window.planfile.store.tx('Many', (tx) => { for (let i = 0; i < 20; i++) tx.create('item', { list: 'l_1', title: 'Thing ' + i, done: true }) })
+      window.__ctx.go('items/done')
+      window.__ctx.sayUndo('Something long enough to need two lines on a phone was done', 'x')
+    })
+    await settled(page)
+    await page.waitForTimeout(300)
+    await page.locator(q('done-page')).evaluate((el) => { el.scrollTop = el.scrollHeight })
+    const [last, toast] = [await page.locator(q('row-act')).last().boundingBox(), await page.locator(q('toast')).first().boundingBox()]
+    t.ok(last.y + last.height <= toast.y, 'the last button can be scrolled clear of the message that offers Undo', JSON.stringify([last, toast]))
+  },
+
   'searching': async () => {
     const page = await b.open()
     const T = (name) => page.locator(q(name))

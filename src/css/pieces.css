@@ -129,7 +129,7 @@
   .pf-item-act { order: 7; margin-left: auto; }
 }
 @media (max-width: 760px) {
-  .pf-page-in { padding: 16px 12px 32px; gap: 12px; }
+  .pf-page-in { padding: 16px 12px 112px; gap: 12px; } /* the last button can be scrolled clear of a message with Undo */
   .pf-page-title, .pf-app .pf-name .pf-input { font-size: 20px; line-height: 28px; }
   .pf-steps-bar { flex-direction: column; gap: 0; padding: 0; }
   .pf-step { flex: none; flex-direction: row; align-items: center; gap: 8px; min-height: 52px; padding: 8px 12px 8px 16px; border-radius: 0; justify-content: flex-start; }

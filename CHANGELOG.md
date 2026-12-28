@@ -2,6 +2,10 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.9
+
+On a phone, the last button of a page can be scrolled clear of a message that offers Undo. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.8
 
 Two more windows in `src/shell/forms.js`: `openFields`, for a record that has no page of its own, and `openMessage`, which says something at length. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
