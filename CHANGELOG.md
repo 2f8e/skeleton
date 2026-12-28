@@ -2,6 +2,10 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.15
+
+**A page to print can be drawn from its texts and lines:** `src/shell/sheet.js`, as SVG for a preview and for print, or as a picture. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.14
 
 **What was sent cannot be undone.** `store.tx(…, { final: true })` is no step of Undo, and what earlier steps did to the records it changed can no longer be taken back; `final` can also name further records. A part can call types `lasting`: restoring an older state leaves them alone. An app that sends nothing has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.

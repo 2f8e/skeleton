@@ -25,7 +25,7 @@ jobs:
           - part: engine
             files: browser/m0- browser/m5- browser/m6- browser/m7-
           - part: interface
-            files: browser/m8- browser/s3- skeleton/browser/
+            files: browser/m8- browser/s3- browser/s5- skeleton/browser/
           - part: servers
             files: browser/m9- browser/m10- browser/m11- browser/m12- browser/m13- browser/m14- browser/m15- browser/m16-
     steps:
