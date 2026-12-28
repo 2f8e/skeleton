@@ -2,6 +2,10 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.14
+
+**What was sent cannot be undone.** `store.tx(…, { final: true })` is no step of Undo, and what earlier steps did to the records it changed can no longer be taken back; `final` can also name further records. A part can call types `lasting`: restoring an older state leaves them alone. An app that sends nothing has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.13
 
 A press counts for the tick box it began on as well. The actions of `pageHead` take `key`, their shortcut, and name it when somebody points at the button. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.

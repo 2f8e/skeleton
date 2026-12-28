@@ -26,7 +26,7 @@ function world(opts = {}) {
   const time = { ms: T0 }
   const now = () => time.ms
   const clock = createClock({ now, client: 'aaaa' })
-  const store = createStore({ data: opts.data || emptyData(SCHEMA), clock, now, rand: seeded(opts.seed === undefined ? 11 : opts.seed) })
+  const store = createStore({ data: opts.data || emptyData(SCHEMA), clock, now, rand: seeded(opts.seed === undefined ? 11 : opts.seed), ...(opts.lasting ? { lasting: opts.lasting } : {}) })
   const events = []
   store.subscribe((ev) => events.push(ev))
   return { store, clock, time, events }
@@ -802,6 +802,76 @@ const live = (w, id) => w.store.get(id) !== undefined
   const was = w2.store.version
   t.throws(() => w2.store.replaceLive(clash), 'E_STATE', 'K4 a target that holds one of our ids under another type is refused')
   t.eq(w2.store.version, was, 'K4 T1 and nothing changes')
+}
+
+// ---- a step that cannot be undone: `final` ----
+{
+  const w = world()
+  const f = seed(w)
+  const text = (id) => w.store.get(id).title
+  const set = (id, title, opts) => w.store.tx('Edit', (x) => x.update(id, { title }), opts)
+  set(f.c1, 'one a')
+  w.store.tx('Edit both', (x) => {
+    x.update(f.c1, { title: 'one b' })
+    x.update(f.c2, { title: 'two b' })
+  })
+  set(f.c1, 'one c')
+  w.store.undo() // one b, and "one c" could be done again
+  const made = w.store.tx('Send', (x) => {
+    x.update('ws', { cardSeq: 50 })
+    return x.create('card', { list: f.done, title: 'sent' })
+  }, { final: [f.c1] })
+  t.eq([w.store.canRedo, w.store.undoLabel], [false, 'Edit both'], 'a final step is no step of undo, and nothing before it can be done again')
+  t.eq([w.store.undo(), text(f.c1), text(f.c2), live(w, made)], [{ applied: 1, skipped: 0 }, 'one b', 'two', true], 'undoing what was before it leaves the records named in it and those it made, and takes the rest back')
+  t.eq([w.store.canUndo, w.store.undo().applied, text(f.c1)], [false, 0, 'one b'], 'a step that only concerned them is gone')
+  w.store.redo()
+  t.eq([text(f.c1), text(f.c2), live(w, made)], ['one b', 'two b', true], 'and doing it again leaves them alone too')
+
+  // the workspace is not sealed because a counter in it grew
+  w.store.tx('Rename', (x) => x.update('ws', { name: 'New' }))
+  w.store.tx('Send', (x) => x.create('card', { list: f.done, title: 'sent' }), { final: true })
+  w.store.undo()
+  t.eq([w.store.get('ws').name, w.store.get('ws').cardSeq > 50], [undefined, true], 'a record of which only a counter grew can still be undone')
+
+  // typing right after it is a step of its own
+  const typing = { coalesce: 'c2' }
+  set(f.c2, 'two x', typing)
+  w.store.tx('Send', (x) => x.update(f.c3, { title: 'three sent' }), { final: true })
+  set(f.c2, 'two xy', typing)
+  w.store.undo()
+  t.eq([text(f.c2), text(f.c3)], ['two x', 'three sent'], 'typing right after it is a step of its own')
+  for (let i = 0; i < 9; i++) w.store.undo()
+  t.eq([text(f.c3), live(w, made)], ['three sent', true], 'and it stays, however often somebody presses Undo')
+
+  // what it changed can be changed again, and that can be undone
+  set(f.c3, 'three later')
+  w.store.undo()
+  t.eq(text(f.c3), 'three sent', 'what comes after it can be undone, down to it')
+  const was = w.store.version
+  for (const bad of ['c_1', [3], {}]) t.throws(() => w.store.tx('x', (x) => x.update(f.c1, { title: 'no' }), { final: bad }), 'E_VALIDATION', '`final` is true or a list of ids: ' + JSON.stringify(bad))
+  t.eq(w.store.version, was, 'and nothing happens otherwise')
+}
+
+// ---- types that restoring an older state leaves alone: `lasting` ----
+{
+  const w = world({ lasting: ['comment'] })
+  const f = seed(w)
+  const out = { origin: 'merge' }
+  const [old, gone] = w.store.tx('talk', (x) => [x.create('comment', { card: f.c1, body: 'old' }), x.create('comment', { card: f.c1, body: 'gone' })], out)
+  const snap = w.store.data()
+  const only = { ...snap, records: snap.records.concat(rec({ id: 'm_only', type: 'comment', card: f.c1, body: 'only there' })) }
+  w.store.tx('Edit', (x) => {
+    x.update(f.c1, { title: 'one b' })
+    x.update(old, { body: 'old b' })
+    x.remove(gone)
+  }, out)
+  const added = w.store.tx('talk', (x) => x.create('comment', { card: f.c2, body: 'added' }), out)
+  w.store.replaceLive(only, 'Restore')
+  const body = (id) => (w.store.get(id) || {}).body
+  t.eq([w.store.get(f.c1).title, body(old), body(added), body(gone)], ['one', 'old b', 'added', undefined], 'K4 restoring an older state neither changes nor removes a lasting record, and brings none back that was deleted since')
+  t.eq(body('m_only'), 'only there', 'K4 but one this store never had comes with it')
+  w.store.undo()
+  t.eq([w.store.get(f.c1).title, body(old), body(added)], ['one b', 'old b', 'added'], 'K4 and undoing the restore leaves them alone as well')
 }
 
 t.done()

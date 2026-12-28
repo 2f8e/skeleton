@@ -67,6 +67,10 @@ clash({ adds: { room: { name: str } } }, 'field of room "name"', 'a field that i
 clash({ adds: { cellar: { name: str } } }, '"cellar", which no part has', 'and a type that is not there')
 clash({ adds: { workspace: { motto: str } } }, '"workspace", which has a key of its own', 'and the workspace, whose fields have a key of their own')
 
+// ---- types that last ----
+t.eq([none.lasting, joinParts([PLACES, { name: 'more', lasting: ['room'] }]).lasting], [[], ['room']], 'a part names the types that restoring an older state leaves alone, also of another part')
+clash({ lasting: ['cellar'] }, '"cellar" is lasting, which no part has', 'but only one that is there')
+
 // ---- the engine names no type ----
 const NAMES = Object.keys(TYPES).filter((type) => type !== 'workspace')
 // `link` and `list` are also words the code uses for itself: how a file is taken on, and a function of the store.
