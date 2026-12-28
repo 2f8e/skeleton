@@ -2,6 +2,10 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.18
+
+**Tab after typing in a picker goes to the field that the choice brings along** (`when` in `openForm`), and no longer past it. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.17
 
 **A text field of several lines is as high as its text from the start, at every width.** Before, it grew with the first letter typed, and a longer text was cut off until then. A name in one line (`oneLine`) takes one. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.

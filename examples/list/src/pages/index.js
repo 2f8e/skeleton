@@ -22,7 +22,7 @@ const newItem = (ctx, about) => {
     fields: [
       { id: 'title', label: 'What is to be done?', required: 'Say what is to be done.' },
       { id: 'list', label: 'List', kind: 'pick', value: here, options: lists, create: (text) => 'Create \u201c' + text + '\u201d', required: 'Choose a list, or type the name of a new one.' },
-      { id: 'urgent', label: 'Put it first', kind: 'check' },
+      { id: 'urgent', label: 'Put it first', kind: 'check', when: (now) => !!(now.list && now.list.id) }, // a new list has nothing it could go before
       { id: 'note', label: 'Note', kind: 'long', more: true },
       { id: 'after', label: 'Put it after', kind: 'pick', more: true, follows: 'list', options: (now) => (now.list && now.list.id ? store.children(now.list.id, 'item') : []).map((rec) => ({ id: rec.id, label: store.value(rec, 'title') })) },
     ],

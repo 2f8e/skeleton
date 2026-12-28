@@ -289,6 +289,20 @@ const scenarios = {
     t.eq(page.errors, [], 'no error in the console')
   },
 
+  'a field that another one brings along': async () => {
+    const page = await b.open()
+    const focus = () => page.evaluate(() => document.activeElement.getAttribute('data-test'))
+    await page.locator(q('new')).click()
+    await page.locator(q('make-item')).click()
+    await settled(page)
+    const before = await page.locator(q('add-item-urgent')).isVisible()
+    await page.locator(q('add-item-list')).focus()
+    await page.keyboard.type('groceries')
+    await page.keyboard.press('Tab')
+    await settled(page)
+    t.eq([before, await page.locator(q('add-item-list')).inputValue(), await focus()], [false, 'Groceries', 'add-item-urgent'], 'Tab takes what was typed first, and goes to the field that came with it')
+  },
+
   'a field as high as its text': async () => {
     const page = await b.open({ width: 1280, height: 700 })
     await page.evaluate(() => window.__ctx.open('list/l_1/first'))
@@ -356,11 +370,11 @@ const scenarios = {
     t.ok(keys.length > 0 && keys.every((key) => !key.includes('#')), 'the draft is kept under the address of the file, not of the page in it', keys.join(' '))
     const url = page.url()
     await page.reload()
-    await page.waitForFunction(() => window.planfile && window.planfile.file.draft)
+    await page.waitForFunction(() => window.__ctx && window.planfile && window.planfile.file.draft)
     t.eq([page.url(), url.endsWith('#/items/done'), await where(page)], [url, true, 'items/done'], 'and it is found again after a reload on that page')
     await page.evaluate(() => { window.location.href = window.location.pathname + '#/lists' })
     await page.reload()
-    await page.waitForFunction(() => window.planfile && window.planfile.file.draft)
+    await page.waitForFunction(() => window.__ctx && window.planfile && window.planfile.file.draft)
     t.eq(await page.evaluate(() => window.planfile.file.draft !== null), true, 'and on any other')
   },
 }
