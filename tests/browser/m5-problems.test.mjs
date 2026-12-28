@@ -378,7 +378,7 @@ try {
   t.eq([adopted.lost.list, adopted.lost.board, adopted.lost.listed, adopted.lost.under], ['Recovered', 'b_one', true, ['c_lost']], 'R11 the card whose list never existed is now in a list named "Recovered" on the first board')
   t.eq([adopted.widow.list, adopted.widow.board, adopted.widow.listed, adopted.widow.under], ['Recovered', 'b_two', true, ['c_widow']], 'R11 the card whose list was deleted is now in a list named "Recovered" on its last known board')
   t.eq([adopted.recovered.slice().sort(), adopted.orphans.filter((id) => id.startsWith('c_'))], [['b_one', 'b_two'], []], 'R11 one "Recovered" list per board that needed one; no card is an orphan any more')
-  t.eq([adopted.events, adopted.canUndo, adopted.again], [[{ origin: 'local', kinds: ['create list', 'create list', 'update card', 'update card'] }], true, 0], 'R11 the adoption is one local, undoable transaction; a second call finds nothing to do')
+  t.eq([adopted.events, adopted.canUndo, adopted.again], [[{ origin: 'local', kinds: ['create list', 'create list', 'create move', 'create move', 'update card', 'update card'] }], true, 0], 'R11 the adoption is one local, undoable transaction; a second call finds nothing to do')
   const onDisk = new Map(adopted.disk.records.map((r) => [r.id, r]))
   t.ok(['c_lost', 'c_widow'].every((id) => onDisk.get(onDisk.get(id).list) && onDisk.get(onDisk.get(id).list).name === 'Recovered'), 'R11 the adoption is saved: on disk both cards point at their "Recovered" list')
   t.eq([adopted.disk.quarantine.map(json), adopted.problems], [EXPECT_QUARANTINE.map(json), EXPECT_QUARANTINE.map(json)], 'R8 quarantined entries are still there, verbatim, after a later change and save')

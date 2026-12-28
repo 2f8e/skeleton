@@ -21,7 +21,7 @@ const MARK = ' id="planfile-data"'
 const CLOSE = '</script>'
 const HEADER7 = ['format', 'schema', 'docId', 'rev', 'savedAt', 'savedBy', 'hlc']
 // Spec 7.5: registry order for F9.
-const SPEC_TYPE_ORDER = ['workspace', 'member', 'label', 'sprint', 'board', 'list', 'card', 'check', 'comment', 'link', 'view']
+const SPEC_TYPE_ORDER = ['workspace', 'member', 'label', 'sprint', 'board', 'list', 'card', 'check', 'comment', 'link', 'view', 'move']
 const C1 = '0mxk3v9q200a7fz'
 const C2 = '0mxk3w01c00a7fz'
 

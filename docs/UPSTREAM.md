@@ -17,10 +17,7 @@ The tag `planfile-2026.12.5-on-shell` is the whole of Planfile, board and all it
 
 - `918642b` and `3a310cf`: no size limit in the build, nor for a chosen file (in Planfile DECISIONS 63, here 64).
 - `e57872d`: no longest value for a text, a name or JSON (in Planfile DECISIONS 64, here 65). Left out on purpose: `takeBack` in `normalise.js`, `mergerecord.js` and `m18-long`, which look after records that released versions of Planfile set aside.
-
-## Not taken over yet
-
-- `6ad01e4`: the store keeps every move of a card from list to list (`move`, in Planfile DECISIONS 65). No app on the skeleton has cards in lists on screen yet. It has to come before one does.
+- `6ad01e4`: the store keeps every move of a card from list to list (in Planfile DECISIONS 65, here 67). Here the part says which moves are kept (`traced`), so that `store.js` names no type. Left out: `staysOf` in the board's `model.js`, which reads them; an app that shows a board has it.
 
 ## Tests that did not come along
 

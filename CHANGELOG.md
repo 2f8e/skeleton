@@ -2,6 +2,10 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.21
+
+**Every move of a card from list to list is kept,** as Planfile does since 2026.12.6: the store writes a record `move` beside it. A part can ask the same for a type of its own (`traced`, `docs/PARTS.md`). The letter `e` for ids is taken now. **Where two shortcuts ask for one key, the first in `ctx.keys` has it,** so a page can take a key while it is on show. An app whose tests list the record types adds `move` to them; otherwise it has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.20
 
 **A row of a list looks at the room its list has,** not at the room of the page. In a list that stands beside a second column, or in a small window, a row with an action, an amount and facts kept no room for its name. The facts stand below it now. **`page` of a record can be a function** `(ctx, id)` that gives the id of the page, for a type whose records belong to different ones. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.

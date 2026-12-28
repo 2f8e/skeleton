@@ -138,7 +138,7 @@ try {
   const v1Text = extractDataText(v1File)
   const v1 = parseDataText(v1Text)
   const v1ws = v1.records.find((r) => r.id === 'ws')
-  t.eq([v1.schema, extractParts(v1File).schema, v1.rev >= 2, typeof v1.docId, v1.records.length], [SCHEMA, SCHEMA, true, 'string', 10], 'the starting point: a schema-' + SCHEMA + ' workspace of 10 records, made through the real store and saved by the real app')
+  t.eq([v1.schema, extractParts(v1File).schema, v1.rev >= 2, typeof v1.docId, v1.records.length], [SCHEMA, SCHEMA, true, 'string', 11], 'the starting point: a schema-' + SCHEMA + ' workspace of 11 records (one of them a move of a card), made through the real store and saved by the real app')
   t.eq([v1ws.note, maker.errors], [undefined, []], 'the schema-' + SCHEMA + ' workspace record has no `note`')
 
   // The same data text in the next version's shell: what a file looks like after only its app was replaced.

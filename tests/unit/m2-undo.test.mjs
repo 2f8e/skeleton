@@ -290,10 +290,10 @@ const live = (w, id) => w.store.get(id) !== undefined
   const was = w.store.get(f.c2)
   w.store.tx('Move', (x) => x.move(f.c2, { parent: f.done, before: d[1] }))
   t.eq([order(f.todo), order(f.done)], [['one', 'three'], ['d1', 'two', 'd2']], '(set-up) a card moved between two cards of another list')
-  t.eq(w.store.undo(), { applied: 2, skipped: 0 }, 'T6 undo of a move restores the parent ref and pos')
+  t.eq(w.store.undo(), { applied: 3, skipped: 0 }, 'T6 undo of a move restores the parent ref and pos, and takes back the record of the move')
   t.eq([order(f.todo), order(f.done)], [['one', 'two', 'three'], ['d1', 'd2']], 'T6 the card is back where it was')
   t.eq([w.store.get(f.c2).list, w.store.get(f.c2).pos], [was.list, was.pos], 'T6 with its old list and its old key')
-  t.eq(w.store.redo(), { applied: 2, skipped: 0 }, 'T6 redo of a move')
+  t.eq(w.store.redo(), { applied: 3, skipped: 0 }, 'T6 redo of a move')
   t.eq([order(f.todo), order(f.done)], [['one', 'three'], ['d1', 'two', 'd2']], 'T6 the card is moved again')
   w.store.tx('Reorder', (x) => x.move(f.c3, { before: f.c1 }))
   t.eq(order(f.todo), ['three', 'one'], '(set-up) a move inside one list')
@@ -443,7 +443,7 @@ const live = (w, id) => w.store.get(id) !== undefined
   } catch (err) {
     threw = true
   }
-  t.eq([threw, res], [false, { applied: 1, skipped: 0 }], 'T6 undo of a move back into a list that was deleted meanwhile does not throw')
+  t.eq([threw, res], [false, { applied: 2, skipped: 0 }], 'T6 undo of a move back into a list that was deleted meanwhile does not throw')
   t.eq(w.store.get(f.c1).list, f.todo, 'T6 the card points at its old list again')
   t.ok(ids(w.store.orphans()).includes(f.c1), 'R11 and is an orphan, to be found and adopted')
 }

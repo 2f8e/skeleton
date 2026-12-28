@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { suite } from '../lib/assert.mjs'
-import { bool, counter, ref, str } from '../../src/core/kinds.js'
+import { bool, counter, instant, ref, str } from '../../src/core/kinds.js'
 import { TYPES, TYPE_ORDER, joinParts } from '../../src/core/registry.js'
 import { BOARD } from '../../src/parts/board.js'
 
@@ -36,9 +36,9 @@ t.eq(Object.keys(both.types.workspace.fields), ['name', 'cardSeq', 'keyPrefix', 
 t.eq({ ...both.settings }, { purgeDays: 90, archiveDays: 0, keepDays: 5 }, 'and its settings')
 t.eq(both.counted.slice(), ['card', 'thing'], 'and its rules')
 t.eq(both.contains.room, [['thing', 'room']], 'and what its records contain')
-const linking = joinParts([BOARD, { name: 'x', types: { note: { prefix: 'e', parent: null, ordered: false, fields: { card: ref('card', true) } } }, contains: { card: [['note', 'card']] } }])
+const linking = joinParts([BOARD, { name: 'x', types: { note: { prefix: 'j', parent: null, ordered: false, fields: { card: ref('card', true) } } }, contains: { card: [['note', 'card']] } }])
 t.eq(linking.contains.card.length, BOARD.contains.card.length + 1, 'a part may hang its records on those of another')
-t.eq(BOARD.contains.card.length, 4, 'and leaves the declaration of the other part as it was')
+t.eq(BOARD.contains.card.length, 5, 'and leaves the declaration of the other part as it was')
 
 const clash = (more, words, what) => {
   let said = ''
@@ -70,6 +70,13 @@ clash({ adds: { workspace: { motto: str } } }, '"workspace", which has a key of 
 // ---- types that last ----
 t.eq([none.lasting, joinParts([PLACES, { name: 'more', lasting: ['room'] }]).lasting], [[], ['room']], 'a part names the types that restoring an older state leaves alone, also of another part')
 clash({ lasting: ['cellar'] }, '"cellar" is lasting, which no part has', 'but only one that is there')
+
+// ---- types whose moves are kept ----
+const walk = { prefix: 'z', parent: null, ordered: false, fields: { thing: ref('thing'), from: ref('room'), to: ref('room'), since: instant } }
+t.eq(joinParts([PLACES, { name: 'more', types: { walk }, traced: [{ type: 'thing', field: 'room', into: 'walk' }] }]).traced, [{ type: 'thing', field: 'room', into: 'walk' }], 'a part names the types whose moves are kept, also of another part')
+clash({ traced: [{ type: 'thing', field: 'room', into: 'walk' }] }, 'where a "thing" has been', 'but only with a type to keep them in')
+clash({ types: { walk }, traced: [{ type: 'thing', field: 'hall', into: 'walk' }] }, 'where a "thing" has been', 'and a field that is there')
+clash({ types: { walk: { ...walk, fields: { from: ref('room'), to: ref('room'), since: instant } } }, traced: [{ type: 'thing', field: 'room', into: 'walk' }] }, 'where a "thing" has been', 'and one that can say what moved')
 
 // ---- the engine names no type ----
 const NAMES = Object.keys(TYPES).filter((type) => type !== 'workspace')

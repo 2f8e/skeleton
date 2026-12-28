@@ -242,8 +242,9 @@ const SPEC_TYPES = {
   sprint: { letter: 's', ordered: false, fields: { name: string(), start: date(), end: date(), state: oneOf(['planned', 'active', 'closed'], 'planned') } },
   link: { letter: 'n', ordered: false, fields: { from: ref('card', true), to: ref('card', true), kind: oneOf(['blocks', 'relates'], 'relates') } },
   view: { letter: 'v', ordered: true, within: 'board', fields: { board: ref('board', true), name: string(), config: json() } },
+  move: { letter: 'e', ordered: false, fields: { card: ref('card'), from: ref('list'), to: ref('list'), since: instant() } },
 }
-const SPEC_ORDER = ['workspace', 'member', 'label', 'sprint', 'board', 'list', 'card', 'check', 'comment', 'link', 'view']
+const SPEC_ORDER = ['workspace', 'member', 'label', 'sprint', 'board', 'list', 'card', 'check', 'comment', 'link', 'view', 'move']
 const SPEC_KINDS = ['string', 'text', 'int', 'number', 'bool', 'date', 'instant', 'ref', 'set', 'enum', 'json']
 
 /** Everything the spec says about one field, in one comparable shape. */
@@ -265,7 +266,7 @@ function words(def) {
     .join(' ')
 }
 
-t.eq(Object.keys(TYPES).sort(), Object.keys(SPEC_TYPES).sort(), '7.5 the registry holds exactly the eleven types of schema 1')
+t.eq(Object.keys(TYPES).sort(), Object.keys(SPEC_TYPES).sort(), '7.5 the registry holds exactly the twelve types of schema 1')
 for (const type of Object.keys(SPEC_TYPES)) {
   const spec = SPEC_TYPES[type]
   const have = TYPES[type]
@@ -355,7 +356,7 @@ verify('7.5 id prefixes are single lower-case letters and no two types share one
 verify('7.5 every type name is a legal type name', () => Object.keys(TYPES).filter((type) => !isTypeName(type)).join(' '))
 
 t.eq(Array.from(COLORS), SPEC_COLORS, '7.5 the colour list is green yellow orange red purple blue teal pink gray')
-t.eq(Array.from(TYPE_ORDER), SPEC_ORDER, 'F9 registry order is workspace, member, label, sprint, board, list, card, check, comment, link, view')
+t.eq(Array.from(TYPE_ORDER), SPEC_ORDER, 'F9 registry order is workspace, member, label, sprint, board, list, card, check, comment, link, view, move')
 t.eq(Array.from(TYPE_ORDER).sort(), Object.keys(TYPES).sort(), 'F9 the order lists every registered type exactly once')
 t.eq(Array.from(RESERVED), ['id', 'type', 'c', 'fu'], '7.1 the reserved keys are id, type, c and fu')
 is(SETTINGS_DEFAULTS.purgeDays, 90, '7.5 settings default: purgeDays is 90')
