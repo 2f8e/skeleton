@@ -2,6 +2,10 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.16
+
+On a phone, the "⋯" of a row with an amount stays beside it. The drawing of a printed page had the class of the windows, `pf-sheet`; it is `pf-paper` now, and a test finds a class that two files of styles declare. An app that styles the drawing takes the new name.
+
 ## 2026.12.15
 
 **A page to print can be drawn from its texts and lines:** `src/shell/sheet.js`, as SVG for a preview and for print, or as a picture. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
