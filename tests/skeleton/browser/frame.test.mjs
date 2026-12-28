@@ -135,6 +135,26 @@ const scenarios = {
     t.eq([PLACES.includes(await where(page)), await T(page, 'page-failed').count()], [true, 0], 'an address that leads nowhere shows a page there is')
   },
 
+  'a new day': async () => {
+    const page = await open()
+    await page.clock.install({ time: new Date(2027, 0, 15, 23, 59, 0) })
+    await page.reload()
+    await page.waitForSelector(q('app-screen'))
+    await page.evaluate(() => {
+      window.__paints = 0
+      window.__ctx.onPaint(() => window.__paints++)
+    })
+    const paints = () => page.evaluate(() => window.__paints)
+    await page.clock.runFor(30000)
+    const before = await paints()
+    await page.clock.runFor(35000)
+    t.eq([before, (await paints()) > 0], [0, true], 'a page that is left open is drawn again when the day changes')
+    const late = await paints()
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await page.clock.runFor(100)
+    t.ok((await paints()) > late, 'and when somebody comes back to it: a computer that slept missed the change')
+  },
+
   'pages at the side': async () => {
     const views = SCREEN.pages.filter((entry) => entry.views)
     if (!views.length) return

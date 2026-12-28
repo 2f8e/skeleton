@@ -580,6 +580,19 @@ export function mountFrame(planfile, root, app) {
     ctx.schedule()
   })
   prefersDark.addEventListener('change', paintTheme)
+  // Pages say "today" and "3 days late". One that is left open is drawn again when the day changes, and when somebody
+  // comes back to it, since a computer that slept through midnight has missed it.
+  const nextDay = () => {
+    const now = new Date(ctx.now())
+    setTimeout(() => {
+      ctx.schedule()
+      nextDay()
+    }, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime() + 1000)
+  }
+  nextDay()
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') ctx.schedule()
+  })
 
   root.classList.add('pf-app')
   fill(root, screen, diag, layers.el)

@@ -81,7 +81,7 @@
 .pf-record-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .pf-aside { flex: 0 0 320px; min-width: 0; }
 .pf-steps-bar { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--pf-surface); box-shadow: var(--pf-shadow-card); }
-.pf-step { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; padding: 8px 12px; border: 0; border-radius: 9px; background: none; color: var(--pf-text); font: 600 14px/20px var(--pf-font); text-align: left; cursor: pointer; }
+.pf-step { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 56px; padding: 8px 12px; border: 0; border-radius: 9px; background: none; color: var(--pf-text); font: 600 14px/20px var(--pf-font); text-align: left; cursor: pointer; }
 .pf-step > .pf-i { display: none; }
 .pf-step:hover { background: var(--pf-hover); }
 .pf-step[aria-current] { background: var(--pf-accent-soft); color: var(--pf-accent); }
@@ -130,7 +130,7 @@
   .pf-page-in { padding: 16px 12px 32px; gap: 12px; }
   .pf-page-title, .pf-app .pf-name .pf-input { font-size: 20px; line-height: 28px; }
   .pf-steps-bar { flex-direction: column; gap: 0; padding: 0; }
-  .pf-step { flex: none; flex-direction: row; align-items: center; gap: 8px; min-height: 52px; padding: 8px 12px 8px 16px; border-radius: 0; }
+  .pf-step { flex: none; flex-direction: row; align-items: center; gap: 8px; min-height: 52px; padding: 8px 12px 8px 16px; border-radius: 0; justify-content: flex-start; }
   .pf-step:first-child { border-radius: 12px 12px 0 0; }
   .pf-step:last-child { border-radius: 0 0 12px 12px; }
   .pf-app .pf-step:focus-visible { outline-offset: -2px; }

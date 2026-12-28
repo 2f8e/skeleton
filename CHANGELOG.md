@@ -2,6 +2,10 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.7
+
+A page that is left open is drawn again when the day changes, and when somebody comes back to it, so "today" is always today. The parts of a record page stand in the middle of their buttons. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.6
 
 An app may be larger than a page or two: it has places with addresses, and pieces to build its pages from ("Places" and "Pieces" in `docs/PARTS.md`). All of it is optional, and an app that uses none of it looks as it did.
