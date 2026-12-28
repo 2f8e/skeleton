@@ -2,6 +2,10 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.23
+
+**Services: an app can connect to something over the network,** such as a service that sends its email. It declares each in a folder of its own, `src/services/`, and gives them as `SCREEN.services` (`docs/PARTS.md`, "Services"). Settings, Connections then has a form for each, which asks the service before it keeps a key. The skeleton makes every request: only to the hosts named, over https, with a time limit, with the keys kept in the browser and taken out of whatever comes back. `ctx.services.run()` tells apart what was refused, what never went out, and what nobody knows, so that nothing is done twice by itself. An app without services has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.22
 
 **What is for somebody else has its place.** `copyNote` in `src/parts/app.js` is said after "Download a copy", which holds everything: an app says there where to find what holds only a part. A button beside the main one of a page (`others`) can take `when(rows)`, and is only there while that is so; on a `listPage` it and `run(rows)` are given what the list shows now, with its filters. An action of `openFields` can take `always: true`, for one that changes nothing and is wanted in a read-only workspace too, and the window `size: 'wide'`. All of it is optional: an app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.

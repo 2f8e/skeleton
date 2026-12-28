@@ -1,3 +1,3 @@
 // The build rewrites these two lines for the --test-next variant. Keep their exact form.
-export const APP_VERSION = '2026.12.22'
+export const APP_VERSION = '2026.12.23'
 export const SCHEMA = 1

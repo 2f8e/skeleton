@@ -27,7 +27,7 @@ jobs:
           - part: interface
             files: browser/m8- browser/s3- browser/s5- skeleton/browser/
           - part: servers
-            files: browser/m9- browser/m10- browser/m11- browser/m12- browser/m13- browser/m14- browser/m15- browser/m16-
+            files: browser/m9- browser/m10- browser/m11- browser/m12- browser/m13- browser/m14- browser/m15- browser/m16- browser/m18-
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
