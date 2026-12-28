@@ -2,6 +2,14 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.26
+
+**Pieces that are drawn.** `createQueue` (`src/shell/queue.js`) shows what waits for somebody, one thing at a time. `figureRow`, `columnChart` and `barList` (`src/shell/charts.js`) are numbers and charts that can be read without seeing them and used without a mouse. `tile` is the letters of something on its colour, and `drawing()` draws lines between other things. `examples/list` has a page with all of them.
+
+**Something can be done once although the file is open twice.** `ctx.peers.hold(what)` takes something for one page among all tabs of the browser, and `ctx.peers.tell` and `hear` pass a word between them (`docs/PARTS.md`, "Other tabs"). What a page keeps in the browser is not enough for that: another tab may read it late, or never when the file was opened from disk. An app that sends something should take it like this.
+
+Also new: `tint()` takes a colour of the field kind `color` by its name, and there are icons for a chart, an email, a bill, several people and a wallet. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.25
 
 **A new look, light and dark, with an accent of one's own.** The ground is a neutral grey, or a neutral black in the dark. The bar and the side are panels that lie on it, and the typeface is Geist, which is in the file (30 KB, `docs/Geist-OFL.txt`). Everybody chooses light or dark and an accent, below "Colours" in the bar or in Settings: seven are there, or a colour of one's own, of which the hue is taken so that words can still be read. It is kept in the browser beside the theme.

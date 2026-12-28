@@ -2,6 +2,7 @@
 // dark (src/shell/accents.js, src/css/tokens.css). Measured as WCAG 2 does, 4.5 to 1 for words.
 import fs from 'node:fs'
 import { suite } from '../lib/assert.mjs'
+import { PALETTE } from '../../src/core/kinds.js'
 import { ACCENTS, accentColours, isAccent } from '../../src/shell/accents.js'
 import { createState } from '../../src/shell/state.js'
 
@@ -23,6 +24,7 @@ const themes = { light: day, dark: { ...day, ...block('.pf-app[data-theme="dark"
 function seen(theme, name, under) {
   const value = theme[name]
   if (/^#[0-9a-f]{6}$/.test(value)) return rgb(value)
+  if (value.startsWith('var(--pf-')) return seen(theme, value.slice(9, -1), under)
   const [r, g, b, a] = value.match(/[\d.]+/g).map(Number)
   return [r, g, b].map((v, k) => v * a + under[k] * (1 - a))
 }
@@ -61,13 +63,13 @@ for (const [name, theme] of Object.entries(themes)) {
   measure('the edge of a field', seen(theme, 'line-strong'), seen(theme, 'field'), 3)
   for (const chip of ['chip-warn', 'chip-bad', 'toast', 'green', 'yellow', 'orange', 'red', 'purple', 'blue', 'teal', 'pink', 'gray']) measure('words on ' + chip, seen(theme, 'on-' + chip), seen(theme, chip))
   for (const kind of ['ok', 'bad']) measure('the mark of a toast, ' + kind, seen(theme, 'toast-' + kind), seen(theme, 'toast'))
-  for (let k = 0; k < 7; k++) measure('what is drawn, ' + k, seen(theme, 'draw-' + k), seen(theme, 'surface'), 3)
+  for (const k of [0, 1, 2, 3, 4, 5, 6, ...PALETTE]) measure('what is drawn, ' + k, seen(theme, 'draw-' + k), seen(theme, 'surface'), 3)
   t.eq(low, [], 'in the ' + name + ' everything can be read, with every accent')
 }
 
 // Colours are in one place, or a theme would leave some of them behind.
 const loose = []
-for (const file of ['shell.css', 'places.css', 'pieces.css', 'markdown.css', 'filemenu.css', 'keys.css', 'settings.css', 'print.css']) {
+for (const file of ['shell.css', 'places.css', 'pieces.css', 'charts.css', 'markdown.css', 'filemenu.css', 'keys.css', 'settings.css', 'print.css']) {
   for (const m of text(file).matchAll(/#[0-9a-f]{3,8}\b|\brgba?\([^)]*\)|\bhsla?\([^)]*\)/gi)) if (!(file === 'pieces.css' && m[0] === '#000')) loose.push(file + ' ' + m[0]) // (the black of a mask is no colour)
 }
 t.eq(loose, [], 'no file but tokens.css names a colour')

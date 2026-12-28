@@ -10,7 +10,7 @@
 .pf-column { grid-column: 2; grid-row: 3; min-width: 0; min-height: 0; display: flex; flex-direction: column; margin-right: -12px; color: var(--pf-text); }
 .pf-sided > .pf-top > .pf-brand { position: absolute; left: 22px; top: 22px; width: 192px; }
 .pf-sided .pf-ws { flex: 1 1 auto; max-width: none; }
-.pf-count { flex: none; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--pf-accent); color: var(--pf-on-accent); font: 650 11.5px/20px var(--pf-font); text-align: center; font-variant-numeric: tabular-nums; }
+.pf-count { flex: none; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--pf-accent); color: var(--pf-on-accent); font: 650 11.5px/20px var(--pf-font); text-align: center; }
 /* ---- at the side ---- */
 .pf-side { position: relative; grid-column: 1; grid-row: 2 / -1; min-height: 0; margin: 6px 0 12px; padding: 4px 10px 12px; overflow-y: auto; scrollbar-width: none; color: var(--pf-text); }
 .pf-side .pf-page-btn { width: 100%; justify-content: flex-start; gap: 10px; height: 34px; padding: 0 10px; border-radius: 10px; color: var(--pf-muted); font-weight: 500; }

@@ -1,0 +1,89 @@
+// What is drawn (src/shell/charts.js, queue.js): figures, columns, bars, and one thing at a time. Every number stands in
+// words, for the mouse, a finger and the keyboard, and a press never does two things.
+import { suite } from '../../lib/assert.mjs'
+import { launchApp, q, settled } from '../../lib/app.mjs'
+
+const t = suite('overview')
+const b = await launchApp()
+const page = await b.open()
+const T = (name) => page.locator(q(name))
+const focus = () => page.evaluate(() => { const el = document.activeElement; return (el.dataset.test || el.localName) + (el.dataset.id ? ' ' + el.dataset.id : '') })
+const texts = (name) => T(name).evaluateAll((all) => all.filter((el) => el.getClientRects().length > 0).map((el) => el.textContent))
+const go = async (path) => {
+  await page.evaluate((to) => window.__ctx.go(to), path)
+  await settled(page)
+}
+await page.evaluate(() => window.planfile.store.tx('More', (tx) => tx.create('item', { list: 'l_2', title: 'Screws' })))
+await T('page-overview').click()
+await settled(page)
+
+// ---- figures ----
+t.eq([await texts('figure-label'), await texts('figure-value'), await texts('figure-line')], [['To do', 'Done'], ['3', '1'], ['in 2 lists']], 'a figure says what it is, how much, and something about it')
+t.eq([await page.locator('button[data-test="figure"]').count(), await T('figure').nth(1).locator('.pf-spark').locator('i').evaluateAll((all) => all.map((el) => el.style.height))], [1, ['100%', '4%']], 'only one that leads somewhere is a button, and how it went is drawn beside it')
+await T('figure').first().click()
+await settled(page)
+t.eq(await page.evaluate(() => window.__ctx.where().path), 'items/open', 'it leads to what was counted')
+await go('overview')
+
+// ---- one thing at a time ----
+const first = await T('queue-title').textContent()
+t.eq([await T('todo-count').textContent(), await T('queue-name').textContent(), await T('queue-row').count(), await T('todo').locator('.pf-tile').first().textContent()], ['3', 'Groceries', 2, 'GR'], 'the first thing is on the card with what it is about, the others are below it')
+t.eq(await T('queue-amount').textContent(), '1 of 1', 'with its amount')
+await T('queue-later').click()
+await settled(page)
+t.eq([(await T('queue-title').textContent()) !== first, await T('todo-count').textContent(), (await texts('queue-pick')).at(-1).includes(first)], [true, '3', true], 'Later puts it behind the others, and it still counts')
+await T('queue-pick').last().click()
+await settled(page)
+t.eq([await T('queue-title').textContent(), await focus(), await T('overview-page').getAttribute('data-chosen')], [first, 'queue-act', 'i_1'], 'one of the others comes onto the card, the keyboard on its button, and the page is told')
+await page.evaluate(() => {
+  const act = document.querySelector('[data-test="queue-act"]')
+  const box = act.getBoundingClientRect()
+  for (const detail of [1, 2]) act.dispatchEvent(new MouseEvent('click', { bubbles: true, detail, clientX: box.x + 5, clientY: box.y + 5 }))
+})
+await settled(page)
+t.eq([await T('todo-count').textContent(), (await T('queue-title').textContent()) !== first, await focus()], ['2', true, 'queue-act'], 'pressed twice it does one thing, the next one stands there, and the keyboard stays')
+await page.keyboard.down('Enter')
+await page.keyboard.down('Enter')
+await page.keyboard.up('Enter')
+await settled(page)
+t.eq([await T('todo-count').textContent(), await T('queue-later').isVisible(), await T('queue-others').isVisible()], ['1', false, false], 'and so does a key that is held down; the last one cannot wait for another')
+await T('queue-more').click()
+t.eq(await T('todo-change').count(), 1, 'what else can be done stands in its menu')
+await page.keyboard.press('Escape')
+
+// ---- columns and bars ----
+const said = () => T('overview-chart-said').textContent()
+t.eq([await T('chart-mark').evaluateAll((all) => all.map((el) => el.getAttribute('aria-label'))), await said()], [['Groceries: To do 0, Done 2', 'Hardware: To do 1, Done 1'], 'HardwareTo do 1Done 1'], 'every column says its numbers, and those of the last stand above')
+await T('chart-mark').first().hover()
+t.eq(await said(), 'GroceriesTo do 0Done 2', 'pointed at, another says its own')
+await T('overview-title').hover()
+t.eq(await said(), 'HardwareTo do 1Done 1', 'and then it is the last again')
+await T('chart-mark').first().focus()
+await page.keyboard.press('ArrowRight')
+t.eq(await focus(), 'chart-mark l_2', 'the arrows go from one to the next')
+t.eq(await page.locator('.pf-chart-cols > i').evaluateAll((all) => all.map((el) => el.style.height)), ['0%', '100%', '50%', '50%'], 'a column is as high as its number')
+t.eq([await texts('bar-words'), await page.locator('.pf-bar > i').evaluateAll((all) => all.map((el) => el.style.width))], [['2 of 2', '1 of 2'], ['100%', '50%']], 'a bar is as long as its part of the whole')
+t.eq(await page.locator('.pf-drawing path').evaluateAll((all) => all.map((el) => el.getAttribute('d'))), ['M0 9L100 9'], 'a drawn line is made of numbers, and nothing else gets in')
+
+// ---- all of it done ----
+await T('queue-act').click()
+await settled(page)
+t.eq([await T('todo-none').isVisible(), await T('queue-card').isVisible(), await T('overview-page').getAttribute('data-chosen'), await T('todo-count').isVisible()], [true, false, 'none', false], 'when nothing waits, it says so')
+await page.evaluate(() => window.planfile.store.undo())
+await settled(page)
+t.eq([await T('todo-none').isVisible(), await T('todo-count').textContent()], [false, '1'], 'and Undo brings it back')
+
+// ---- more than fit ----
+await page.evaluate(() => window.planfile.store.tx('Many', (tx) => { for (let k = 0; k < 9; k++) tx.create('item', { list: 'l_1', title: 'Thing ' + k }) }))
+await settled(page)
+t.eq([await T('queue-row').count(), await T('queue-rest').textContent()], [6, 'Show all 10'], 'six of the others are shown')
+await T('queue-rest').click()
+await settled(page)
+t.eq([await T('queue-row').count(), await T('queue-rest').isVisible(), (await focus()).startsWith('queue-pick')], [9, false, true], 'and all of them on asking')
+await page.setViewportSize({ width: 320, height: 640 })
+await settled(page)
+t.eq(await page.evaluate(() => [document.querySelector('.pf-page').scrollWidth <= document.querySelector('.pf-page').clientWidth, Array.from(document.querySelectorAll('.pf-queue button')).filter((el) => el.getClientRects().length && el.getBoundingClientRect().right > innerWidth).length]), [true, 0], 'on a small phone nothing sticks out')
+
+t.eq(page.errors, [], 'no error in the console')
+await b.close()
+t.done()

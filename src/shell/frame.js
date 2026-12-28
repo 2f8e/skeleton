@@ -56,6 +56,7 @@ const put = (el, text) => {
  * → the context `ctx`, which every page and module is handed:
  *   planfile, store      the engine surface and its store
  *   services             what the app connects to (src/platform/services.js)
+ *   peers                the same app in other tabs of this browser (src/platform/peers.js)
  *   state                the interface state (state.js). `page` is the address of the page on show
  *   layers               popovers, sheets, toasts and the Escape stack (popover.js)
  *   root                 the app element; `data-theme` on it is 'light' or 'dark'
@@ -114,6 +115,7 @@ export function mountFrame(planfile, root, app) {
     planfile,
     store,
     services: planfile.services,
+    peers: planfile.peers,
     state,
     layers,
     root,

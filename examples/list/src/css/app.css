@@ -10,3 +10,5 @@
 .sl-item [aria-pressed="false"] .pf-i { opacity: 0.3; }
 .sl-where { max-width: 40%; padding: 0 8px; overflow: hidden; color: var(--pf-muted); text-overflow: ellipsis; white-space: nowrap; }
 .sl-page > .pf-input { width: min(360px, 100%); }
+.sl-drawn { position: relative; }
+.sl-drawn .pf-draw-line { fill: none; stroke: var(--pf-ink); stroke-width: 1; }

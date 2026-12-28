@@ -8,6 +8,7 @@ import { mountDone } from './done.js'
 import { mountList, openItem } from './list.js'
 import { mountLists } from './lists.js'
 import { mountOpen, openItems } from './open.js'
+import { mountOverview } from './overview.js'
 
 const newList = (ctx) => openForm(ctx, {
   test: 'add-list', title: 'New list', submit: 'Add list',
@@ -47,6 +48,7 @@ export const SCREEN = {
   pages: [
     { id: 'lists', label: 'Lists', icon: 'board', mount: mountLists },
     { id: 'items', label: 'Items', icon: 'check', words: 'tasks', views: [{ id: 'open', label: 'To do', mount: mountOpen, count: (ctx) => openItems(ctx.store).length }, { id: 'done', label: 'Done', mount: mountDone }] },
+    { id: 'overview', label: 'Overview', icon: 'chart', mount: mountOverview },
   ],
   records: { list: { page: 'lists', mount: mountList } },
   make: [{ id: 'item', label: 'Item', icon: 'check', run: newItem }, { id: 'list', label: 'List', icon: 'board', run: newList }],

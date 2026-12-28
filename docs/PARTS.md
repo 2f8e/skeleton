@@ -105,18 +105,21 @@ What an app with more than a page or two is laid out with. All of it is optional
 
 The accent is somebody's own choice, as the theme is: `src/shell/accents.js` has the list and works out the colours, `ctx.state` keeps it as `accent`, and "Colours" in the bar and Settings change it. An app says which it starts with: `state: { usual: { accent: 'orange' } }`. A colour with a meaning, such as late or paid, never follows the accent. `tests/unit/s7-colours.test.mjs` measures that all of it can be read.
 
-What is worked out from a record, such as the colour of a project, goes through `tint(el, name, colour)` of `src/shell/dom.js`: a number is one of the seven colours things are drawn in, `--pf-draw-0` to `-6`.
+What is worked out from a record, such as the colour of a project, goes through `tint(el, name, colour)` of `src/shell/dom.js`: a number is one of the seven colours things are drawn in, `--pf-draw-0` to `-6`, and a colour of the field kind `color` goes by its name.
 
 ### Pieces
 
-What pages are put together from, so that a list is a list in every app. Each file says at its top what it takes. `examples/list` uses all but the last.
+What pages are put together from, so that a list is a list in every app. Each file says at its top what it takes. `examples/list` uses all but `sheet.js`.
 
 | File | What it has |
 |---|---|
 | `src/shell/listpage.js` | `listPage`, `createList`: groups, rows, filters in sight, "Show more", an empty list that says what to do. `openMenu` for a "⋯" menu, `pageHead` |
 | `src/shell/recordpage.js` | `recordPage`: what it belongs to, name, state, facts, the next step as a button, and tabs. On a phone the tabs are rows that open as pages |
 | `src/shell/forms.js` | `openForm`: a window for something new, with what is needed in sight and the rest under "More". `openFields`: one for a record that has no page of its own. `openMessage`: one that says something at length. The top of the file says what a field can be |
-| `src/shell/pieces.js` | `recordField`, `recordCheck`: change a record where it stands, without "Save". `stateMark`, `notice`, `emptyBox` |
+| `src/shell/pieces.js` | `recordField`, `recordCheck`: change a record where it stands, without "Save". `stateMark`, `notice`, `emptyBox`. `tile`: the letters of something on its colour |
+| `src/shell/queue.js` | `createQueue`: what waits for somebody, one thing at a time, with the button that does it, and the others below |
+| `src/shell/charts.js` | `figureRow`: a few numbers, each with its last months and the way to its list. `columnChart`: months side by side, read by pointing, by touch and with the arrow keys. `barList`: how much of a whole |
+| `src/shell/dom.js` | `drawing`: lines and shapes behind or between other things, given as numbers. What they mean stands in words beside them |
 | `src/shell/picker.js` | `createPicker`, `pickButton`: choose one of many by typing, or make it on the spot |
 | `src/shell/sheet.js` | `drawSheet`, `pictureSheet`: a page to print, from a list of its texts and lines with their places in points. For a preview and for print, or as a JPEG |
 
@@ -146,6 +149,10 @@ export const POST = {
 `ctx.services.run('Email', 'send', letter, { before })` gives exactly one of `ok`, `refused` (with `why`), `down` (nothing went out), `unknown` (it went out, and no answer settles it), `stopped` (`before()` gave false) and `none` (nothing is connected). **What is `unknown` is never done again without asking somebody.** `before()` is called right before the request that does it: what has to be known if the page is closed in the next moment is kept there.
 
 Keys are in the browser only. Ask for the narrowest key the service has, and say in `reach` what passes through it.
+
+### Other tabs
+
+The same file may be open twice, and what one page keeps in the browser reaches the other late, or not at all when the file was opened from disk. What must happen only once is taken first: `await ctx.peers.hold('mail:' + id)` (`src/platform/peers.js`) gives a function that gives it back, or `null` when another tab has it. It is held until the page is closed. `ctx.peers.tell(topic, value)` tells the other tabs, and `ctx.peers.hear(topic, listener)` hears them.
 
 ### Rules
 
