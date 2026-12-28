@@ -2,6 +2,10 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.22
+
+**What is for somebody else has its place.** `copyNote` in `src/parts/app.js` is said after "Download a copy", which holds everything: an app says there where to find what holds only a part. A button beside the main one of a page (`others`) can take `when(rows)`, and is only there while that is so; on a `listPage` it and `run(rows)` are given what the list shows now, with its filters. An action of `openFields` can take `always: true`, for one that changes nothing and is wanted in a read-only workspace too, and the window `size: 'wide'`. All of it is optional: an app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.21
 
 **Every move of a card from list to list is kept,** as Planfile does since 2026.12.6: the store writes a record `move` beside it. A part can ask the same for a type of its own (`traced`, `docs/PARTS.md`). The letter `e` for ids is taken now. **Where two shortcuts ask for one key, the first in `ctx.keys` has it,** so a page can take a key while it is on show. An app whose tests list the record types adds `move` to them; otherwise it has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.

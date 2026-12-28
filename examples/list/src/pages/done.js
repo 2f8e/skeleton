@@ -12,7 +12,7 @@ export function mountDone(ctx) {
     title: 'Everything finished',
     others: [
       { label: 'Print', key: 'Ctrl+P', icon: 'print', test: 'done-print', always: true, run: () => ctx.print() },
-      { label: 'As text', icon: 'download', test: 'done-text', always: true, run: () => ctx.planfile.file.downloadText('Done: ' + ctx.workspace() + '.txt', store.list('item').filter((item) => store.value(item, 'done') === true).map((item) => store.value(item, 'title')).join('\n')) },
+      { label: 'As text', icon: 'download', test: 'done-text', always: true, when: (rows) => rows.length > 0, run: (rows) => ctx.planfile.file.downloadText('Done: ' + ctx.workspace() + '.txt', rows.map((row) => row.title).join('\n')) },
     ],
     filters: [{ id: 'note', label: 'Which', usual: 'all', options: [{ id: 'all', label: 'All' }, { id: 'noted', label: 'With a note' }] }],
     read: ({ note }) => {

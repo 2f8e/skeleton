@@ -14,6 +14,8 @@ export const APP = Object.freeze({
   // Two words for sentences of the file menu and Settings: where records are seen, and what one can lose its place in.
   place: 'page', // "does not show on a page"
   holder: 'list', // "has lost the list it belongs to"
+  // Optional: what is said after "Download a copy", which holds everything. Where to find what is for somebody else.
+  copyNote: 'To hand over only what is done: Done, \u201cAs text\u201d.',
   // The note at the top of every file, for whoever opens it as text (src/core/guide.js puts it together).
   guide: Object.freeze({
     about: 'plain lists in one HTML file that saves into itself',

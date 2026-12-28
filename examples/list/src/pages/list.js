@@ -9,13 +9,16 @@ import { recordPage } from '../shell/recordpage.js'
 export function openItem(ctx, id) {
   const { store } = ctx
   openFields(ctx, id, {
-    test: 'edit-item', title: 'Item',
+    test: 'edit-item', title: 'Item', size: 'wide',
     fields: [{ field: 'title', label: 'What is to be done', keep: true, test: 'edit-item-title' }, { field: 'note', label: 'Note', long: true, test: 'edit-item-note' }, recordCheck(ctx, { id: () => id, field: 'done', label: 'Done', test: 'edit-item-done' })],
     actions: [{ label: 'Once more', icon: 'copy', test: 'edit-item-again', run: () => ctx.act('Add item', () => {
       const item = store.get(id)
       store.tx('Add item', (t) => t.create('item', { list: item.list, title: item.title }))
       ctx.sayUndo('Added once more', 'item')
-    }) }],
+    }) }, { label: 'As text', icon: 'download', test: 'edit-item-text', always: true, run: () => {
+      const item = store.get(id)
+      ctx.planfile.file.downloadText(store.value(item, 'title') + '.txt', store.value(item, 'title') + '\n' + store.value(item, 'note'))
+    } }],
     remove() {
       store.tx('Delete item', (t) => t.remove(id))
       ctx.sayUndo('Item deleted', 'item')

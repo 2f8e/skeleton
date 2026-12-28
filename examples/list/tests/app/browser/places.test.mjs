@@ -1,7 +1,8 @@
 // What the sample app is put together from: a list, a record page, a window with fields, choosing one of many, Search,
 // and going back (src/shell). Used as a person uses them, by keyboard and on a small phone.
+import { readFileSync } from 'node:fs'
 import { suite } from '../../lib/assert.mjs'
-import { launchApp, q, settled } from '../../lib/app.mjs'
+import { launchApp, q, sampleFile, settled } from '../../lib/app.mjs'
 
 const t = suite('places')
 const b = await launchApp()
@@ -230,6 +231,43 @@ const scenarios = {
     await T('message-go').tap()
     await settled(page)
     t.eq([await T('message').count(), await where(page)], [0, 'lists'], 'and its button leads on')
+    t.eq(page.errors, [], 'no error in the console')
+  },
+
+  'what can be handed over': async () => {
+    // a file that a newer version has written: it can be read and not changed
+    const newer = sampleFile(b.html).replace(/"schema":\d+/, '"schema":99')
+    for (const text of [undefined, newer]) {
+      const page = await b.open({ text, width: 320, height: 640, touch: true })
+      const T = (name) => page.locator(q(name))
+      const frozen = await page.evaluate(() => window.planfile.store.readonly)
+      t.eq(frozen, text === newer, frozen ? 'a file of a newer version is read-only' : 'a file of this version is not')
+      await page.evaluate(() => window.__ctx.go('list/l_1/items'))
+      await settled(page)
+      await T('row-open').first().tap()
+      t.eq([await T('edit-item-again').count(), await T('edit-item-text').isVisible(), await T('edit-item').getAttribute('data-size')], [frozen ? 0 : 1, true, 'wide'], 'an action of a window that changes nothing is there all the same, and a window can be a wide one')
+      const [file] = await Promise.all([page.waitForEvent('download'), T('edit-item-text').tap()])
+      t.eq([file.suggestedFilename(), await T('edit-item').count()], ['Milk.txt', 0], 'and does what it says')
+      t.eq(page.errors, [], 'no error in the console')
+    }
+    const page = await b.open()
+    const T = (name) => page.locator(q(name))
+    await page.evaluate(() => { const { store } = window.planfile; store.tx('Clear', (tx) => store.list('item').forEach((rec) => tx.update(rec.id, { done: false }))); window.__ctx.go('items/done') })
+    await settled(page)
+    t.eq([await T('done-text').isVisible(), await T('done-print').isVisible()], [false, true], 'where there is nothing to hand over, its button is not there')
+    await T('done-open').click()
+    await page.evaluate(() => { const { store } = window.planfile; store.tx('One', (tx) => tx.update(store.list('item')[0].id, { done: true })); window.__ctx.go('items/done') })
+    await settled(page)
+    t.eq(await T('done-text').isVisible(), true, 'and it is as soon as there is something')
+    await page.evaluate(() => window.planfile.store.tx('Many', (tx) => { for (let i = 0; i < 150; i++) tx.create('item', { list: 'l_1', title: 'Thing ' + i, done: true, note: i < 120 ? 'Noted' : null }) }))
+    await T('done-note-noted').click()
+    await settled(page)
+    const [text] = await Promise.all([page.waitForEvent('download'), T('done-text').click()])
+    const lines = readFileSync(await text.path(), 'utf8').split('\n')
+    t.eq([await T('row').count(), lines.length, lines[0], lines[120]], [100, 121, 'Milk', 'Thing 119'], 'it gets what the list shows: what the filter leaves, and all of that, also what stands under "Show more"')
+    await T('file-chip').click()
+    await Promise.all([page.waitForEvent('download'), T('fm-download').click()])
+    t.ok((await T('toast').last().textContent()).includes('as it is right now. To hand over only what is done'), 'whoever downloads a copy is told what to use for somebody else', await T('toast').allTextContents())
     t.eq(page.errors, [], 'no error in the console')
   },
 
