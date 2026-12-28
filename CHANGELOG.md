@@ -2,6 +2,20 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.6
+
+An app may be larger than a page or two: it has places with addresses, and pieces to build its pages from ("Places" and "Pieces" in `docs/PARTS.md`). All of it is optional, and an app that uses none of it looks as it did.
+
+- **New in `SCREEN`:** `views` in a page, `records`, `start`, `make` ("New" in the bar) and `find` (Search in the bar). `ctx` has `go`, `back` and `where`; `ctx.open` works as before.
+- **New to import:** `listpage.js`, `recordpage.js`, `forms.js`, `pieces.js` and `picker.js` in `src/shell`.
+- **New in a part:** `adds: { <type>: { <field>: kind } }` adds fields to a record type of another part, which stays as it is.
+- **Different in every app:** the page on show stands in the address after the first change of page, so Back leads to the page before and a reload stays. Back closes an open window first.
+- **Put right:** the draft of a file that was never saved is kept under the address of the file without what follows a "#". The keyboard goes to the heading of a page when what had the focus is gone.
+
+What an app has to do: a page or a view whose `id` is not a word in small letters is refused when the app starts. Nothing else.
+
+An app takes it over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.5
 
 "Merge another file" is no dead end any more, in an app that can take in another workspace.

@@ -341,6 +341,8 @@ function run() {
         [N.address, 'img.src = name'],
         [N.navigate, 'location.href = name'],
         [N.navigate, 'window.open(name)'],
+        [N.navigate, "history.pushState(null, '', name)"],
+        [N.navigate, "window.history[name](null, '', name)"],
         [N.id, 'el.id = name'],
         [N.regexp, 'const re = new RegExp(name)'],
         [N.regexp, "const re = new RegExp('^' + name + '$')"],

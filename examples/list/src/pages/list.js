@@ -1,0 +1,48 @@
+// The page of one list: a record page (src/shell/recordpage.js) with its items, and something about it beside them.
+import { h } from '../shell/dom.js'
+import { createList } from '../shell/listpage.js'
+import { recordCheck, recordField } from '../shell/pieces.js'
+import { recordPage } from '../shell/recordpage.js'
+
+export function mountList(ctx, at) {
+  const { store } = ctx
+  const items = () => store.children(at.id, 'item')
+  const open = () => items().filter((item) => store.value(item, 'done') !== true)
+  const first = () => items()[0]
+
+  function mountItems() {
+    return createList(ctx, {
+      test: 'list-items',
+      read: () => ({ groups: [{ id: 'all', rows: items().map((item) => ({ id: item.id, title: store.value(item, 'title'), done: store.value(item, 'done') === true, open: () => ctx.go('items/' + (store.value(item, 'done') ? 'done' : 'open')) })) }] }),
+      empty: () => ({ title: 'This list is empty', actions: [{ label: 'New item', test: 'list-new-item', icon: 'plus', run: () => ctx.hooks.openMake() }] }),
+    })
+  }
+  /** The first item, as fields that are changed where they stand. */
+  function mountFirst() {
+    const id = () => (first() ? first().id : '')
+    const note = recordField(ctx, { id, field: 'note', label: 'Note of the first item', long: true, test: 'first-note' })
+    const when = recordField(ctx, { id, field: 'doneAt', label: 'Done in the year', test: 'first-year', read: (text) => (/^\d{2}(\d{2})?$/.test(text.trim()) ? { value: (text.trim().length === 2 ? '20' : '') + text.trim() + '-01-01T00:00:00.000Z' } : { problem: 'A year, such as 2027' }), show: (value) => value.slice(0, 4) })
+    const done = recordCheck(ctx, { id, field: 'done', label: 'Done', test: 'first-done' })
+    const parts = [note, when, done]
+    return { el: h('div', { class: 'pf-card pf-stack' }, parts.map((part) => part.el)), paint: () => parts.forEach((part) => part.paint()) }
+  }
+  return recordPage(ctx, at, {
+    test: 'list-page',
+    what: 'list',
+    name: 'name',
+    up: () => ({ label: 'Lists', path: 'lists' }),
+    state: () => (items().length && !open().length ? { word: 'All done', tone: 'good' } : null),
+    facts: () => [{ icon: 'check', text: open().length + ' to do' }],
+    next: () => (open().length ? { text: 'Next: ' + store.value(open()[0], 'title'), actions: [{ label: 'Mark it done', test: 'next-done', run: () => ctx.act('Mark item done', () => store.tx('Mark item done', (t) => t.update(open()[0].id, { done: true }))) }] } : null),
+    tabs: [
+      { id: 'items', label: 'Items', state: () => ({ word: items().length + ' in all' }), mount: mountItems },
+      { id: 'first', label: 'First item', mount: mountFirst },
+      { id: 'about', label: 'About', aside: true, mount: () => ({ el: h('div', { class: 'pf-card', test: 'list-about' }, 'A list of the sample app.'), paint() {} }) },
+    ],
+    first: () => 'items',
+    menu: (rec) => [{ label: 'Delete list', icon: 'trash', danger: true, test: 'list-page-delete', run: () => ctx.act('Delete list', () => {
+      store.tx('Delete list', (t) => t.remove(rec.id))
+      ctx.sayUndo('List deleted', 'list')
+    }) }],
+  })
+}

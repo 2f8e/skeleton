@@ -50,6 +50,7 @@ A part is a declaration. The code in `src/core` acts on it and knows no type by 
 | --- | --- |
 | `types` | `{ prefix, parent, ordered, fields }` by type. `prefix`: the first letter of its ids, one that no other type has (`w` and `x` are taken). `parent`: the field that names its container, or null. `ordered`: it has a place among its siblings (`pos`) |
 | `workspace`, `settings` | fields and settings of the workspace itself |
+| `adds` | fields added to a type of another part: `{ <type>: { <field>: kind } }`. That part stays as it is |
 | `contains` | what is deleted with a record: type → [[type, field], …] |
 | `numbered` | types that get a number of their own; two devices that gave the same one are put right |
 | `expiring` | types deleted some days after a mark was set |
@@ -65,11 +66,36 @@ A new field or type needs no new schema: older versions keep what they do not kn
 
 ## The screen: `src/pages/index.js`
 
-`SCREEN = { pages, tabs, features, state, diagnostics }`. `src/shell/frame.js` says what each is, and what is in the context `ctx` that every page is handed. A page is `mount(ctx)` → `{ el, paint(), leave() }`. With one page there is no way to choose. With several they are in the bar, on a phone at the lower edge.
+`SCREEN = { pages, records, start, make, find, tabs, features, state, diagnostics }`. `src/shell/frame.js` says what each is, and what is in the context `ctx` that every page is handed. A page is `mount(ctx)` → `{ el, paint(), leave() }`. With one page there is no way to choose. With several they are in the bar, on a phone at the lower edge.
 
 `tabs` are the pages of Settings, from `src/shell/settingspages.js`, with those of the app put where they belong. `workspaceTab(more)` takes further rows for "Workspace".
 
 `src/shell/rows.js` has what nearly every page needs: rows that stay the same element while their record is shown, and the keyboard's place on the page.
+
+### Places
+
+What an app with more than a page or two is laid out with. All of it is optional: an app that declares only `pages` with `mount` looks as it always did. `src/shell/places.js` has the addresses, `src/shell/frame.js` what the browser does with them.
+
+- **A page with `views`** instead of `mount`: `views: [{ id, label, mount, count, words }]`. As soon as one page has views, all pages stand at the side with their views beneath them, so that nothing has to be opened to be seen. On a phone the pages are at the lower edge, five at the most, and the views above the page. `count(ctx)` is the number beside a name; `words` are other names that Search finds it by.
+- **A record with a page of its own:** `records: { <type>: { page, mount(ctx, at) } }`. `page` is the page it belongs to.
+- **Addresses:** `#/page`, `#/page/view`, `#/type/id`, `#/type/id/tab`. `ctx.go(path)` goes there, `ctx.back(path)` goes back, `ctx.where()` says where we are. Back closes a window that is open first. It finds the page as it was left: how far it was scrolled, and what had the focus. A deleted record says so in its place, and can be brought back there. An address holds ids and never a name, for browsers keep a history of addresses.
+- **`start`** is the address the app opens with. Without it, it is the page that was looked at last.
+- **New:** `make: [{ id, label, icon, can, run(ctx, about) }]` puts a button "New" into the bar, on every page, and the key `n`. `about` is the record on show: what is new belongs to it where it can.
+- **Search:** `find: { <type>: { fields, title, line, path, more, all, icon } }` puts the field into the bar, and the key `/`. It finds the pages of the app as well.
+
+### Pieces
+
+What pages are put together from, so that a list is a list in every app. Each file says at its top what it takes. `examples/list` uses them all.
+
+| File | What it has |
+|---|---|
+| `src/shell/listpage.js` | `listPage`, `createList`: groups, rows, filters in sight, "Show more", an empty list that says what to do. `openMenu` for a "⋯" menu, `pageHead` |
+| `src/shell/recordpage.js` | `recordPage`: what it belongs to, name, state, facts, the next step as a button, and tabs. On a phone the tabs are rows that open as pages |
+| `src/shell/forms.js` | `openForm`: a window for something new, with what is needed in sight and the rest under "More" |
+| `src/shell/pieces.js` | `recordField`, `recordCheck`: change a record where it stands, without "Save". `stateMark`, `notice`, `emptyBox` |
+| `src/shell/picker.js` | `createPicker`, `pickButton`: choose one of many by typing, or make it on the spot |
+
+What exists is changed where it stands; only what is new has a window. A page that uses them has its `h1` with `tabindex="-1"`: that is where the keyboard goes when a page opens, and when what had the focus is gone.
 
 ### Rules
 

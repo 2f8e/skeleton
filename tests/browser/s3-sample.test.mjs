@@ -23,7 +23,7 @@ const run = (file) => new Promise((done) => {
   child.stderr.on('data', (part) => (out += part))
   child.on('close', (code) => done({ code, out }))
 })
-await Promise.all(['tests/skeleton/browser/frame.test.mjs', 'tests/skeleton/browser/file.test.mjs', 'tests/app/browser/lists.test.mjs'].map(async (file) => {
+await Promise.all(['tests/skeleton/browser/frame.test.mjs', 'tests/skeleton/browser/file.test.mjs', 'tests/app/browser/lists.test.mjs', 'tests/app/browser/places.test.mjs'].map(async (file) => {
   const { code, out } = await run(file)
   const lines = out.split('\n')
   const good = lines.filter((line) => line.startsWith('ok')).length

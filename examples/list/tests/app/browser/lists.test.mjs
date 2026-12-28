@@ -33,7 +33,7 @@ await page.keyboard.press('Enter')
 await settled(page)
 t.ok(await page.evaluate(() => window.planfile.store.value(window.planfile.store.get('i_1'), 'title').includes('X')), 'Enter keeps the new title')
 
-await T('page-open').click()
+await T('page-items').click()
 await settled(page)
 t.eq([(await titles()).length, await T('item-list').first().textContent()], [4, 'Groceries'], 'the other page has what is not done, with the name of its list')
 await T('item-done').first().focus()

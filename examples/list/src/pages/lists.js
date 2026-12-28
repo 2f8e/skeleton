@@ -28,11 +28,12 @@ export function mountLists(ctx) {
 
   function listBox({ id }) {
     const name = h('h2', { test: 'list-name' })
+    const open = button('Open', { class: 'pf-btn pf-quiet', test: 'list-open', onclick: () => ctx.go('list/' + id) })
     const items = h('ul', { class: 'sl-items', test: 'items' })
     const add = adder('New item', 'new-item', (title) => ctx.act('Add item', () => store.tx('Add item', (t) => t.create('item', { list: id, title }))))
     const away = button('', { class: 'pf-icon-btn', test: 'list-delete', icon: 'x', label: 'Delete this list', onclick: () => removeList(id) })
     return {
-      el: h('section', { class: 'sl-list', test: 'list', id }, h('header', { class: 'sl-head' }, name, away), items, add),
+      el: h('section', { class: 'sl-list', test: 'list', id }, h('header', { class: 'sl-head' }, name, open, away), items, add),
       paint(list) {
         name.textContent = store.value(list, 'name') || 'Unnamed list'
         rows.arrange(items, store.children(id, 'item').map((item) => rows.of(item, row)))

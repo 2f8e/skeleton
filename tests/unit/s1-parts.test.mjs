@@ -58,6 +58,15 @@ clash({ types: { workspace: { ...room, prefix: 'q' } } }, 'record type "workspac
 clash({ settings: { purgeDays: 1 } }, 'setting "purgeDays"', 'nor a setting of the engine')
 clash({ workspace: { settings: bool } }, 'workspace field "settings"', 'nor a field of the workspace')
 
+// ---- fields added to the type of another part ----
+const wider = joinParts([PLACES, { name: 'more', adds: { room: { floor: str }, thing: { seen: bool } } }])
+t.eq([Object.keys(wider.types.room.fields), Object.keys(wider.types.thing.fields)], [['name', 'floor'], ['room', 'name', 'old', 'seen']], 'a part adds fields to a type of another part')
+t.eq(Object.keys(PLACES.types.room.fields), ['name'], 'and the other part stays as it is')
+t.eq(Object.keys(joinParts([{ name: 'more', adds: { room: { floor: str } } }, PLACES]).types.room.fields), ['name', 'floor'], 'whichever of the two comes first')
+clash({ adds: { room: { name: str } } }, 'field of room "name"', 'a field that is there already is refused')
+clash({ adds: { cellar: { name: str } } }, '"cellar", which no part has', 'and a type that is not there')
+clash({ adds: { workspace: { motto: str } } }, '"workspace", which has a key of its own', 'and the workspace, whose fields have a key of their own')
+
 // ---- the engine names no type ----
 const NAMES = Object.keys(TYPES).filter((type) => type !== 'workspace')
 // `link` and `list` are also words the code uses for itself: how a file is taken on, and a function of the store.
