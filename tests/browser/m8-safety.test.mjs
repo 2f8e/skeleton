@@ -78,7 +78,7 @@ function installPage() {
   const FORBIDDEN = new Set(['script', 'img', 'image', 'picture', 'iframe', 'frame', 'frameset', 'object', 'embed', 'applet', 'link', 'style', 'base', 'meta', 'video', 'audio', 'source', 'track', 'math', 'template', 'portal', 'marquee', 'noscript', 'title', 'head', 'body', 'html', 'area', 'map', 'slot', 'canvas', 'dialog', 'details', 'summary', 'foreignobject', 'use', 'animate', 'set'])
   const ATTRS = new Set(['class', 'title', 'type', 'role', 'tabindex', 'hidden', 'inert', 'disabled', 'checked', 'value', 'placeholder', 'maxlength', 'min', 'max', 'step', 'rows', 'autocomplete', 'spellcheck', 'accept', 'start', 'datetime', 'lang', 'dir', 'draggable', 'enterkeyhint', 'inputmode', 'wrap', 'readonly', 'multiple', 'selected', 'autocapitalize', 'autocorrect'])
   const STYLE_PROPS = new Set(['height', 'width', 'top', 'left', 'border-bottom-width', 'max-height', 'transform', 'margin-top', 'overflow', 'overflow-x', 'overflow-y', 'display', 'visibility'])
-  const INPUT_TYPES = new Set(['text', 'checkbox', 'date', 'time', 'file', 'search', 'radio'])
+  const INPUT_TYPES = new Set(['text', 'checkbox', 'date', 'time', 'file', 'search', 'radio', 'color'])
   const OWN_IDS = new Set(['planfile-app', 'planfile-css', 'planfile-data', 'planfile-js'])
   const note = (what, el) => {
     const where = el && el.getAttribute ? '<' + el.localName + (el.getAttribute('data-test') ? ' data-test="' + esc(el.getAttribute('data-test')) + '"' : '') + '>' : ''
@@ -113,7 +113,7 @@ function installPage() {
       return
     }
     if (name === 'style') {
-      for (let i = 0; i < el.style.length; i++) if (!STYLE_PROPS.has(el.style[i])) note('an inline style ' + esc(el.style[i]), el)
+      for (let i = 0; i < el.style.length; i++) if (!STYLE_PROPS.has(el.style[i]) && !(/^--pf-[a-z-]+$/.test(el.style[i]) && /^(#[0-9a-f]{6}|var\(--pf-draw-[0-6]\))$/.test(el.style.getPropertyValue(el.style[i]).trim()))) note('an inline style ' + esc(el.style[i]), el)
       if (/url\(|expression|javascript|@import|behavior/i.test(value)) note('an inline style with an address or code: ' + esc(value), el)
       return
     }

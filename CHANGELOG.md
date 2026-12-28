@@ -2,6 +2,20 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.25
+
+**A new look, light and dark, with an accent of one's own.** The ground is a neutral grey, or a neutral black in the dark. The bar and the side are panels that lie on it, and the typeface is Geist, which is in the file (30 KB, `docs/Geist-OFL.txt`). Everybody chooses light or dark and an accent, below "Colours" in the bar or in Settings: seven are there, or a colour of one's own, of which the hue is taken so that words can still be read. It is kept in the browser beside the theme.
+
+What an app has to do:
+
+- It starts plain. `state: { usual: { accent: 'orange' } }` in `SCREEN` gives it another accent to start with.
+- Its own styles name no colour but by the tokens (`src/css/tokens.css`). New: `--pf-panel` with `--pf-shadow-panel` for a card on the ground, `--pf-primary` with `--pf-on-primary` for the main button, `--pf-draw-0` to `-6` for projects and charts, `--pf-late`, `--pf-r-panel`. `--pf-quiet-board` is gone: `--pf-muted` does it. What lies on the ground is dark in the light theme now, so a white focus ring or white words of its own have to go.
+- `icon` of a view stands beside its name at the side. A page with views is the heading above them; on a phone its button has the sum of their numbers.
+- `moved: { 'projects/leads': 'sales/leads' }` keeps the old addresses of an app that is laid out anew.
+- `tint(el, name, colour)` of `dom.js` is the one way to give an element a colour that is worked out.
+
+Then take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.24
 
 **The button of a form can say what will happen.** `submit` of `openForm` can be a function of what was chosen. A field of the kind `own` shows something between the others, such as what is about to be sent, and `size: 'wide'` gives it room. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.

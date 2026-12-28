@@ -282,7 +282,7 @@ const scenarios = {
     await T('view-items-done').click()
     await page.evaluate(() => { const { store } = window.planfile; store.tx('Clear', (tx) => store.list('item').forEach((rec) => tx.update(rec.id, { done: false }))) })
     await settled(page)
-    t.eq([await T('none').isVisible(), await page.locator('.pf-side .pf-count').textContent()], [true, '3'], 'an empty list says what belongs there, and the side counts what is to do')
+    t.eq([await T('none').isVisible(), await page.locator('.pf-side .pf-count:visible').textContent()], [true, '3'], 'an empty list says what belongs there, and the side counts what is to do')
     await T('done-open').click()
     await settled(page)
     t.eq(await where(page), 'items/open', 'with a button that leads on')

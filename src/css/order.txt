@@ -1,4 +1,5 @@
 base.css
+font.css
 tokens.css
 shell.css
 places.css

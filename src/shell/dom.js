@@ -31,6 +31,8 @@ const ICONS = {
   sun: 'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
   moon: 'M20 14.5A8 8 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5z',
   screen: 'M4 5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 20h8M12 16v4',
+  palette: 'M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2.2-.6-1.5.3-2.8 1.9-2.8H18a3 3 0 0 0 3-3.2C20.7 7 16.8 3 12 3zM7.5 12h.01M9.5 7.8h.01M14.5 7.5h.01',
+  home: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z',
   pen: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
   up: 'M6 15l6-6 6 6',
   left: 'M15 6l-6 6 6 6',
@@ -109,6 +111,16 @@ export function icon(name) {
   path.setAttribute('d', ICONS[name] || (typeof name === 'string' && name.charAt(0) === 'M' ? name : ICONS.dot))
   svg.append(path)
   return svg
+}
+
+/**
+ * Give `el` a colour of its own as `--pf-<name>`, for the style sheets to use: '#rrggbb', or a number for one of the
+ * colours things are drawn in (--pf-draw-0 to -6). Anything else takes it away again. This is the one place where a
+ * style is set from something that is no number, and nothing but a colour gets through.
+ */
+export function tint(el, name, colour) {
+  const value = Number.isInteger(colour) && colour >= 0 ? 'var(--pf-draw-' + (colour % 7) + ')' : /^#[0-9a-f]{6}$/.test(colour) ? colour : ''
+  el.style.setProperty('--pf-' + name, value)
 }
 
 /** A button. `opts`: `{ test, class, icon, label (aria-label and tooltip of an icon-only button), title, onclick, … }`; other keys become attributes. */

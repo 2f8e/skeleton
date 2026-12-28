@@ -36,6 +36,14 @@ t.ok(wrong({ pages: [{ id: 'a' }, { id: 'a' }] }).includes('address "a"'), 'two 
 t.ok(wrong({ pages: [{ id: 'job' }], records: { job: {} } }).includes('address "job"'), 'and a page called as a record type')
 t.ok(wrong({ pages: [{ id: 'a', views: [{ id: 'x' }, { id: 'x' }] }] }).includes('view "x" twice'), 'and two views with one name')
 
+// An app that was laid out anew: bookmarks, the history of the browser and what was open last still lead somewhere.
+const NEW = { ...APP, moved: { home: 'today', 'jobs/leads': 'jobs/open', work: 'jobs/done' } }
+const now = (text) => (placeOf(NEW, text) || { path: null }).path
+t.eq([now('home'), now('jobs/leads'), now('work/list'), now('jobs/done'), now('jobs/other')], ['today', 'jobs/open', 'jobs/done/list', 'jobs/done', null], 'a place that was moved is found where it was, with what follows it')
+t.eq([wrong(NEW), now('constructor')], ['', null], 'and nothing else is')
+t.ok(wrong({ ...APP, moved: { home: 'gone' } }).includes('no place of the app'), 'moved to nowhere is refused')
+t.ok(wrong({ ...APP, moved: { 'jobs/open': 'today' } }).includes('still a place'), 'and so is one that is still there')
+
 const look = (words, text) => rank(wordsOf(words), text)
 t.eq([look('acm', 'Acme Ltd'), look('ltd', 'Acme Ltd'), look('cme', 'Acme Ltd'), look('acme gone', 'Acme Ltd'), look('', 'Acme')], [3, 2, 1, 0, 0], 'the beginning counts most, then the beginning of a word, then any part')
 t.eq([look('zoe', 'Zo\u00eb'), look('ZO\u00cb', 'zoe'), look('x', null)], [3, 3, 0], 'without accents and capitals')
