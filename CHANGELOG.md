@@ -2,6 +2,18 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.10
+
+An app can take over a part of another app, and a page can be printed or give a text to another program.
+
+- **Parts from other apps:** `node tools/skeleton.mjs take <part> --from <app>` puts the files of a part in place, unchanged and with a checksum of each in `parts.json`. The app it is written in lists them there. `check` and the tests find an edit ("Parts from other apps" in `docs/PARTS.md`).
+- **Styles of a part** lie in `src/css/parts/` and come before `app.css`.
+- **Print:** `ctx.print()`, and the browser's own menu: a page is drawn whole, light, and without bars and buttons.
+- **`planfile.file.downloadText(name, text, type)`** hands the browser a text, such as a CSV file.
+- **Pieces:** `others` beside the main action of a page; in `openFields`, `actions` and any piece as a field; in `openForm`, a field that `follows` another and offers what fits it; `always` for a `pickButton` that changes nothing; `open` for what Search finds and has no page; the icons `play`, `stop` and `print`; `ctx.hooks.titleMark()` for a word in front of the title of the tab.
+
+An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.
+
 ## 2026.12.9
 
 On a phone, the last button of a page can be scrolled clear of a message that offers Undo. An app has nothing to do but take the new version over with `node tools/skeleton.mjs update --from <folder of the skeleton>`.

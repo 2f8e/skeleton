@@ -5,24 +5,33 @@ import { createList } from '../shell/listpage.js'
 import { recordCheck, recordField } from '../shell/pieces.js'
 import { recordPage } from '../shell/recordpage.js'
 
-export function mountList(ctx, at) {
+/** An item has no page of its own: this window is where it is changed. */
+export function openItem(ctx, id) {
   const { store } = ctx
-  const items = () => store.children(at.id, 'item')
-  const open = () => items().filter((item) => store.value(item, 'done') !== true)
-  const first = () => items()[0]
-
-  const openItem = (id) => openFields(ctx, id, {
+  openFields(ctx, id, {
     test: 'edit-item', title: 'Item',
-    fields: [{ field: 'title', label: 'What is to be done', keep: true, test: 'edit-item-title' }, { field: 'note', label: 'Note', long: true, test: 'edit-item-note' }],
+    fields: [{ field: 'title', label: 'What is to be done', keep: true, test: 'edit-item-title' }, { field: 'note', label: 'Note', long: true, test: 'edit-item-note' }, recordCheck(ctx, { id: () => id, field: 'done', label: 'Done', test: 'edit-item-done' })],
+    actions: [{ label: 'Once more', icon: 'copy', test: 'edit-item-again', run: () => ctx.act('Add item', () => {
+      const item = store.get(id)
+      store.tx('Add item', (t) => t.create('item', { list: item.list, title: item.title }))
+      ctx.sayUndo('Added once more', 'item')
+    }) }],
     remove() {
       store.tx('Delete item', (t) => t.remove(id))
       ctx.sayUndo('Item deleted', 'item')
     },
   })
+}
+
+export function mountList(ctx, at) {
+  const { store } = ctx
+  const items = () => store.children(at.id, 'item')
+  const open = () => items().filter((item) => store.value(item, 'done') !== true)
+  const first = () => items()[0]
   function mountItems() {
     return createList(ctx, {
       test: 'list-items',
-      read: () => ({ groups: [{ id: 'all', rows: items().map((item) => ({ id: item.id, title: store.value(item, 'title'), done: store.value(item, 'done') === true, open: () => openItem(item.id) })) }] }),
+      read: () => ({ groups: [{ id: 'all', rows: items().map((item) => ({ id: item.id, title: store.value(item, 'title'), done: store.value(item, 'done') === true, open: () => openItem(ctx, item.id) })) }] }),
       empty: () => ({ title: 'This list is empty', actions: [{ label: 'New item', test: 'list-new-item', icon: 'plus', run: () => ctx.hooks.openMake() }] }),
     })
   }

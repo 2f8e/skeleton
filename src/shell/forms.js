@@ -11,7 +11,8 @@ import { grow, recordField } from './pieces.js'
  *   fields     [{ id, label, kind, value, … }]. Kinds:
  *                text (the usual one) and long, with `placeholder`, `type`, `mode`
  *                smart  read(text) → { value } or { problem }, show(value): it says what it understood while somebody types
- *                pick   the options of createPicker (picker.js)
+ *                pick   the options of createPicker (picker.js). options(values) is told what the other fields hold;
+ *                       `follows`: the id of a field; when that changes, what was picked here no longer holds
  *                choice options: [{ id, label }], one of a few, all in sight
  *                check  a tick box
  *              `required`: the words that ask for it when it is missing. `more: true`: under "More"
@@ -32,8 +33,9 @@ export function openForm(ctx, opts) {
     const frame = (control, extra) => h('label', { class: 'pf-field' }, h('span', { class: 'pf-field-label' }, field.label), control, extra, wrong)
     const kind = field.kind || 'text'
     if (kind === 'pick') {
-      const picker = createPicker(ctx, { ...field, test, onPick: () => refresh(one) })
+      const picker = createPicker(ctx, { ...field, options: () => field.options(values()), test, onPick: () => refresh(one) })
       one.input = picker.input
+      one.drop = () => picker.set(null)
       one.value = picker.value
       one.el = h('div', { class: 'pf-field' }, h('span', { class: 'pf-field-label', 'aria-hidden': 'true' }, field.label), picker.el, wrong)
     } else if (kind === 'choice') {
@@ -101,6 +103,7 @@ export function openForm(ctx, opts) {
     if (one) tell(one, '')
     if (one && one.say) one.say()
     failed.hidden = true
+    if (one) for (const each of made) if (each.field.follows === one.field.id) each.drop()
     const now = values()
     for (const each of made) if (each.field.when) each.el.hidden = !each.field.when(now)
   }
@@ -164,12 +167,13 @@ export function openForm(ctx, opts) {
  * A window with the fields of one record that has no page of its own, changed where they stand and saved at once. It
  * closes when the record goes, whoever deleted it. `opts`:
  *   test, title
- *   fields    those of recordField (pieces.js), without id
+ *   fields    those of recordField (pieces.js), without id, or anything that is { el, paint() } already
+ *   actions   optional: [{ label, icon, test, run }], what else can be done with it. The window closes first
  *   remove()  optional: delete the record, behind the button "Delete". It is one step of undo and offers it (sayUndo)
  * → the sheet
  */
 export function openFields(ctx, id, opts) {
-  const made = opts.fields.map((field) => recordField(ctx, { id: () => id, ...field }))
+  const made = opts.fields.map((field) => (field.el ? field : recordField(ctx, { id: () => id, ...field })))
   let off = () => {}
   const sheet = ctx.layers.sheet(
     (body, close) => {
@@ -177,7 +181,11 @@ export function openFields(ctx, id, opts) {
         close()
         ctx.act('Delete', opts.remove)
       } })
-      fill(sheetFrame(body, close, opts.title), h('div', { class: 'pf-stack' }, made.map((one) => one.el)), h('div', { class: 'pf-form-foot pf-form-ends' }, button('Close', { class: 'pf-btn pf-primary', test: opts.test + '-close', onclick: () => close() }), gone))
+      const others = ctx.frozen() ? [] : (opts.actions || []).map((one) => button(one.label, { class: 'pf-btn', test: one.test, icon: one.icon, onclick: () => {
+        close()
+        one.run()
+      } }))
+      fill(sheetFrame(body, close, opts.title), h('div', { class: 'pf-stack' }, made.map((one) => one.el)), others.length > 0 && h('div', { class: 'pf-form-foot pf-form-others' }, others), h('div', { class: 'pf-form-foot pf-form-ends' }, button('Close', { class: 'pf-btn pf-primary', test: opts.test + '-close', onclick: () => close() }), gone))
     },
     { test: opts.test, label: opts.title, size: 'small', focus: 'textarea, input', onClose: () => off() },
   )

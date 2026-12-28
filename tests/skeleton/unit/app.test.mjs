@@ -7,7 +7,7 @@ import { sampleFile, tool } from '../../lib/app.mjs'
 import { N, audit, source } from '../../lib/source-audit.mjs'
 import { CALLBACKS, SAMPLE } from '../../app/sample.mjs'
 import { buildHtml } from '../../../tools/build.mjs'
-import { compare } from '../../../tools/skeleton.mjs'
+import { compare, compareParts } from '../../../tools/skeleton.mjs'
 import { COMMANDS, HELP } from '../../../src/commands/index.js'
 import { extractDataText, extractParts, locateDataBlock, parseDataText } from '../../../src/core/format.js'
 import { GUIDE } from '../../../src/core/guide.js'
@@ -34,6 +34,7 @@ t.eq(extractParts(html).app, APP.app, 'a built file says which app it holds')
 // ---- the copy of the skeleton ----
 const copy = compare(ROOT)
 t.eq(copy && [copy.changed, copy.missing, copy.added], copy && [[], [], []], 'the files of the skeleton are as it gave them (tools/skeleton.mjs check)')
+t.eq(compareParts(ROOT), [], 'and so are the parts taken from other apps')
 
 // ---- the record types ----
 const kinds = TYPE_ORDER.filter((type) => type !== 'workspace')

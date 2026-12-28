@@ -10,6 +10,10 @@ export function mountDone(ctx) {
   return listPage(ctx, {
     test: 'done',
     title: 'Done',
+    others: [
+      { label: 'Print', icon: 'print', test: 'done-print', always: true, run: () => ctx.print() },
+      { label: 'As text', icon: 'download', test: 'done-text', always: true, run: () => ctx.planfile.file.downloadText('Done: ' + ctx.workspace() + '.txt', store.list('item').filter((item) => store.value(item, 'done') === true).map((item) => store.value(item, 'title')).join('\n')) },
+    ],
     filters: [{ id: 'note', label: 'Which', usual: 'all', options: [{ id: 'all', label: 'All' }, { id: 'noted', label: 'With a note' }] }],
     read: ({ note }) => {
       const groups = store.list('list').map((list) => {

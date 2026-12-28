@@ -14,7 +14,7 @@ const t = suite('m5-boot')
 const SURFACE = {
   top: ['version', 'build', 'schema', 'store', 'file', 'core', 'journal', 'on'],
   store: ['get', 'list', 'children', 'tx', 'undo', 'redo', 'canUndo', 'canRedo', 'subscribe', 'version', 'data', 'problems', 'orphans', 'adoptOrphans', 'maintain', 'repairNumbers'],
-  file: ['status', 'link', 'pickAndLink', 'reconnect', 'unlink', 'open', 'saveNow', 'saveAs', 'newWorkspace', 'downloadCopy', 'mergeFrom', 'overwrite', 'updateApp', 'snapshots', 'restoreSnapshot', 'restoreDraft', 'discardDraft'],
+  file: ['status', 'link', 'pickAndLink', 'reconnect', 'unlink', 'open', 'saveNow', 'saveAs', 'newWorkspace', 'downloadCopy', 'downloadText', 'mergeFrom', 'overwrite', 'updateApp', 'snapshots', 'restoreSnapshot', 'restoreDraft', 'discardDraft'],
   core: ['mergeData', 'adoptExternal', 'diffData', 'keyBetween', 'parseDataText', 'serializeData', 'renderFile', 'extractDataText'],
 }
 const FILE_METHODS = SURFACE.file.filter((name) => name !== 'status')

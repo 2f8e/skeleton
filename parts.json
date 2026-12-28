@@ -1,0 +1,7 @@
+{
+ "gives": {
+  "board": [
+   "src/parts/board.js"
+  ]
+ }
+}

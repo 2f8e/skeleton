@@ -77,4 +77,43 @@ t.eq([readFileSync(join(app, 'src', 'core', 'clock.js'), 'utf8').endsWith('// ne
 t.ok(readFileSync(join(app, 'src', 'parts', 'app.js'), 'utf8').endsWith('// this one is the app\u2019s\n') && existsSync(join(app, 'src', 'pages', 'lists.js')), 'and nothing of the app was touched')
 t.eq([tool(app, 'check').code, tool(ROOT, 'update', '--from', next).code, tool(app, 'update', '--from', app).code], [0, 1, 1], 'the copy is unchanged again; the skeleton itself is never updated like this, nor an app from an app')
 
+// ---- take ----
+{
+  const [giver, taker] = [join(temp, 'giver'), join(temp, 'taker')]
+  for (const dir of [giver, taker]) t.eq(tool(ROOT, 'new', dir).code, 0, 'an app to try it with')
+  const put = (dir, path, text) => {
+    mkdirSync(dirname(join(dir, path)), { recursive: true })
+    writeFileSync(join(dir, path), text)
+  }
+  const gives = (...paths) => put(giver, 'parts.json', JSON.stringify({ gives: { hours: paths } }))
+  const text = (path) => (existsSync(join(taker, path)) ? readFileSync(join(taker, path), 'utf8') : null)
+  put(giver, 'src/parts/hours.js', 'export const HOURS = 1\n')
+  put(giver, 'src/css/parts/hours.css', '.hours { color: red; }\n')
+  gives('src/parts/hours.js', 'src/css/parts/hours.css')
+  t.eq([tool(taker, 'take', 'days', '--from', giver).code, tool(taker, 'take', 'hours', '--from', giver).code, text('src/parts/hours.js'), tool(taker, 'check').code], [1, 0, 'export const HOURS = 1\n', 0], 'a part of another app is taken over, when it gives one of that name')
+  t.eq(node(taker, 'tools/build.mjs').code, 0, 'and the app builds')
+  const css = readFileSync(join(taker, 'dist', 'list.html'), 'utf8')
+  t.ok(css.includes('.hours { color: red; }') && css.indexOf('.hours {') < css.indexOf(readFileSync(join(taker, 'src/css/app.css'), 'utf8').split('\n').find((line) => line.startsWith('.')).slice(0, 12)), 'the styles that came along are in it, before the app\u2019s own')
+  put(taker, 'src/parts/hours.js', 'export const HOURS = 2\n')
+  put(giver, 'src/parts/hours.js', 'export const HOURS = 3\n')
+  const seen = tool(taker, 'check')
+  t.ok(seen.code === 1 && seen.out.includes('changed  src/parts/hours.js') && node(taker, 'tests/skeleton/unit/app.test.mjs').code !== 0, 'an edit of the copy is found, by check and by the tests', seen.out)
+  t.eq([tool(taker, 'take', 'hours', '--from', giver).code, text('src/parts/hours.js')], [1, 'export const HOURS = 2\n'], 'and is not lost by taking it over again')
+  put(taker, 'src/parts/hours.js', 'export const HOURS = 1\n')
+  put(giver, 'src/pages/hours.js', 'export const PAGE = 1\n')
+  gives('src/parts/hours.js', 'src/pages/hours.js')
+  t.eq([tool(taker, 'take', 'hours', '--from', giver).code, text('src/parts/hours.js'), text('src/pages/hours.js'), text('src/css/parts/hours.css')], [0, 'export const HOURS = 3\n', 'export const PAGE = 1\n', null], 'newer files come, new ones too, and what the part no longer has is gone')
+  put(giver, 'src/pages/mine.js', 'theirs\n')
+  put(taker, 'src/pages/mine.js', 'mine\n')
+  const no = (...paths) => {
+    gives(...paths)
+    return tool(taker, 'take', 'hours', '--from', giver).code
+  }
+  t.eq([no('src/pages/mine.js'), text('src/pages/mine.js'), no('src/core/store.js'), no('src/pages/../../x.js'), no('src/pages/none.js'), text('src/parts/hours.js')], [1, 'mine\n', 1, 1, 1, 'export const HOURS = 3\n'], 'a file the app has of its own is never replaced, nor one of the skeleton; then nothing is')
+  put(giver, 'skeleton.json', JSON.stringify({ ...JSON.parse(readFileSync(join(giver, 'skeleton.json'), 'utf8')), version: '0.1.0' }))
+  gives('src/parts/hours.js')
+  t.ok(tool(taker, 'take', 'hours', '--from', giver).out.includes('bring both to the same one first'), 'and both stand on the same skeleton')
+  t.eq(tool(ROOT, 'take', 'hours', '--from', giver).code, 1, 'the skeleton takes nothing')
+}
+
 t.done()

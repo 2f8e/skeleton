@@ -144,7 +144,7 @@ export function createList(ctx, spec) {
       put(box.sum, group.sum || '')
       box.head.hidden = !group.title && !group.sum
       const seen = new Set()
-      const kids = group.rows.slice(0, box.shown).map((row) => {
+      const kids = group.rows.slice(0, ctx.printing() ? group.rows.length : box.shown).map((row) => {
         seen.add(row.id)
         if (!box.rows.has(row.id)) box.rows.set(row.id, makeRow(ctx))
         const made = box.rows.get(row.id)
@@ -153,7 +153,7 @@ export function createList(ctx, spec) {
       })
       for (const id of box.rows.keys()) if (!seen.has(id)) box.rows.delete(id)
       arrange(box.list, kids)
-      box.more.hidden = group.rows.length <= box.shown
+      box.more.hidden = group.rows.length <= box.shown || ctx.printing()
       put(box.moreWords, 'Show more (' + (group.rows.length - box.shown) + ')')
       return box.el
     }))
@@ -172,22 +172,28 @@ export function createList(ctx, spec) {
   return { el, paint }
 }
 
-/** The head of a page: its title, a sentence and its main action, { label, icon, test, run }. → { el, paint(lead) } */
-export function pageHead(ctx, { title, action, test = 'page' }) {
+/**
+ * The head of a page: its title, a sentence and its main action, { label, icon, test, run }. `others`, optional: more
+ * actions of that kind, beside it and quieter. `always: true` in one that changes nothing, such as Print: it is there in
+ * a read-only workspace too. → { el, paint(lead) }
+ */
+export function pageHead(ctx, { title, action, others = [], test = 'page' }) {
   const heading = h('h1', { class: 'pf-page-title', tabindex: '-1', test: test + '-title' }, title)
   const lead = h('p', { class: 'pf-page-lead', test: test + '-lead', hidden: true })
   const go = action && button(action.label, { class: 'pf-btn pf-primary', test: action.test, icon: action.icon || 'plus', onclick: () => action.run() })
+  const more = others.map((one) => ({ one, el: button(one.label, { class: 'pf-btn', test: one.test, icon: one.icon, onclick: () => one.run() }) }))
   return {
-    el: h('header', { class: 'pf-page-head' }, h('div', { class: 'pf-page-names' }, heading, lead), go),
+    el: h('header', { class: 'pf-page-head' }, h('div', { class: 'pf-page-names' }, heading, lead), (go || more.length > 0) && h('div', { class: 'pf-page-actions' }, more.map((each) => each.el), go)),
     paint(words) {
       lead.hidden = !words
       put(lead, words || '')
-      if (go) go.hidden = ctx.frozen()
+      if (go) go.hidden = ctx.frozen() && !action.always
+      for (const { one, el } of more) el.hidden = ctx.frozen() && !one.always
     },
   }
 }
 
-/** A whole page that is a list: `spec` as for createList, and title, action and lead(picked) → a sentence, optional. */
+/** A whole page that is a list: `spec` as for createList, and title, action, others and lead() → a sentence, optional. */
 export function listPage(ctx, spec) {
   const head = pageHead(ctx, spec)
   const list = createList(ctx, spec)

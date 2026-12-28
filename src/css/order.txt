@@ -7,4 +7,5 @@ markdown.css
 filemenu.css
 keys.css
 settings.css
+print.css
 app.css

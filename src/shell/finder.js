@@ -4,9 +4,10 @@
 //   make: [{ id, label, icon, can(ctx), run(ctx, about) }]
 //       what "New" offers. `about` is the record whose page is on show, { type, id }, or null: a new thing that can belong
 //       to it does. can(), optional: whether it is offered
-//   find: { <type>: { fields: ['name', …], title(ctx, rec), line(ctx, rec), path(ctx, rec), all(ctx) } }
+//   find: { <type>: { fields: ['name', …], title(ctx, rec), line(ctx, rec), path(ctx, rec), open(ctx, rec), all(ctx) } }
 //       which records are searched, by which fields. title() (default: the first field) and line() are what is shown,
-//       path() is where it leads (default: the page of the record), and more(ctx, rec), optional, is more text to look
+//       path() is where it leads (default: the page of the record), open(), optional, is done when it
+//       is there (a record without a page has a window), and more(ctx, rec), optional, is more text to look
 //       in. Pages and views are found by their names, and by the words in their `words`
 import { TYPE_WORDS } from '../core/registry.js'
 import { button, fill, h, icon } from './dom.js'
@@ -73,7 +74,7 @@ export function mountFinder(ctx, app) {
       const title = spec.title ? spec.title(ctx, rec) : store.value(rec, spec.fields[0])
       const text = [title, ...spec.fields.map((field) => store.value(rec, field)), spec.more ? spec.more(ctx, rec) : ''].filter(Boolean).join(' ')
       const got = Math.max(rank(words, title), rank(words, text) && 1)
-      if (got) out.push({ rank: got, id: rec.id, title: title || 'No name', line: spec.line ? spec.line(ctx, rec) : '', path: spec.path ? spec.path(ctx, rec) : type + '/' + rec.id })
+      if (got) out.push({ rank: got, id: rec.id, title: title || 'No name', line: spec.line ? spec.line(ctx, rec) : '', path: spec.path ? spec.path(ctx, rec) : type + '/' + rec.id, open: spec.open && (() => spec.open(ctx, rec)) })
     }
     return out.sort((a, b) => b.rank - a.rank)
   }
@@ -97,6 +98,7 @@ export function mountFinder(ctx, app) {
       h('button', { type: 'button', class: 'pf-find-row', test: 'find-row', id: one.id, onclick: () => {
         shut()
         ctx.go(one.path)
+        if (one.open) one.open()
       }, onkeydown: (event) => {
         if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
         event.preventDefault()

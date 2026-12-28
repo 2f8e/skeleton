@@ -128,6 +128,7 @@ export function createPicker(ctx, opts) {
  * A button that says what is chosen, and opens the list to change it. For a record on its own page: what is picked is
  * kept at once. `opts`: those of createPicker, and
  *   text()   what the button says
+ *   always   it changes nothing, such as a filter: it works in a read-only workspace too
  * → { el, paint() }
  */
 export function pickButton(ctx, opts) {
@@ -151,7 +152,7 @@ export function pickButton(ctx, opts) {
     paint() {
       const text = opts.text()
       if (words.textContent !== text) words.textContent = text
-      el.disabled = ctx.frozen()
+      el.disabled = ctx.frozen() && !opts.always
     },
   }
 }

@@ -58,6 +58,7 @@ const put = (el, text) => {
  *   tabs                 the pages of the Settings window
  *   slot                 an element in the top bar, left of the file chip, for controls an app adds
  *   hooks                what modules offer each other: openFileMenu, openSettings, openAbout, openShortcuts, saveNow, …
+ *                        An app may add titleMark(): a word before the title of the tab, while something runs, or ''.
  *                        An app may add bringIn(file): it can take in another workspace. "Merge another file" then
  *                        leads there with the File that was picked, instead of only refusing it
  *   menu                 an array of functions `(close) => element` whose rows go into the "⋯" menu
@@ -74,6 +75,8 @@ const put = (el, text) => {
  *                        give the words) and the promise resolves to false; otherwise it resolves to what `fn` gave
  *   sayUndo(text, key)   say what was just done, in a toast that offers Undo for as long as Undo still means that
  *                        action: the toast goes at the next change made here. → { close() }
+ *   print()              print the page on show. On paper there is no bar and no button, and lists are whole
+ *   printing()           whether the page is being drawn for paper
  *   schedule()           ask for a repaint at the next animation frame
  *   onPaint(fn)          call `fn()` after every paint
  *   showDiagnostics(on, back)  swap between the pages and the diagnostics screen. With back(), which opens Settings
@@ -101,6 +104,7 @@ export function mountFrame(planfile, root, app) {
   let diagOpen = false
   let diagBack = null // where the diagnostics screen was opened from, when that was Settings
   let unsay = () => {} // closes the Undo toast that is on show, if any
+  let onPaper = false
 
   const ctx = {
     planfile,
@@ -164,6 +168,8 @@ export function mountFrame(planfile, root, app) {
       }
       return toast
     },
+    print: () => window.print(),
+    printing: () => onPaper,
     schedule() {
       if (!frame) frame = requestAnimationFrame(paint)
     },
@@ -453,7 +459,7 @@ export function mountFrame(planfile, root, app) {
 
   function paintTheme() {
     const choice = state.get('theme')
-    root.setAttribute('data-theme', choice === 'system' ? (prefersDark.matches ? 'dark' : 'light') : choice)
+    root.setAttribute('data-theme', onPaper ? 'light' : choice === 'system' ? (prefersDark.matches ? 'dark' : 'light') : choice)
     root.setAttribute('data-theme-choice', choice)
   }
 
@@ -503,7 +509,8 @@ export function mountFrame(planfile, root, app) {
     const ws = ctx.workspace()
     const page = made.get(shown.id)
     const own = page && page.title ? page.title() : shown.label
-    const title = own && (app.pages.length > 1 || shown.single) ? own + ' · ' + ws : ws
+    const mark = ctx.hooks.titleMark ? ctx.hooks.titleMark() : ''
+    const title = (mark ? mark + ' · ' : '') + (own && (app.pages.length > 1 || shown.single) ? own + ' · ' + ws : ws)
     if (document.title !== title) document.title = title
   }
 
@@ -580,6 +587,14 @@ export function mountFrame(planfile, root, app) {
     ctx.schedule()
   })
   prefersDark.addEventListener('change', paintTheme)
+  // Also when somebody prints with the browser's own menu: the page is drawn for paper before it is printed.
+  for (const [name, on] of [['beforeprint', true], ['afterprint', false]]) {
+    window.addEventListener(name, () => {
+      onPaper = on
+      paintTheme()
+      paint()
+    })
+  }
   // Pages say "today" and "3 days late". One that is left open is drawn again when the day changes, and when somebody
   // comes back to it, since a computer that slept through midnight has missed it.
   const nextDay = () => {

@@ -24,6 +24,8 @@ Then change `src/parts/app.js`, `package.json`, `src/core/version.js` and the RE
 | `src/pages/` | its screen: `SCREEN`, with the pages |
 | `src/commands/` | its commands: `COMMANDS`, `HELP`, `EXAMPLE`, `outline` |
 | `src/css/app.css` | its styles, the last of all |
+| `src/css/parts/` | the styles that belong to a part, before those of the app |
+| `parts.json` | the parts it gives to other apps, and those it took |
 | `src/core/version.js` | its version and schema |
 | `tests/app/unit/`, `tests/app/browser/`, `tests/app/sample.mjs` | its tests, and a small workspace for the tests every app has |
 | `docs/app/`, `README.md`, `AGENTS.md`, `CHANGELOG.md`, `package.json` | its documents |
@@ -31,6 +33,16 @@ Then change `src/parts/app.js`, `package.json`, `src/core/version.js` and the RE
 **Everything else in `src/`, `tools/`, `tests/lib/`, `tests/skeleton/` and `docs/` belongs to the skeleton, and an app never edits it.** `skeleton.json` holds the version of the copy and a checksum of each of its files. `node tools/skeleton.mjs check` names what differs, and the app's test run fails with it. A mistake found in an app is put right in the skeleton, with a test, and then every app takes it over with `node tools/skeleton.mjs update --from <folder of the skeleton>`. `update` refuses while the copy has an edit in it.
 
 When an app needs something the skeleton does not offer, the skeleton gets a place where an app can add it. Copying a file of the skeleton to change it is never the way.
+
+### Parts from other apps
+
+What two apps need, and only they, is written in one of them and used unchanged in the other: record types, their rules, pages, styles and tests. The app it is written in names the files in `parts.json`:
+
+```json
+{ "gives": { "time": ["src/parts/time.js", "src/pages/time-week.js", "src/css/parts/time.css", "tests/app/unit/count.test.mjs"] } }
+```
+
+`node tools/skeleton.mjs take time --from ../time` puts them at the same places in another app, and writes down there where they came from and what they were. The same command takes over newer ones. Both apps have to stand on the same version of the skeleton. An edited copy is found by `check` and by the tests, and is never replaced without a word; nor is a file that the app has of its own. What a part needs from the app around it, it asks for through `ctx.hooks`, and says so at the top of the file.
 
 ## Who the app is: `src/parts/app.js`
 
@@ -91,9 +103,11 @@ What pages are put together from, so that a list is a list in every app. Each fi
 |---|---|
 | `src/shell/listpage.js` | `listPage`, `createList`: groups, rows, filters in sight, "Show more", an empty list that says what to do. `openMenu` for a "⋯" menu, `pageHead` |
 | `src/shell/recordpage.js` | `recordPage`: what it belongs to, name, state, facts, the next step as a button, and tabs. On a phone the tabs are rows that open as pages |
-| `src/shell/forms.js` | `openForm`: a window for something new, with what is needed in sight and the rest under "More". `openFields`: one for a record that has no page of its own. `openMessage`: one that says something at length |
+| `src/shell/forms.js` | `openForm`: a window for something new, with what is needed in sight and the rest under "More". `openFields`: one for a record that has no page of its own. `openMessage`: one that says something at length. The top of the file says what a field can be |
 | `src/shell/pieces.js` | `recordField`, `recordCheck`: change a record where it stands, without "Save". `stateMark`, `notice`, `emptyBox` |
 | `src/shell/picker.js` | `createPicker`, `pickButton`: choose one of many by typing, or make it on the spot |
+
+On paper (`ctx.print()`, or the browser's own menu) a page is drawn whole, light, and without its buttons; `pf-no-print` leaves out what else has no use there. A text for another program is handed over with `planfile.file.downloadText()`.
 
 What exists is changed where it stands; only what is new has a window. A page that uses them has its `h1` with `tabindex="-1"`: that is where the keyboard goes when a page opens, and when what had the focus is gone.
 

@@ -4,7 +4,7 @@ import { mountDiagnostics } from '../shell/diagnostics.js'
 import { openForm } from '../shell/forms.js'
 import { FIRST_TABS, HISTORY_TAB, LAST_TABS, workspaceTab } from '../shell/settingspages.js'
 import { mountDone } from './done.js'
-import { mountList } from './list.js'
+import { mountList, openItem } from './list.js'
 import { mountLists } from './lists.js'
 import { mountOpen, openItems } from './open.js'
 
@@ -23,10 +23,12 @@ const newItem = (ctx, about) => {
       { id: 'title', label: 'What is to be done?', required: 'Say what is to be done.' },
       { id: 'list', label: 'List', kind: 'pick', value: here, options: lists, create: (text) => 'Create \u201c' + text + '\u201d', required: 'Choose a list, or type the name of a new one.' },
       { id: 'note', label: 'Note', kind: 'long', more: true },
+      { id: 'after', label: 'Put it after', kind: 'pick', more: true, follows: 'list', options: (now) => (now.list && now.list.id ? store.children(now.list.id, 'item') : []).map((rec) => ({ id: rec.id, label: store.value(rec, 'title') })) },
     ],
-    run: ({ title, list, note }) => store.tx('Add item', (t) => {
+    run: ({ title, list, note, after }) => store.tx('Add item', (t) => {
       const id = list.id || t.create('list', { name: list.create })
-      t.create('item', { list: id, title, note })
+      const item = t.create('item', { list: id, title, note })
+      if (after) t.move(item, { after: after.id })
       return 'list/' + id
     }),
   })
@@ -41,7 +43,7 @@ export const SCREEN = {
   make: [{ id: 'item', label: 'Item', icon: 'check', run: newItem }, { id: 'list', label: 'List', icon: 'board', run: newList }],
   find: {
     list: { icon: 'board', fields: ['name'], line: (ctx, rec) => ctx.store.children(rec.id, 'item').length + ' items' },
-    item: { icon: 'check', fields: ['title', 'note'], line: (ctx, rec) => ctx.store.value(ctx.store.get(ctx.store.value(rec, 'list')), 'name') || '', path: (ctx, rec) => 'list/' + ctx.store.value(rec, 'list') },
+    item: { icon: 'check', fields: ['title', 'note'], line: (ctx, rec) => ctx.store.value(ctx.store.get(ctx.store.value(rec, 'list')), 'name') || '', path: (ctx, rec) => 'list/' + ctx.store.value(rec, 'list'), open: (ctx, rec) => openItem(ctx, rec.id) },
   },
   tabs: [...FIRST_TABS, workspaceTab(), HISTORY_TAB, ...LAST_TABS],
   diagnostics: mountDiagnostics,

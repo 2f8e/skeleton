@@ -4,6 +4,7 @@
 .pf-page-in { display: flex; flex-direction: column; gap: 16px; max-width: 1080px; margin: 0 auto; padding: 24px 24px 48px; }
 .pf-page-head { display: flex; align-items: flex-start; gap: 16px; }
 .pf-page-names { flex: 1; min-width: 0; }
+.pf-page-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .pf-page-title { margin: 0; font: 700 24px/32px var(--pf-font); letter-spacing: -0.015em; overflow-wrap: anywhere; }
 .pf-app .pf-page-title:focus { outline: 0; }
 .pf-quiet-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -100,6 +101,7 @@
 .pf-form-intro { margin: 0; color: var(--pf-muted); }
 .pf-form-more { align-self: flex-start; margin-left: -8px; }
 .pf-form-foot { display: flex; gap: 8px; margin-top: 4px; }
+.pf-form-others { flex-wrap: wrap; margin-top: 16px; }
 .pf-form-ends { justify-content: space-between; margin-top: 16px; }
 .pf-check > input { flex: none; }
 .pf-form-failed { margin: 0; color: var(--pf-danger); }
