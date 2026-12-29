@@ -82,7 +82,22 @@ await page.keyboard.press('ArrowRight')
 t.eq(await focus(), 'chart-mark l_2', 'the arrows go from one to the next')
 t.eq(await page.locator('.pf-chart-cols > i').evaluateAll((all) => all.map((el) => el.style.height)), ['0%', '100%', '50%', '50%'], 'a column is as high as its number')
 t.eq([await texts('bar-words'), await page.locator('.pf-bar > i').evaluateAll((all) => all.map((el) => el.style.width))], [['2 of 2', '1 of 2'], ['100%', '50%']], 'a bar is as long as its part of the whole')
-t.eq(await page.locator('.pf-drawing path').evaluateAll((all) => all.map((el) => el.getAttribute('d'))), ['M0 9L100 9'], 'a drawn line is made of numbers, and nothing else gets in')
+t.eq(await page.locator('.sl-drawn .pf-drawing path').evaluateAll((all) => all.map((el) => el.getAttribute('d'))), ['M0 9L100 9'], 'a drawn line is made of numbers, and nothing else gets in')
+
+// ---- a line towards a limit ----
+const climb = T('overview-climb')
+t.eq([await climb.locator(q('limit-mark')).evaluateAll((all) => all.map((el) => el.getAttribute('aria-label'))), await T('overview-climb-said').textContent(), await T('overview-climb-limit').textContent()], [['Item 1: 2 in all', 'Item 2: 4 in all', 'Item 3: 6 in all'], 'Item 36 in all', 'no more than 5'], 'every point says its sum, the last one stands above, and the limit is named')
+t.eq(await climb.evaluate((el) => {
+  const box = el.querySelector('.pf-limit-box')
+  const height = box.clientHeight - 24
+  const [dot, words] = [el.querySelector('.pf-limit-dot'), el.querySelector('.pf-limit-words')]
+  const kinds = Array.from(el.querySelectorAll('path'), (path) => path.getAttribute('class'))
+  return [kinds, dot.dataset.late, Math.abs(parseFloat(dot.style.top) - height * (1 - 6 / 6)) < 1, Math.abs(parseFloat(words.style.top) - Math.max(0, height * (1 - 5 / 6) - 20)) < 1]
+}), [['pf-draw-area', 'pf-draw-limit', 'pf-draw-ahead', 'pf-draw-line'], 'true', true, true], 'it is drawn where its number is, and beyond the limit it is late')
+await climb.locator(q('limit-mark')).first().focus()
+await page.keyboard.press('ArrowRight')
+t.eq([await focus(), await T('overview-climb-said').textContent(), await climb.locator('.pf-limit-dot').getAttribute('data-late')], ['limit-mark p1', 'Item 24 in all', 'false'], 'the arrows go from one to the next')
+t.eq(await climb.evaluate((el) => { const all = Array.from(el.querySelectorAll('.pf-limit-mark'), (one) => one.getBoundingClientRect()); const box = el.querySelector('.pf-limit-box').getBoundingClientRect(); return [Math.abs(all[0].left - box.left) < 1, Math.abs(all.at(-1).right - box.right) < 1, all.every((one, i) => !i || Math.abs(one.left - all[i - 1].right) < 1)] }), [true, true, true], 'there is no gap between them to point at')
 
 // ---- all of it done ----
 await T('queue-act').click()

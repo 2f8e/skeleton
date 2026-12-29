@@ -1,6 +1,6 @@
 // The page that shows where things stand: figures, what is to be done one thing at a time, and the same by list, drawn.
 import { drawing, h } from '../shell/dom.js'
-import { ageChart, barList, columnChart, figureRow } from '../shell/charts.js'
+import { ageChart, barList, columnChart, figureRow, limitChart } from '../shell/charts.js'
 import { pageHead } from '../shell/listpage.js'
 import { initials } from '../shell/pieces.js'
 import { createQueue } from '../shell/queue.js'
@@ -17,6 +17,7 @@ export function mountOverview(ctx) {
   const bars = barList('overview-bars')
   const line = drawing()
   const ages = ageChart({ test: 'overview-ages', label: 'Items by the length of their name' })
+  const climb = limitChart({ test: 'overview-climb', label: 'Items one after the other, and how many there should be', tick: (n) => String(n) })
   const nameOf = (list) => store.value(list, 'name') || 'Unnamed list'
   const queue = createQueue(ctx, {
     test: 'todo', title: 'To do',
@@ -32,7 +33,7 @@ export function mountOverview(ctx) {
     empty: () => ({ title: 'That was all of it', actions: [{ label: 'New item', test: 'todo-new', icon: 'plus', run: () => ctx.hooks.openMake() }] }),
     chosen: (id) => el.setAttribute('data-chosen', id || 'none'),
   })
-  const el = h('div', { class: 'pf-page', test: 'overview-page' }, h('div', { class: 'pf-page-in' }, head.el, figures.el, queue.el, h('section', { class: 'pf-card' }, h('h2', null, 'By list'), chart.el), h('section', { class: 'pf-card' }, h('h2', null, 'Names by their length'), ages.el), h('section', { class: 'pf-card sl-drawn' }, h('h2', null, 'How far each is'), bars.el, line.el)))
+  const el = h('div', { class: 'pf-page', test: 'overview-page' }, h('div', { class: 'pf-page-in' }, head.el, figures.el, queue.el, h('section', { class: 'pf-card' }, h('h2', null, 'By list'), chart.el), h('section', { class: 'pf-card' }, h('h2', null, 'Names by their length'), ages.el), h('section', { class: 'pf-card' }, h('h2', null, 'No more than so many'), climb.el), h('section', { class: 'pf-card sl-drawn' }, h('h2', null, 'How far each is'), bars.el, line.el)))
   return {
     el,
     paint() {
@@ -57,6 +58,8 @@ export function mountOverview(ctx) {
         }) })),
       })
       bars.paint(lists.map((one, i) => ({ id: one.list.id, label: nameOf(one.list), words: one.done + ' of ' + one.all, value: one.done, of: one.all, colour: i, run: () => ctx.go('list/' + one.list.id) })))
+      const all = store.list('item')
+      climb.paint({ points: [0, 1, 2].slice(0, all.length).map((i) => ({ id: 'p' + i, at: i / 4, name: 'Item ' + (i + 1), words: (i + 1) * 2 + ' in all', value: (i + 1) * 2 })), limit: { value: 5, words: 'no more than 5' }, ahead: { at: 1, value: 8 }, colour: 2, ticks: [{ at: 0, label: 'first' }, { at: 1, label: 'last' }] })
       line.paint(100, 10, [{ d: 'M0 9L100 9', kind: 'line', colour: 2 }, { d: 'M0 0;url(#x)', kind: 'line', colour: 2 }])
     },
   }

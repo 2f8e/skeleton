@@ -1,8 +1,9 @@
 // The page of one list: a record page (src/shell/recordpage.js) with its items, and something about it beside them.
 import { h } from '../shell/dom.js'
+import { figureRow } from '../shell/charts.js'
 import { openFields, openMessage } from '../shell/forms.js'
 import { createList } from '../shell/listpage.js'
-import { recordCheck, recordField } from '../shell/pieces.js'
+import { initials, recordCheck, recordField } from '../shell/pieces.js'
 import { recordPage } from '../shell/recordpage.js'
 import { momentSmart, planItem } from './when.js'
 
@@ -48,16 +49,19 @@ export function mountList(ctx, at) {
     const parts = [note, when, done]
     return { el: h('div', { class: 'pf-card pf-stack' }, parts.map((part) => part.el)), paint: () => parts.forEach((part) => part.paint()) }
   }
+  const sums = figureRow('list-figures')
   return recordPage(ctx, at, {
     test: 'list-page',
     what: 'list',
     name: 'name',
     up: () => ({ label: 'Lists', path: 'lists' }),
+    mark: (rec) => ({ text: initials(store.value(rec, 'name')), colour: 2, label: 'Tell me about it', run: () => ctx.layers.toast('That is its mark', { key: 'mark' }) }),
+    above: { el: sums.el, paint: () => sums.paint([{ id: 'all', label: 'Items', value: String(items().length) }, { id: 'open', label: 'To do', value: String(open().length) }]) },
     state: () => (items().length && !open().length ? { word: 'All done', tone: 'good' } : null),
     facts: () => [{ icon: 'check', text: open().length + ' to do' }],
     next: () => (open().length ? { text: 'Next: ' + store.value(open()[0], 'title'), actions: [{ label: 'Mark it done', test: 'next-done', run: () => ctx.act('Mark item done', () => store.tx('Mark item done', (t) => t.update(open()[0].id, { done: true }))) }] } : null),
     tabs: [
-      { id: 'items', label: 'Items', state: () => ({ word: items().length + ' in all' }), mount: mountItems },
+      { id: 'items', label: 'Items', state: () => ({ word: items().length + ' in all', part: items().length ? 1 - open().length / items().length : 0, done: items().length > 0 && !open().length, colour: 2 }), mount: mountItems },
       { id: 'first', label: 'First item', mount: mountFirst },
       { id: 'about', label: 'About', aside: true, mount: () => ({ el: h('div', { class: 'pf-card', test: 'list-about' }, 'A list of the sample app.'), paint() {} }) },
     ],

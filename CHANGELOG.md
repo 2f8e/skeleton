@@ -2,6 +2,14 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.32
+
+**The page of a record can show more of it.** `recordPage` takes `mark(rec)`, the letters of the record on its colour beside its name, which can be a button; and `above`, something that stays in sight whatever tab is open, such as figures or a drawing. The state of a tab can say `done`, which ticks it off, and `part`, how far it is, drawn along its edge.
+
+**A line that climbs towards a limit:** `limitChart` (`src/shell/charts.js`), for hours against a budget. Four figures of a `figureRow` stand in one row or in two of two.
+
+An app has nothing to do but take the new version over.
+
 ## 2026.12.31
 
 The cells of a table have a class of their own, `pf-tcell`: the boards of Planfile have a `pf-cell`. The tests of an app now say so when the skeleton gives looks to a class that a part of the app has as its own. The headings of a table stand in one row whatever the order of its columns. An app has nothing to do but take the new version over.
