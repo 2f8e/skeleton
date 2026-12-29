@@ -52,5 +52,25 @@ const ink = await page.evaluate(async (bytes) => {
 t.ok(ink.title && near(ink.title[0], 55, 2) && near(ink.title[1], 253, 2), 'a text in the picture is as wide as it was measured', JSON.stringify(ink))
 t.ok(ink.rule && near(ink.rule[0], 54, 0.5) && near(ink.rule[1], 558, 0.5), 'so is a line', JSON.stringify(ink))
 t.eq(ink.empty, null, 'and the rest is white')
+
+const coloured = await page.evaluate(async () => {
+  const sheet = { width: 612, height: 792 }
+  const ops = [
+    { rule: true, x: 0, y: 50, w: 200, thick: 100, gray: 0, color: '#1f4e79' },
+    { text: 'Serif', x: 300, y: 300, w: 60, size: 24, gray: 0, serif: true, color: '#aa0000' },
+    { text: 'Plain', x: 300, y: 400, w: 60, size: 24, gray: 0, color: 'url(#x)' },
+  ]
+  const [block, serif, plain] = window.made.drawSheet(sheet, ops, 'Page').children
+  const map = await createImageBitmap(new Blob([window.made.pictureSheet(sheet, ops).jpeg], { type: 'image/jpeg' }))
+  const canvas = document.createElement('canvas')
+  canvas.width = map.width
+  canvas.height = map.height
+  const g = canvas.getContext('2d')
+  g.drawImage(map, 0, 0)
+  const at = (x, y) => Array.from(g.getImageData((x * 200) / 72, (y * 200) / 72, 1, 1).data.slice(0, 3))
+  return { ink: [block.getAttribute('stroke'), serif.getAttribute('fill'), plain.getAttribute('fill')], fonts: [/Times/.test(serif.getAttribute('font-family')), plain.getAttribute('font-family')], inside: at(100, 50), beside: at(210, 50) }
+})
+t.eq([coloured.ink, coloured.fonts], [['#1f4e79', '#aa0000', 'rgb(0,0,0)'], [true, null]], 'a colour goes before gray, what is no colour does not, and the serif is a font of its own')
+t.ok([31, 78, 121].every((want, i) => near(coloured.inside[i], want, 4)) && coloured.beside.every((n) => n > 250), 'the picture has the same colours', JSON.stringify(coloured))
 await b.close()
 t.done()

@@ -2,6 +2,11 @@
  "gives": {
   "board": [
    "src/parts/board.js"
+  ],
+  "pdf": [
+   "src/parts/pdf-fonts.js",
+   "src/parts/pdf-text.js",
+   "src/parts/pdf.js"
   ]
  }
 }

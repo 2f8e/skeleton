@@ -2,6 +2,13 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.43
+
+- **A part for printed pages, `pdf`** (`docs/PARTS.md`, "Printed pages"): `src/parts/pdf.js` writes a PDF, `pdf-text.js` breaks text into lines, `pdf-fonts.js` measures it. It comes from Freelancer, and what a paper of Freelancer holds is written as before, byte for byte. New in it: colours, a serif, filled blocks, links to press, and the words behind a page that had to go in as a picture, so that they can be found and copied.
+- **`src/shell/sheet.js` draws colours and the serif** too, for the preview, for print and as a picture.
+
+An app that prints takes it with `node tools/skeleton.mjs take pdf --from <folder of the skeleton>`. The others have nothing to do but take the new version over.
+
 ## 2026.12.42
 
 - **A service with a sign-in** (`docs/PARTS.md`, "Services"): `signIn` names the page where somebody says yes, and what is asked with the code that comes back. The person pastes the address the browser shows at the end, so it works in a page opened from disk. Tokens are kept with the keys, taken out of every word like them, and an action can renew them with `keep()`.
