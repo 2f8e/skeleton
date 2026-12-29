@@ -2,6 +2,12 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.40
+
+- **The views of a page take a second row on a phone** when their names do not fit beside each other. They were cut off.
+
+An app has nothing to do but take the new version over.
+
 ## 2026.12.39
 
 - **An app without a place for its releases** (`repo: null`) no longer offers a version that another file of it in the same browser has found. It got an error from GitHub when somebody took it up. Its page "About and updates" says that new versions come as a file, and has no button that can only fail.
