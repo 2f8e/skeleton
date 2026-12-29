@@ -49,6 +49,7 @@ t.eq(said(wrap('one two three four', 50, 10)), ['one two', 'three four'], 'text 
 t.eq(wrap('a **b** c', 200, 10).map((line) => line.map((run) => [run.text, !!run.bold])), [[['a ', false], ['b ', true], ['c', false]]], 'stars make it bold')
 t.eq(wrap('see [here](https://a.example/x)', 200, 10, { links: true })[0].map((run) => [run.text, run.link || null]), [['see ', null], ['here', 'https://a.example/x']], 'a link can be its words, and says where it leads')
 t.eq(said(wrap('see [here](https://a.example/x)', 400, 10)), ['see here (https://a.example/x)'], 'or stand with its address, as it did')
+t.eq(wrap([{ text: 'A*b*:', bold: true }, { text: ' six [x](y)' }], 200, 10)[0].map((run) => [run.text, !!run.bold]), [['A*b*: ', true], ['six [x](y)', false]], 'runs that the app made are left as they are')
 t.ok(wrap('a word that is long and serif', 60, 10, { serif: true }).every((line) => line.reduce((sum, run) => sum + widthOf(run.text, 10, run), 0) <= 60), 'a line of the serif is measured as such')
 
 // ---- colours and the serif ----

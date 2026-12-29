@@ -40,11 +40,12 @@ function split(part, width, size) {
 
 /**
  * One paragraph → its lines, each [{ text, bold, italic, x, w }] with x from the left edge of the paragraph. `style`: what all of
- * it is, { bold, italic, serif, color, link }. `plain`: stars and brackets are no marks
+ * it is, { bold, italic, serif, color, link }. `plain`: stars and brackets are no marks.
+ * `text` can be runs, [{ text, bold, link, … }], where the app knows itself what is what
  */
 export function wrap(text, width, size, style = {}, plain = false) {
   const words = [[]] // each word is one or more parts: "**Total**:" has two
-  for (const part of plain ? [{ text, ...style }] : pieces(text, style)) {
+  for (const part of Array.isArray(text) ? text.map((run) => ({ ...style, ...run })) : plain ? [{ text, ...style }] : pieces(text, style)) {
     part.text.split(/ +/).forEach((bit, i) => {
       if (i > 0) words.push([])
       if (bit) words[words.length - 1].push({ ...part, text: bit })
