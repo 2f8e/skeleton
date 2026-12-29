@@ -2,6 +2,14 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.30
+
+**A table on a small screen has two lines for each row:** the name with the amount, and below them what its cells say, with the state. A column that says `wide: true` is only there where there is much room. While a table is sorted its groups are one, so what is greatest of all stands first.
+
+**How long something waits can be drawn.** `ageChart` (`src/shell/charts.js`) has a lane for each kind of thing and a dot for each of them, the further right the longer. A column of `columnChart` can be `late`.
+
+The class `pf-list-tools` of 2026.12.29 is called `pf-list-ways` now, because the boards of Planfile have one of that name. What an app has to do: skip 2026.12.29.
+
 ## 2026.12.29
 
 **A list can be a table.** `listPage` and `createList` take `columns`: every row then has its words below the same headings, and a press on a heading sorts by it, once more the other way round, and the third time all is as the app gave it. The order is kept in the browser. A cell can be a number, have a colour that says something is wrong, or a bar for the part of a whole. Where there is no room for columns it is a list as before, with a button that sorts.

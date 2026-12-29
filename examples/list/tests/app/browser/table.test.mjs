@@ -21,8 +21,9 @@ async function opened(opts) {
   }, focus: () => page.evaluate(() => document.activeElement.dataset.test) }
 }
 const { page, T, titles, focus } = await opened({ width: 1280, height: 800 })
-const usual = ['Milk', 'Bread', 'Apples', 'Zucchini', 'Nails', 'Glue', 'Hammer']
-t.eq(await titles(), usual, 'at first the rows stand as the app gives them')
+const usual = ['Milk', 'Apples', 'Nails', 'Hammer', 'Bread', 'Zucchini', 'Glue']
+const groups = async () => T('group-title').allTextContents()
+t.eq([await titles(), await groups()], [usual, ['To do', 'Done']], 'at first the rows stand in the groups the app gives them')
 t.eq([await T('table-which-all').textContent(), await T('table-which-open').textContent(), await T('table-which-done').textContent()], ['All 7', 'To do 4', 'Done 3'], 'each filter says how many there are')
 
 // ---- columns ----
@@ -33,22 +34,22 @@ const heads = await page.evaluate(() => {
   const cell = document.querySelector('[data-test="row-cell"][data-col="list"] .pf-cell-words').getBoundingClientRect()
   return Math.abs(name.left - cell.left) <= 1
 })
-t.eq([lefts, heads], [[1, 1], true], 'the cells of a column stand one below the other, and below their heading')
+t.eq([lefts, heads, await page.locator('[data-id="i_1"] [data-col="letters"]').isVisible()], [[1, 1], true, true], 'the cells of a column stand one below the other, and below their heading')
 t.eq(await page.locator('[data-id="i_1"] ' + q('row-cell') + '[data-col="words"]').evaluate((el) => [el.textContent, el.dataset.tone]), ['words: 27', 'warn'], 'a cell says what it is to a screen reader, and can have a colour')
 t.eq(await page.locator('[data-id="i_1"] .pf-cell .pf-bar > i').evaluate((el) => el.style.width), '50%', 'a part of a whole is drawn')
 
 // ---- sorting ----
 await T('table-by-title').click()
-t.eq([await titles(), await T('table-by-title').getAttribute('aria-label')], [['Apples', 'Bread', 'Glue', 'Hammer', 'Milk', 'Nails', 'Zucchini'], 'What, sorted upwards'], 'a press on a heading sorts by it, and it says so')
+t.eq([await titles(), await T('table-by-title').getAttribute('aria-label'), await groups()], [['Apples', 'Bread', 'Glue', 'Hammer', 'Milk', 'Nails', 'Zucchini'], 'What, sorted upwards', ['']], 'a press on a heading sorts by it, across the groups, and it says so')
 await T('table-by-title').click()
 t.eq((await titles())[0], 'Zucchini', 'once more, the other way round')
 await T('table-by-title').click()
-t.eq([await titles(), await focus()], [usual, 'table-by-title'], 'and the third time all is as it was, with the keyboard where it was')
+t.eq([await titles(), await focus(), await groups()], [usual, 'table-by-title', ['To do', 'Done']], 'and the third time all is as it was, with the keyboard where it was')
 await T('table-by-words').focus()
 await page.keyboard.press('Enter')
-t.eq((await titles()).slice(0, 4), ['Milk', 'Glue', 'Apples', 'Bread'], 'a number begins with the greatest, and what has none stands last')
+t.eq((await titles()).slice(0, 4), ['Milk', 'Glue', 'Apples', 'Nails'], 'a number begins with the greatest, and what has none stands last')
 await page.keyboard.press('Enter')
-t.eq((await titles()).slice(0, 4), ['Apples', 'Glue', 'Milk', 'Bread'], 'last also the other way round')
+t.eq((await titles()).slice(0, 4), ['Apples', 'Glue', 'Milk', 'Nails'], 'last also the other way round')
 await T('table-by-amount').click()
 t.eq((await titles()).slice(0, 2), ['Glue', 'Zucchini'], 'a day too')
 await page.evaluate(() => window.__ctx.go('lists'))
@@ -80,7 +81,11 @@ t.eq([await T('table-search').isVisible(), await T('table-by-title').isVisible()
 
 // ---- on a small phone ----
 const small = await opened({ width: 320, height: 640, touch: true })
-t.eq([await small.T('table-by-title').isVisible(), await small.page.locator('[data-id="i_1"] ' + q('row-facts')).textContent()], [false, 'words: 27List Groceries'], 'without room for columns the cells are a line of facts')
+t.eq([await small.T('table-by-title').isVisible(), await small.page.locator('[data-id="i_1"] ' + q('row-facts')).textContent()], [false, 'Two bottles of it, from the shop at the corner, and not the one in the green bottle, which nobody drank the last time it was herewords: 27Letters 4List Groceries'], 'without room for columns the cells are a line of facts')
+const heights = await small.page.evaluate(() => Object.fromEntries(Array.from(document.querySelectorAll('[data-test="row"]'), (el) => [el.querySelector('[data-test="row-title"]').textContent.split(' ')[0], el.offsetHeight])))
+const oneLine = await small.page.locator('[data-id="i_2"] ' + q('row-title')).evaluate((el) => el.offsetHeight)
+t.ok(Math.max(heights.Bread, heights.Zucchini, heights.Hammer, heights.Nails) <= 62 && Math.max(heights.Milk, heights.Glue) <= 78 && oneLine === 20, 'a row has two lines: the name with the amount, and what is said about it with the state. What is long gets one more', JSON.stringify([heights, oneLine]))
+t.eq(await small.page.locator('[data-id="i_3"] ' + q('row-facts')).innerText(), 'List\nHardware', 'nothing stands before the first thing that is said')
 await small.T('table-sort').tap()
 t.eq((await small.T('table-sort-by').allTextContents()).slice(0, 4), ['As usual', 'What, upwards', 'What, downwards', 'Words, downwards'], 'and a button has the ways to sort')
 await small.T('table-sort-by').nth(1).tap()
@@ -89,6 +94,14 @@ await small.T('table-search').fill('glue')
 t.eq(await small.titles(), ['Glue'], 'the search is there as well')
 const narrow = await small.page.evaluate(() => [document.querySelector('.pf-page').scrollWidth <= document.querySelector('.pf-page').clientWidth, Array.from(document.querySelectorAll('.pf-list button, .pf-list input')).filter((el) => el.getClientRects().length && (el.offsetHeight < 40 || el.offsetWidth < 40)).map((el) => el.dataset.test)])
 t.eq(narrow, [true, []], 'nothing is wider than the phone or too small for a finger')
+
+// ---- in between ----
+for (const width of [1024, 768]) {
+  await page.setViewportSize({ width, height: 800 })
+  await settled(page)
+  const got = await page.evaluate(() => ({ fits: document.querySelector('.pf-page').scrollWidth <= document.querySelector('.pf-page').clientWidth, title: Math.min(...Array.from(document.querySelectorAll('.pf-item-main'), (el) => el.offsetWidth)), wide: document.querySelector('[data-test="row-cell"][data-col="letters"]').getClientRects().length }))
+  t.ok(got.fits && got.title >= 180 && got.wide === 0, 'at ' + width + ' px the name keeps its room, and a column that only belongs where there is much of it is left out', got)
+}
 
 t.eq([page.errors, small.page.errors], [[], []], 'no error in the console')
 await b.close()
