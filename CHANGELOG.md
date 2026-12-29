@@ -2,6 +2,14 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.29
+
+**A list can be a table.** `listPage` and `createList` take `columns`: every row then has its words below the same headings, and a press on a heading sorts by it, once more the other way round, and the third time all is as the app gave it. The order is kept in the browser. A cell can be a number, have a colour that says something is wrong, or a bar for the part of a whole. Where there is no room for columns it is a list as before, with a button that sorts.
+
+**A list can be searched.** `search: 'Search invoices'` puts a field above it as soon as there are more than five rows. `counts` in what `read()` returns puts a number on each filter, and `mark` gives a row the letters of something on its colour.
+
+What an app has to do: nothing, but its long lists are easier to read as tables. `row.facts` and `columns` do not go together: with columns, what a row says stands in its `cells`. `examples/list/src/pages/table.js` has one of each kind.
+
 ## 2026.12.28
 
 The clock to choose from writes a time as "09:05", and marks the length that stands in the field. An app has nothing to do but take the new version over.
