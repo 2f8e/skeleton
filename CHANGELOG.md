@@ -2,6 +2,12 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.37
+
+- **Tabs in rows that are filled evenly:** when the tabs of a record do not all fit beside each other, half of them stand in each row, all as wide as each other. Six with room for five were five and one, and the one was stretched over the whole row.
+
+An app has nothing to do but take the new version over.
+
 ## 2026.12.36
 
 - **A colour of its own for anything:** `src/shell/colourpick.js` has `openColours`, the colours by name with "Automatic" for the one it has by itself, and `colourButton`, the same as a field.

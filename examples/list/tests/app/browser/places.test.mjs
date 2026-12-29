@@ -111,6 +111,24 @@ const scenarios = {
       return { wide, tight }
     })
     t.eq(strip, { wide: [1, 0], tight: [true, 0, true] }, 'tabs that do not fit beside each other go on in a second row: none is cut or out of sight')
+    const even = await T('record-tabs').evaluate((bar) => {
+      const shown = () => Array.from(bar.children).filter((one) => one.offsetWidth)
+      const count = bar.getAttribute('data-count')
+      const more = Array.from({ length: 6 - shown().length }, () => bar.appendChild(shown()[0].cloneNode(true)))
+      const counted = Number(count) === shown().length - more.length
+      bar.setAttribute('data-count', '6')
+      const rows = (width) => {
+        bar.style.width = width + 'px'
+        const tops = shown().map((one) => one.offsetTop)
+        return [...new Set(tops)].map((top) => tops.filter((one) => one === top).length)
+      }
+      const found = { counted, all: rows(900), five: rows(700), few: rows(300), same: new Set(shown().map((one) => one.offsetWidth)).size }
+      more.forEach((one) => one.remove())
+      bar.style.width = ''
+      bar.setAttribute('data-count', count)
+      return found
+    })
+    t.eq(even, { counted: true, all: [6], five: [3, 3], few: [2, 2, 2], same: 1 }, 'six tabs with room for five stand three and three: none is left alone in a row, and all are as wide as each other')
     await T('record-mark').click()
     t.eq([await T('list-colour-usual').getAttribute('aria-pressed'), await focus(page)], ['true', 'list-colour-usual'], 'a mark that does something can be pressed: it opens the colours, at the one it has')
     await page.keyboard.press('Escape')
