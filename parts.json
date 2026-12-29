@@ -1,5 +1,9 @@
 {
  "gives": {
+  "ai": [
+   "src/pages/ai-ask.js",
+   "src/parts/ai.js"
+  ],
   "board": [
    "src/parts/board.js"
   ],

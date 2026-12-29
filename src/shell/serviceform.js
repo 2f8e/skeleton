@@ -16,7 +16,8 @@ export function serviceStep(ctx, form, id) {
     failed.textContent = text
   }
   const placeholder = (field) => ((field.secret || service.signIn) && ready ? 'Leave empty to use the one kept here' : field.placeholder)
-  const inputs = service.fields.map((field) => ({ field, input: field.options
+  const typed = service.fields.filter((field) => !field.choose)
+  const inputs = typed.map((field) => ({ field, input: field.options
     ? h('select', { class: 'pf-input', test: 'fm-service-' + field.id, onchange: () => tell('') }, field.options.map((one) => h('option', { value: one.id }, one.label)))
     : h('input', { type: field.secret ? 'password' : field.type || 'text', class: 'pf-input', test: 'fm-service-' + field.id, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: placeholder(field), value: field.secret ? '' : keys[field.id] || '', oninput: () => tell('') }) }))
   for (const { field, input } of inputs) if (field.options) input.value = keys[field.id] || field.options[0].id
@@ -39,11 +40,25 @@ export function serviceStep(ctx, form, id) {
   }
   async function connect() {
     if (busy) return
-    const typed = Object.fromEntries(inputs.map(({ field, input }) => [field.id, input.value]))
-    const said = await asking(go, label, () => (service.signIn ? services.begin(id, typed) : services.connect(id, typed)))
+    const values = Object.fromEntries(inputs.map(({ field, input }) => [field.id, input.value]))
+    const said = await asking(go, label, () => (service.signIn ? services.begin(id, values) : services.connect(id, values)))
     if (!said.ok) return
     if (service.signIn) return door(said)
+    const picks = service.fields.filter((field) => field.choose && said.choose && said.choose[field.id] && said.choose[field.id].options.length > 1)
+    if (picks.length && el.isConnected) return choosing(picks, said.choose)
     done()
+  }
+  /** It is connected, and has something to choose from: which model answers, which account pays. */
+  function choosing(picks, choose) {
+    for (const { field, input } of inputs) if (field.secret) input.value = ''
+    const selects = picks.map((field) => {
+      const select = h('select', { class: 'pf-input', test: 'fm-service-' + field.id, onchange: () => services.set(id, field.id, select.value) }, choose[field.id].options.map((one) => h('option', { value: one.id }, one.label)))
+      select.value = services.info(id).keys[field.id]
+      return { field, select }
+    })
+    const last = button('Done', { class: 'pf-btn pf-primary', test: 'fm-service-done', onclick: () => done() })
+    first.replaceWith(h('div', { class: 'pf-fm-form', test: 'fm-service-choose' }, fine(service.name + ' is connected.'), selects.map(({ field, select }) => h('label', { class: 'pf-fm-field' }, h('span', null, field.label), select, field.note && h('span', { class: 'pf-fm-fine' }, field.note))), h('div', { class: 'pf-fm-actions' }, last)))
+    selects[0].select.focus()
   }
   function done() {
     for (const { field, input } of inputs) if (field.secret) input.value = ''

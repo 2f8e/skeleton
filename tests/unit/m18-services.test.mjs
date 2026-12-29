@@ -1,7 +1,7 @@
 // M18, services (docs/PARTS.md, "Services"): what goes out, what an answer means, and what becomes of the keys.
 import { readFileSync } from 'node:fs'
 import { suite } from '../lib/assert.mjs'
-import { checkServices, createServices } from '../../src/platform/services.js'
+import { checkServices, createServices, ownAddress } from '../../src/platform/services.js'
 import { SERVICES } from '../../src/pages/post.js'
 
 const t = suite('m18-services')
@@ -229,6 +229,62 @@ const DOOR = SERVICES.find((one) => one.signIn)
   t.eq(services.of('Email').id, 'post', 'a change keeps it')
   services.forget('post')
   t.eq(services.of('Email').id, 'mill', 'without it the other one is used')
+}
+
+// ---- a server of one's own ----
+{
+  const MILL = SERVICES[2]
+  t.eq(['https://mill.example/v1/', 'http://localhost:11434', 'http://127.0.0.1:1', 'http://[::1]:8/x', ' https://a.example '].map((text) => ownAddress(text) && ownAddress(text).base), ['https://mill.example/v1', 'http://localhost:11434', 'http://127.0.0.1:1', 'http://[::1]:8/x', 'https://a.example'], 'https anywhere, http only on this computer')
+  t.eq(['http://mill.example', 'http://localhost.evil.example', 'ftp://localhost', 'https://me:pw@mill.example', 'https://mill.example?x=1', 'https://mill.example/#a', 'mill.example', 'javascript:alert(1)', '', null].map(ownAddress), Array(10).fill(null), 'and nothing else is an address')
+  let stones = ['granite', 'sand']
+  const { services, asked, storage, net } = made((url) => (url.endsWith('/stones') ? { body: { stones } } : { body: { flour: 'fine' } }), { list: [MILL] })
+  t.eq((await services.connect('mill', { address: 'http://mill.example', key: SECRET })).field, 'address', 'a key goes to no address in the clear')
+  t.eq(asked.length, 0, 'nothing is asked for that')
+  const said = await services.connect('mill', { address: 'http://localhost:4000/', key: '' })
+  t.eq([said.ok, said.choose.stone.options.length, asked[0].url, asked[0].init.headers.Authorization], [true, 2, 'http://localhost:4000/stones', undefined], 'it does without a key')
+  t.eq(services.info('mill').keys, { address: 'http://localhost:4000/', stone: 'granite' }, 'the usual choice is kept')
+  services.set('mill', 'stone', 'sand')
+  net.on = false
+  t.eq([(await services.run('Grinding', 'grind', 'rye')).flour, asked.at(-1).body.stone], ['fine', 'sand'], 'another one can be chosen, and what is on this computer needs no connection')
+  net.on = true
+  await services.connect('mill', { address: 'http://localhost:4000', key: SECRET })
+  t.eq(services.info('mill').keys.stone, 'sand', 'the choice stays while it is there')
+  stones = ['quartz']
+  await services.connect('mill', { address: 'http://localhost:4000/v2', key: '' })
+  t.eq([asked.at(-1).init.headers.Authorization, services.info('mill').keys.stone], ['Bearer ' + SECRET, 'quartz'], 'the key kept here is used for the same server, and what is gone is not chosen any more')
+  await services.connect('mill', { address: 'https://other.example', key: '' })
+  t.eq([asked.at(-1).url, asked.at(-1).init.headers.Authorization, JSON.stringify([...storage.map.values()]).includes('0123456789')], ['https://other.example/stones', undefined, false], 'and never follows to another one')
+  t.eq((() => { try { services.set('mill', 'address', 'https://evil.example') } catch (err) { return err.message } })(), '"address" of the service "mill" is not chosen', 'only what is chosen can be set')
+  const away = made(() => ({}), { list: [{ ...MILL, actions: { ...MILL.actions, grind: (request) => request('//evil.example/x', { harmless: true }) } }] })
+  away.storage.map.set([...storage.map.keys()][0], JSON.stringify({ address: 'https://mill.example' }))
+  await away.services.run('Grinding', 'grind', 'rye')
+  t.eq(away.asked.every(({ url }) => new URL(url).origin === 'https://mill.example'), true, 'a path leads nowhere else')
+  for (const [what, wrong] of [['no field for it', { own: 'nothing' }], ['a secret one', { own: 'key' }], ['hosts beside it', { hosts: ['a.example'] }], ['no key, and does not say so', { open: false, fields: MILL.fields.filter((field) => !field.secret) }]]) {
+    let failed = ''
+    try {
+      checkServices([{ ...MILL, ...wrong }])
+    } catch (err) {
+      failed = err.message
+    }
+    t.ok(failed.startsWith('the service "mill"'), 'a declaration with ' + what + ' is refused')
+  }
+}
+
+// ---- stopping ----
+{
+  const slow = (stop) => (url, init) => (/may|stones/.test(url) ? { body: { stones: ['a'] } } : new Promise((_, no) => {
+    init.signal.addEventListener('abort', () => no(new DOMException('aborted', 'AbortError')))
+    setTimeout(stop, 5)
+  }))
+  const one = new AbortController()
+  const mill = made(slow(() => one.abort()), { list: [SERVICES[2]] })
+  await mill.services.connect('mill', { address: 'http://localhost:4000' })
+  t.eq(await mill.services.run('Grinding', 'grind', 'rye', { signal: one.signal }), { stopped: true, service: 'Your own mill' }, 'what changes nothing is stopped, and that is that')
+  t.eq(await mill.services.run('Grinding', 'grind', 'rye', { signal: one.signal }), { stopped: true, service: 'Your own mill' }, 'and is not begun when it was stopped before')
+  const two = new AbortController()
+  const post = made(slow(() => two.abort()))
+  await post.services.connect('post', typed)
+  t.eq(await post.services.run('Email', 'send', letter, { signal: two.signal }), { unknown: true, why: 'it was stopped', service: 'Postbox' }, 'what may have been done already is not called stopped')
 }
 
 const code = readFileSync(new URL('../../src/platform/services.js', import.meta.url), 'utf8')

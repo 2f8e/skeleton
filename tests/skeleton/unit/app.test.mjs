@@ -100,7 +100,7 @@ if (existsSync(join(ROOT, 'src/services'))) read('src/services')
 const foundThere = audit(files, {})
 for (const rule of Object.values(N)) t.eq(foundThere[rule], [], 'src/services: ' + rule)
 t.eq(files.filter((file) => /\b(localStorage|sessionStorage|indexedDB|document|window|navigator)\b/.test(file.code)).map((file) => file.rel), [], 'src/services: nothing there reaches into the browser')
-t.eq(checkServices(SCREEN.services || []).filter((one) => !Array.isArray(one.steps) || !one.steps.length || !one.reach || one.fields.some((field) => field.secret && !field.required)).map((one) => one.id), [], 'every service says how to connect it and what passes through it')
+t.eq(checkServices(SCREEN.services || []).filter((one) => !Array.isArray(one.steps) || !one.steps.length || !one.reach || one.fields.some((field) => field.secret && !field.required && !one.open)).map((one) => one.id), [], 'every service says how to connect it and what passes through it')
 t.eq((SCREEN.services || []).filter((one) => ['dropbox', 'drive', 'nextcloud', 's3', 'webdav'].includes(one.id)).map((one) => one.id), [], 'and none has the id of a storage')
 
 // ---- the styles ----

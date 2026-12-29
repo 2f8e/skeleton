@@ -2,6 +2,15 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.45
+
+- **A part for AI models, `ai`** (`docs/PARTS.md`, "AI"): Claude, OpenAI, Gemini, and any other service or server on this computer that speaks like OpenAI, as services with a key of the person's own; and the window through which an app asks one of them.
+- **A service may have a server of one's own** (`own`): the person types its address, https anywhere and http only on this computer. A key goes only to the address it was typed for.
+- **A service may do without a key** (`open`), and may have something to choose from once it knows who asks (`choose`): which model, which account.
+- **What was asked can be stopped** (`signal` of `services.run()`). What may have been done already is `unknown`, as before, and never `stopped`.
+
+Services that exist work as they did. An app that asks a model takes the part with `node tools/skeleton.mjs take ai --from <folder of the skeleton>`.
+
 ## 2026.12.44
 
 - **A month can be chosen, too:** `monthPick` (`src/shell/calendar.js`) stands beside `dayPick`, for what nobody knows to the day. One press on a month is enough; only the year, or a day as well, is one press more. The years stand behind the title. The value is YYYY-MM, YYYY or YYYY-MM-DD. `dayPick` works as before.

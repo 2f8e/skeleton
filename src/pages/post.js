@@ -61,4 +61,34 @@ export const DOOR = {
   },
 }
 
-export const SERVICES = [POST, DOOR]
+/** One with a server of one's own, which may do without a key, and with something to choose from after it answered. */
+export const MILL = {
+  id: 'mill',
+  group: 'Grinding',
+  name: 'Your own mill',
+  about: 'For the tests too: a server of your own',
+  purpose: 'So that this app can have something ground.',
+  own: 'address',
+  open: true,
+  hosts: [],
+  steps: ['Start the mill, and copy its address.'],
+  fields: [
+    { id: 'address', label: 'Its address', placeholder: 'http://localhost:4000', required: 'Say where it is.' },
+    { id: 'key', label: 'Key', secret: true, note: 'Only when it wants one.' },
+    { id: 'stone', label: 'Which stone', choose: true },
+  ],
+  reach: 'What you have ground goes to this server.',
+  says: (keys) => 'Grinds with ' + keys.stone,
+  async check(request, keys) {
+    const { status, json } = await request('/stones', { method: 'GET', headers: keys.key ? { Authorization: 'Bearer ' + keys.key } : {}, harmless: true })
+    return status === 200 && json ? { ok: true, choose: { stone: { options: json.stones.map((id) => ({ id, label: id })), usual: json.stones[0] } } } : { refused: true, field: 'key', why: 'The mill wants a key.' }
+  },
+  actions: {
+    async grind(request, keys, corn) {
+      const { status, json } = await request('/grind', { json: { corn, stone: keys.stone }, headers: keys.key ? { Authorization: 'Bearer ' + keys.key } : {}, harmless: true, limit: 60000 })
+      return status === 200 && json ? { ok: true, flour: json.flour } : { refused: true, why: json && json.why }
+    },
+  },
+}
+
+export const SERVICES = [POST, DOOR, MILL]

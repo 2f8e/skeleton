@@ -46,7 +46,7 @@ const kept = (page) => page.evaluate(() => Object.keys(localStorage).filter((key
 {
   const { ctx, page, post } = await start({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true })
   await toSettings(page, 'connections', 'tap')
-  t.eq([await page.locator(q('set-group') + ' h3').textContent(), await says(page)], ['Email', 'For the tests: it is not there'], 'under Connections stands what the app connects to')
+  t.eq([await page.locator(q('set-group') + ' h3').first().textContent(), await says(page)], ['Email', 'For the tests: it is not there'], 'under Connections stands what the app connects to')
   await row(page).locator(q('set-connect')).tap()
   await page.waitForSelector(q('fm-service-key'))
   const small = await page.evaluate(() => {
@@ -167,6 +167,34 @@ const kept = (page) => page.evaluate(() => Object.keys(localStorage).filter((key
   await page.locator(q('fm-back')).tap()
   t.eq(await page.locator('[data-id="webdav"]').isVisible(), true, 'and from there it goes back to all connections')
   t.eq([post.strays, page.errors.filter((one) => !/Failed to load resource/.test(one))], [[], []], 'nothing else was asked')
+  await ctx.close()
+}
+
+// ---- a server of one's own, and something to choose from once it answered ----
+{
+  const { ctx, page } = await start({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true })
+  const asked = []
+  await ctx.route('http://localhost:4000/**', async (route) => {
+    asked.push((await route.request().allHeaders()).authorization || '')
+    return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'content-type': 'application/json' }, body: JSON.stringify({ stones: ['granite', 'sand'] }) })
+  })
+  const mill = page.locator(q('set-group') + ' li[data-id="mill"]')
+  await toSettings(page, 'connections', 'tap')
+  await mill.locator(q('set-connect')).tap()
+  t.eq(await page.locator(q('fm-service-stone')).count(), 0, 'what can only be chosen later is not asked for yet')
+  await page.fill(q('fm-service-address'), 'http://mill.example')
+  await page.locator(q('fm-service-go')).tap()
+  t.eq([(await page.textContent(q('fm-service-error'))).includes('https://'), await focused(page)], [true, 'fm-service-address'], 'an address in the clear is not taken')
+  await page.fill(q('fm-service-address'), 'http://localhost:4000')
+  await page.locator(q('fm-service-go')).tap()
+  await page.waitForSelector(q('fm-service-choose'))
+  const small = await page.evaluate(() => [document.documentElement.scrollWidth, [...document.querySelectorAll('[data-test="fm-service-choose"] button, [data-test="fm-service-choose"] select')].filter((el) => el.getBoundingClientRect().height < 40).length])
+  t.eq([small, await page.inputValue(q('fm-service-stone')), await focused(page)], [[320, 0], 'granite', 'fm-service-stone'], 'then it is, on a small phone')
+  await page.selectOption(q('fm-service-stone'), 'sand')
+  await page.locator(q('fm-service-done')).tap()
+  await page.waitForSelector(q('fm-step'), { state: 'detached' })
+  t.eq([await mill.locator(q('set-service-state')).textContent(), asked.filter(Boolean)], ['Grinds with sand', []], 'what was chosen is kept, and no key was needed')
+  t.eq(page.errors.filter((one) => !/Failed to load resource/.test(one)), [], 'without an error')
   await ctx.close()
 }
 

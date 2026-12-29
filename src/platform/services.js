@@ -1,6 +1,7 @@
 // Services: the one door to the network for what an app connects to (docs/PARTS.md, "Services"). An app declares them in a folder
 // of its own, src/services/, and never calls the network itself. What this file sees to, whatever a service says:
-//   - a request goes to the hosts the service names, over https, and is never led elsewhere by an answer
+//   - a request goes to the hosts the service names, over https, and is never led elsewhere by an answer. A service with a
+//     server of one's own goes to the address that was typed in Settings, and its keys go to no other
 //   - the keys are kept in localStorage and nowhere else, and are taken out of every word that comes back
 //   - "it did not work" is told apart from "nobody knows". What may have been done is never called refused
 import { APP } from '../parts/app.js'
@@ -20,8 +21,9 @@ export function checkServices(list) {
     if (!isObj(one) || !/^[a-z][a-z0-9-]{1,31}$/.test(str(one.id)) || seen.has(one.id)) wrong('needs an id of its own')
     seen.add(one.id)
     if (!str(one.group) || !str(one.name) || !str(one.about) || !str(one.purpose)) wrong('needs a group, a name, what it is about and its purpose')
-    if (!Array.isArray(one.hosts) || !one.hosts.length || !one.hosts.every((host) => /^([a-z0-9-]+\.)+[a-z]{2,}$/.test(host))) wrong('names its hosts, each as a plain name')
-    if (!Array.isArray(one.fields) || !(one.signIn || one.fields.some((field) => field.secret)) || !one.fields.every((field) => /^[a-z]\w*$/i.test(str(field.id)) && str(field.label))) wrong('needs fields, one of them secret')
+    if (one.own && !(Array.isArray(one.fields) && one.fields.some((field) => field.id === one.own && !field.secret && !field.choose))) wrong('has no field for the address of its server')
+    if (!Array.isArray(one.hosts) || !one.hosts.length !== !!one.own || !one.hosts.every((host) => /^([a-z0-9-]+\.)+[a-z]{2,}$/.test(host))) wrong('names its hosts, each as a plain name')
+    if (!Array.isArray(one.fields) || !(one.signIn || one.open === true || one.fields.some((field) => field.secret)) || !one.fields.every((field) => /^[a-z]\w*$/i.test(str(field.id)) && str(field.label))) wrong('needs fields, one of them secret')
     if (!one.fields.every((field) => !('options' in field) || (Array.isArray(field.options) && field.options.length > 1 && field.options.every((each) => str(each.id) && str(each.label))))) wrong('has a field whose options are none')
     if (one.signIn && !(isObj(one.signIn) && /^https:\/\/([a-z0-9-]+\.)+[a-z]{2,}\/[^?#]*$/.test(str(one.signIn.page)) && typeof one.signIn.start === 'function' && typeof one.signIn.finish === 'function')) wrong('has a signIn without its page, start() or finish()')
     if ((!one.signIn && typeof one.check !== 'function') || !isObj(one.actions) || !Object.values(one.actions).every((fn) => typeof fn === 'function')) wrong('needs check() and its actions')
@@ -37,6 +39,22 @@ function partsOf(parts) {
     else body.append(name, new Blob([Uint8Array.from(atob(one.base64), (c) => c.charCodeAt(0))], { type: one.type }), one.name)
   }
   return body
+}
+
+/**
+ * The address of a server of one's own, as somebody typed it, or null when it is none that a key may be sent to: https anywhere,
+ * http only on this very computer.
+ */
+export function ownAddress(text) {
+  let url
+  try {
+    url = new URL(str(text).trim())
+  } catch (err) {
+    return null
+  }
+  const near = url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]'
+  if (!(url.protocol === 'https:' || (url.protocol === 'http:' && near)) || url.username || url.password || url.search || url.hash) return null
+  return { origin: url.origin, base: url.origin + url.pathname.replace(/\/+$/, ''), near }
 }
 
 /** A request that brought no answer to go by. */
@@ -60,18 +78,20 @@ function hider(service) {
  *
  *   list                     the services
  *   info(id)                 { ready, keys }: `keys` without the secret ones
- *   connect(id, values)      ask the service whether it takes them, then keep them. → as run()
+ *   connect(id, values)      ask the service whether it takes them, then keep them. → as run(). With `choose`, { <field>: { options, usual } }, when the
+ *                            service has something to choose from now that it knows who asks; the usual one is kept until set()
+ *   set(id, field, value)    choose another one
  *   begin(id, values)        for a service with `signIn`: { ok, url, show(), finish(pasted) } or what is refused. show() opens its page and
  *                            needs a click; finish() takes the address the browser showed at the end, and keeps the sign-in. → as run()
  *   forget(id)
  *   of(group)                the service of that group that is in use: the one connected last, or chosen with use(id). Or null
  *   use(id)
- *   run(group, action, data, { before })   → exactly one of
+ *   run(group, action, data, { before, signal })   → exactly one of
  *       { ok, … }            done, as the service said itself
  *       { refused, why }     not done, as the service said itself
  *       { down, why }        not done: nothing that could have done it has left this page
  *       { unknown, why }     it went out and no answer came that settles it. Never try again without asking somebody
- *       { stopped }          before() gave false
+ *       { stopped }          not done: before() gave false, or `signal` came before anything that does it had left
  *       { none }             no service of that group is connected
  *     before(), which may be async, is called once, right before the request that does it. What has to be kept in case the
  *     page is closed now is kept there.
@@ -115,7 +135,7 @@ export function createServices(list, io = {}) {
    * Let `fn(request, keys, data, keep)` of a service talk to its hosts, and say what came of it. `keep(more)`: tokens it got, which are
    * among `keys` from then on, and stay when `stored` says that this service is connected.
    */
-  async function talk(service, fn, given, data, before, stored = false) {
+  async function talk(service, fn, given, data, before, stored = false, signal = null) {
     const keys = { ...given }
     const { hide, learn } = hider(service)
     learn(keys)
@@ -129,10 +149,16 @@ export function createServices(list, io = {}) {
 
     /** `opts`: { host, method, json or form (names and texts) or parts ([[name, text or { name, type, base64 }]]), headers, limit, harmless }. `harmless`: it changes nothing there, so its failing settles that nothing was done. */
     async function request(path, { host = service.hosts[0], method = 'POST', json, form, parts, headers = {}, limit = ASK_MS, harmless = false } = {}) {
-      const url = new URL(path, 'https://' + host)
-      if (!service.hosts.includes(host) || url.protocol !== 'https:' || url.host !== host || url.username || url.password) throw new Error('the service asked for an address that it did not name')
+      const own = service.own ? ownAddress(keys[service.own]) : null
+      const url = own ? new URL(own.base + path) : new URL(path, 'https://' + host)
+      if (own ? url.origin !== own.origin || !path.startsWith('/') : !service.hosts.includes(host) || url.protocol !== 'https:' || url.host !== host || url.username || url.password) throw new Error('the service asked for an address that it did not name')
       if (!harmless && (left || !before)) throw new Error(left ? 'the service asked for a second thing to be done' : 'only an action may change something')
-      if (!online()) throw new Unanswered('there is no connection')
+      if (!(own && own.near) && !online()) throw new Unanswered('there is no connection')
+      const halt = () => {
+        stopped = !left // what has left may have been done
+        return new Unanswered('it was stopped')
+      }
+      if (signal && signal.aborted) throw halt()
       if (!harmless) {
         if ((await before()) === false) {
           stopped = true
@@ -142,6 +168,8 @@ export function createServices(list, io = {}) {
       }
       const giveUp = new AbortController()
       const timer = setTimeout(() => giveUp.abort(), limit)
+      const stop = () => giveUp.abort()
+      if (signal) signal.addEventListener('abort', stop)
       try {
         const res = await go(url.href, {
           method,
@@ -160,9 +188,11 @@ export function createServices(list, io = {}) {
         return { status: res.status, ok: res.ok, json: isObj(value) ? value : null }
       } catch (err) {
         if (err instanceof Unanswered) throw err
+        if (signal && signal.aborted) throw halt()
         throw new Unanswered(service.name + (giveUp.signal.aborted ? ' did not answer in time' : ' could not be reached'))
       } finally {
         clearTimeout(timer)
+        if (signal) signal.removeEventListener('abort', stop)
       }
     }
 
@@ -184,8 +214,13 @@ export function createServices(list, io = {}) {
 
   /** What was typed, put right; the secrets that were left empty are the ones kept here. For a sign-in that holds for all of them. */
   function filled(service, values) {
-    const old = keysOf(service.id) || {}
-    const keys = Object.fromEntries(service.fields.map(({ id, secret, options }) => [id, str(values[id]).trim() || (secret || service.signIn ? str(old[id]) : '') || (options ? options[0].id : '')]))
+    let old = keysOf(service.id) || {}
+    if (service.own) {
+      const [to, was] = [ownAddress(values[service.own]), ownAddress(old[service.own])]
+      if (!to) return { keys: {}, missing: { refused: true, field: service.own, why: 'Enter the whole address, beginning with https://. Only a server on this computer may begin with http://.' } }
+      if (!was || was.origin !== to.origin) old = {} // a key is for the server it was typed for, and goes to no other
+    }
+    const keys = Object.fromEntries(service.fields.map(({ id, secret, options, choose }) => [id, str(values[id]).trim() || (secret || choose || service.signIn ? str(old[id]) : '') || (options ? options[0].id : '')]))
     const missing = service.fields.find((field) => field.required && !keys[field.id])
     return { keys, missing: missing ? { refused: true, field: missing.id, why: missing.required } : null }
   }
@@ -211,8 +246,18 @@ export function createServices(list, io = {}) {
       const { keys, missing } = filled(service, values)
       if (missing) return missing
       const said = await talk(service, service.check, keys, undefined, null)
-      if (said.ok) settle(service, keys)
+      if (!said.ok) return said
+      for (const field of service.fields.filter((one) => one.choose)) {
+        const { options = [], usual = '' } = (isObj(said.choose) && said.choose[field.id]) || {}
+        if (!options.some((one) => one.id === keys[field.id])) keys[field.id] = str(usual) || (options[0] ? str(options[0].id) : '')
+      }
+      settle(service, keys)
       return said
+    },
+    set(id, field, value) {
+      const service = byId(id)
+      if (!service.fields.some((one) => one.id === field && one.choose)) throw new Error('"' + field + '" of the service "' + id + '" is not chosen')
+      if (keysOf(id)) keep(id, { ...keysOf(id), [field]: str(value) })
     },
     async begin(id, values) {
       const service = byId(id)
@@ -249,11 +294,11 @@ export function createServices(list, io = {}) {
     },
     forget: (id) => keep(byId(id).id, null),
     of: current,
-    async run(group, action, data, { before = () => true } = {}) {
+    async run(group, action, data, { before = () => true, signal = null } = {}) {
       const service = current(group)
       if (!service) return { none: true }
       if (!Object.prototype.hasOwnProperty.call(service.actions, action)) throw new Error('the service "' + service.id + '" cannot "' + action + '"')
-      return { ...(await talk(service, service.actions[action], keysOf(service.id), data, before, true)), service: service.name }
+      return { ...(await talk(service, service.actions[action], keysOf(service.id), data, before, true, signal)), service: service.name }
     },
     onChange(fn) {
       listeners.add(fn)

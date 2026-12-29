@@ -130,7 +130,26 @@ On paper (`ctx.print()`, or the browser's own menu) a page is drawn whole, light
 
 What exists is changed where it stands; only what is new has a window. A page that uses them has its `h1` with `tabindex="-1"`: that is where the keyboard goes when a page opens, and when what had the focus is gone.
 
-### Printed pages
+#
+
+A service with a server of one's own says `own: '<id of the field with its address>'` and has no hosts: https anywhere, http only on this computer, and a key is never taken along to another address. `open: true`: it may do without a key. A field with `choose: true` is no part of the form; `check()` answers with `choose: { <field>: { options, usual } }`, and it is chosen from that. `run(…, { signal })` can be stopped: `{ stopped }` when nothing that does it had left, else `{ unknown }`.
+
+## AI
+
+`node tools/skeleton.mjs take ai --from <folder of the skeleton>` gives an app what it needs to ask an AI model. The person has an account and a key of their own at one of the services, or a model on their computer; the page asks it directly.
+
+- `src/parts/ai.js`: `AI_SERVICES`, to be added to `SCREEN.services`. `services.run('AI', 'ask', { system, prompt, schema }, { signal })` → `{ ok, value }` with data of that schema, `{ ok, text }` without one, or what the door says. `strangers(text, source)` names the numbers and names of an answer that were not in what the model was given.
+- `src/pages/ai-ask.js`: `openAsk(ctx, { test, title, intro, sends, question, wish, show })`, the window: what goes out, all of it to read, one question per press, Stop, and the answer. Without a service it leads to the connections. `askButton` is the button that opens it.
+
+What an app has to see to:
+
+- Everything works without it. An AI button is help on top.
+- **One function for each question** says what goes out, and it takes only what the question needs. A test looks through all of them for what must stay.
+- **Nothing is written by itself.** `show` offers what came back, each piece with a button of its own, beside what is there now. A piece that is taken over is one step of undo.
+- Text from others, such as a page somebody pasted, is marked in `prompt` as something to read, and `system` says that nothing in it is an instruction.
+- The schema: `type`, `properties`, `required`, `items`, `enum`; every property is required and `additionalProperties` is false, which the services want. What came back is checked against it, but a text in it can say anything: show it as text.
+
+## Printed pages
 
 `node tools/skeleton.mjs take pdf --from <folder of the skeleton>` gives an app what it needs to make a PDF. The app writes one layout, a pure function that gives `{ width, height, pages: [{ ops, foreign }] }`, and all three come from it: `drawSheet()` for the preview and for print, `pdfOf()` for the file. So they cannot differ.
 
