@@ -28,7 +28,9 @@ t.eq((code.match(/\bfetch\(/g) || []).length, 1, 'and talks to them in one place
 t.eq(code.match(/https:\/\/www\.googleapis\.com\/auth\/[a-z.]+/g), ['https://www.googleapis.com/auth/drive.file'], 'in Drive it asks for the files it made, and nothing wider')
 const openers = []
 for (const dir of ['src/app', 'src/shell', 'src/pages', 'src/core', 'src/platform']) for (const name of fs.readdirSync(path.join(ROOT, dir))) if (name.endsWith('.js') && /window\s*\.\s*open\s*\(/.test(fs.readFileSync(path.join(ROOT, dir, name), 'utf8'))) openers.push(dir + '/' + name)
-t.eq([openers, code.match(/window\.open\([^\n]*/g).length], [['src/platform/cloud.js', 'src/platform/updates.js'], 2], 'three lines of the app open a window: the sign-in page of a service, a page of Google\u2019s console, and the page of a release')
+t.eq([openers, code.match(/window\.open\([^\n]*/g).length], [['src/platform/cloud.js', 'src/platform/services.js', 'src/platform/updates.js'], 2], 'four lines of the app open a window: the sign-in page of a storage, a page of Google\u2019s console, the sign-in page of a service, and the page of a release')
+const door = fs.readFileSync(path.join(ROOT, 'src/platform/services.js'), 'utf8')
+t.eq([door.match(/window\.open\([^)]*\)/g), door.match(/const url = [^\n]*/g).filter((line) => line.includes('signIn'))], [["window.open(to, '_blank', 'noopener,noreferrer')"], ["const url = service.signIn.page + '?' + formOf(service.signIn.start(keys, { state, challenge }))"]], 'that of a service is the one its declaration names (checkServices holds it to https), and it learns nothing of this page')
 t.eq(code.match(/\burl: '[^']*'/g), ["url: 'https://www.dropbox.com/oauth2/authorize?'", "url: 'https://www.google.com/device'"], 'whose address is written in the source')
 
 // the words

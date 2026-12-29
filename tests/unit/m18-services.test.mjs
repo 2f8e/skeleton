@@ -11,12 +11,13 @@ const box = () => {
   return { map, getItem: (key) => (map.has(key) ? map.get(key) : null), setItem: (key, value) => void map.set(key, String(value)), removeItem: (key) => void map.delete(key) }
 }
 /** The services with a network made of `answer(url, init)`: { status, body } or something thrown. */
-function made(answer, { list = SERVICES, storage = box(), net = { on: true } } = {}) {
+function made(answer, { list = [SERVICES[0]], storage = box(), net = { on: true } } = {}) {
   const asked = []
   const services = createServices(list, {
     storage, online: () => net.on,
     fetch: async (url, init) => {
-      asked.push({ url, init, body: init.body ? JSON.parse(init.body) : null })
+      const form = /urlencoded/.test((init.headers || {})['Content-Type'] || '')
+      asked.push({ url, init, body: init.body && !form ? JSON.parse(init.body) : null, form: form ? Object.fromEntries(new URLSearchParams(init.body)) : null })
       const { status = 200, body = {} } = await answer(url, init)
       return { status, ok: status < 300, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) }
     },
@@ -160,7 +161,75 @@ const throws = (one) => {
   }
 }
 t.eq(throws(SERVICES[0]), '', 'the service of the bench is well declared')
-for (const [name, patch] of [['id', { id: 'X' }], ['hosts', { hosts: [] }], ['hosts', { hosts: ['https://a.example'] }], ['hosts', { hosts: ['*.example'] }], ['secret', { fields: [{ id: 'a', label: 'A' }] }], ['check()', { check: null }], ['purpose', { purpose: '' }]]) t.ok(throws({ ...SERVICES[0], ...patch }).includes(name), 'a mistake in it is named: ' + name, throws({ ...SERVICES[0], ...patch }))
+for (const [name, patch] of [['id', { id: 'X' }], ['hosts', { hosts: [] }], ['hosts', { hosts: ['https://a.example'] }], ['hosts', { hosts: ['*.example'] }], ['secret', { fields: [{ id: 'a', label: 'A' }] }], ['check()', { check: null }], ['purpose', { purpose: '' }], ['options', { fields: [...SERVICES[0].fields, { id: 'a', label: 'A', options: [] }] }], ['signIn', { signIn: { page: 'http://x', start: () => '', finish: () => ({}) } }]]) t.ok(throws({ ...SERVICES[0], ...patch }).includes(name), 'a mistake in it is named: ' + name, throws({ ...SERVICES[0], ...patch }))
+
+// ---- bodies that are no JSON ----
+{
+  const seen = []
+  const list = [{ ...SERVICES[0], actions: {
+    form: (request) => request('/f', { form: { a: '1 & 2', 'b[c]': '\u00e9', none: null } }).then(() => ({ ok: true })),
+    parts: (request) => request('/p', { parts: [['to', 'x'], ['file', { name: 'a.pdf', type: 'application/pdf', base64: 'JVBERg==' }]] }).then(() => ({ ok: true })),
+  } }]
+  const services = createServices(list, { storage: box(), online: () => true, fetch: async (url, init) => (seen.push(init), { status: 200, ok: true, text: async () => '{}' }) })
+  await services.connect('post', typed)
+  await services.run('Email', 'form', letter)
+  await services.run('Email', 'parts', letter)
+  t.eq([seen[1].body, seen[1].headers['Content-Type']], ['a=1+%26+2&b%5Bc%5D=%C3%A9', 'application/x-www-form-urlencoded'], 'a form, as older services want it')
+  const file = seen[2].body.get('file')
+  t.eq([seen[2].body.get('to'), file.name, file.type, await file.text(), 'Content-Type' in seen[2].headers], ['x', 'a.pdf', 'application/pdf', '%PDF', false], 'and one with files, whose type the browser says itself')
+}
+
+// ---- a sign-in ----
+const DOOR = SERVICES.find((one) => one.signIn)
+{
+  let token = { access: 'access-token-1', refresh: 'refresh-token-1' }
+  let status = 200
+  const opened = []
+  const all = made((url) => (url.endsWith('/token') ? { status, body: status === 200 ? token : { why: 'the code refresh-token-1 is old' } } : { body: { id: 'd1' } }), { list: [DOOR] })
+  const { services, asked, storage } = all
+  const opens = createServices([DOOR], { storage, online: () => true, open: (url) => opened.push(url), fetch: async (url, init) => { throw new Error(url + init) } })
+  t.eq(await services.begin('door', { client: '' }), { refused: true, field: 'client', why: 'Paste the ID.' }, 'what is needed for it is asked for')
+  t.eq((await services.connect('door', { client: 'me' })).refused, true, 'nobody is connected without it')
+  const one = await opens.begin('door', { client: 'me', place: 'eu' })
+  one.show()
+  const url = new URL(opened[0])
+  t.eq([url.origin, url.searchParams.get('client'), /^[\w-]{43}$/.test(url.searchParams.get('challenge')), url.searchParams.get('state').length > 20, asked.length, storage.map.size], ['https://door.post.invalid', 'me', true, true, 0, 0], 'the page of the service is opened, and nothing is kept yet')
+  const begun = await services.begin('door', { client: 'me', place: 'eu' })
+  const state = new URL(begun.url).searchParams.get('state')
+  t.eq([(await begun.finish('')).why, (await begun.finish('http://127.0.0.1/?error=access_denied&state=' + state)).why], ['Paste the address that the browser shows after you signed in.', 'Doorbell did not let this app in (access_denied).'], 'what was pasted is looked at')
+  t.eq((await begun.finish('http://127.0.0.1/?code=c1&state=other')).why, 'That address belongs to another sign-in. Open the page once more, and paste what comes then.', 'an address of another sign-in is refused')
+  t.eq(asked.length, 0, 'without asking the service')
+  status = 400
+  t.eq(await begun.finish('http://127.0.0.1/?state=' + state + '&code=c%2F1'), { refused: true, why: 'the code refresh-token-1 is old' }, 'a code the service does not take')
+  status = 200
+  t.eq(await begun.finish(' http://127.0.0.1/?state=' + state + '&code=c%2F1&scope=x '), { ok: true }, 'a good one signs in')
+  t.eq([asked[1].form.code, asked[1].form.verifier.length], ['c/1', 43], 'with the word only this page knows')
+  t.eq([services.info('door'), JSON.parse(storage.map.get([...storage.map.keys()][0])).refresh], [{ ready: true, keys: { client: 'me', place: 'eu' } }, 'refresh-token-1'], 'what it got is kept, and told to nobody')
+  token = { access: 'access-token-2', refresh: 'refresh-token-2' }
+  t.eq(await services.run('Email', 'send', letter), { id: 'd1', ok: true, service: 'Doorbell' }, 'an action may renew it first')
+  t.eq([asked.at(-1).init.headers.Authorization, JSON.parse([...storage.map.values()][0]).refresh], ['Bearer access-token-2', 'refresh-token-2'], 'and the new one is kept')
+  status = 400
+  const said = await services.run('Email', 'send', letter)
+  t.eq([said.down, said.again, said.why], [true, true, 'Sign in to Doorbell again'], 'when it is over, nothing went out, and the page can say what to do')
+  token = null
+  t.eq((await services.begin('door', { client: '' })).ok, true, 'signing in again needs nothing typed')
+}
+
+// ---- several of one kind ----
+{
+  const second = { ...SERVICES[0], id: 'mill', name: 'Mill' }
+  const { services, storage } = made(() => ({ body: { id: 'm' } }), { list: [SERVICES[0], second] })
+  await services.connect('post', typed)
+  t.eq(services.of('Email').id, 'post', 'the only one is used')
+  await services.connect('mill', typed)
+  t.eq([services.of('Email').id, (await services.run('Email', 'send', letter)).service], ['mill', 'Mill'], 'the one connected last is used')
+  services.use('post')
+  t.eq([services.of('Email').id, storage.map.size], ['post', 2], 'until somebody chooses the other')
+  await services.connect('post', { key: '', from: 'new@studio.example' })
+  t.eq(services.of('Email').id, 'post', 'a change keeps it')
+  services.forget('post')
+  t.eq(services.of('Email').id, 'mill', 'without it the other one is used')
+}
 
 const code = readFileSync(new URL('../../src/platform/services.js', import.meta.url), 'utf8')
 t.eq((code.match(/\bfetch\(/g) || []).length, 1, 'the network is reached in one place')

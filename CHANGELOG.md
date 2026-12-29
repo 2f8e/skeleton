@@ -2,6 +2,14 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.42
+
+- **A service with a sign-in** (`docs/PARTS.md`, "Services"): `signIn` names the page where somebody says yes, and what is asked with the code that comes back. The person pastes the address the browser shows at the end, so it works in a page opened from disk. Tokens are kept with the keys, taken out of every word like them, and an action can renew them with `keep()`.
+- **Several services of one group** can be connected. The one connected last is used, and Settings, Connections has "Use this one" at the others. Until now it was always the first in the list.
+- **Requests can carry a form** (`form`) or files (`parts`), and a field can be one of a few (`options`).
+
+An app has nothing to do but take the new version over.
+
 ## 2026.12.41
 
 - **A folder for files that do not belong into the workspace:** `planfile.folder(name)` (`docs/API.md`, 5.8). The person chooses where, the browser remembers it, and the app writes files there and reads them. Nothing in it is ever overwritten or deleted.

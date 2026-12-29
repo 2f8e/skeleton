@@ -117,5 +117,46 @@ const kept = (page) => page.evaluate(() => Object.keys(localStorage).filter((key
   await ctx.close()
 }
 
+// ---- a sign-in on a page of its own, and two of one kind, by touch ----
+{
+  const { ctx, page, post } = await start({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true })
+  let taken = true
+  await ctx.route('https://api.door.invalid/**', (route) => {
+    const typed = new URLSearchParams(route.request().postData())
+    taken = typed.get('code') === 'good'
+    return route.fulfill({ status: taken ? 200 : 400, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(taken ? { refresh: KEY, access: KEY + '2' } : { why: 'That code is old.' }) })
+  })
+  await ctx.route('https://door.post.invalid/**', (route) => route.fulfill({ body: 'the page of the service' }))
+  const door = page.locator(q('set-group') + ' li[data-id="door"]')
+  await page.evaluate((key) => localStorage.setItem('planfile:service:post', JSON.stringify({ key, from: 'a@b.example' })), KEY)
+  await toSettings(page, 'connections', 'tap')
+  await door.locator(q('set-connect')).tap()
+  await page.locator(q('fm-service-go')).tap()
+  t.eq([await page.textContent(q('fm-service-error')), await page.inputValue(q('fm-service-place'))], ['Paste the ID.', 'us'], 'one of a few is chosen from a list, and what is missing is asked for')
+  await page.fill(q('fm-service-client'), 'my-app')
+  await page.selectOption(q('fm-service-place'), 'eu')
+  await page.locator(q('fm-service-go')).tap()
+  await page.waitForSelector(q('fm-service-show'))
+  const [tab] = await Promise.all([ctx.waitForEvent('page'), page.locator(q('fm-service-show')).tap()])
+  await tab.waitForLoadState()
+  const state = new URL(tab.url()).searchParams.get('state')
+  t.eq([new URL(tab.url()).host, new URL(tab.url()).searchParams.get('client'), await tab.evaluate(() => window.opener)], ['door.post.invalid', 'my-app', null], 'its page opens in a tab that cannot reach this one')
+  await tab.close()
+  const small = await page.evaluate(() => [document.documentElement.scrollWidth, [...document.querySelectorAll('[data-test="fm-step"] button, [data-test="fm-step"] input')].filter((el) => el.getBoundingClientRect().height < 40 || el.getBoundingClientRect().right > innerWidth).length])
+  t.eq(small, [320, 0], 'the second half fits a small phone')
+  await page.fill(q('fm-service-pasted'), 'http://127.0.0.1/?code=bad&state=' + state)
+  await page.locator(q('fm-service-finish')).tap()
+  await page.waitForFunction(() => /That code is old/.test(document.querySelector('[data-test="fm-service-error"]').textContent))
+  t.eq([await kept(page), await focused(page)], [['planfile:service:post'], 'fm-service-pasted'], 'a code that is not taken keeps nothing')
+  await page.fill(q('fm-service-pasted'), 'http://127.0.0.1/?code=good&state=' + state)
+  await page.locator(q('fm-service-finish')).tap()
+  await page.waitForSelector(q('fm-step'), { state: 'detached' })
+  t.eq([await says(page), await door.locator(q('set-service-state')).textContent()], ['Connected, but Doorbell is used', 'Connected'], 'the one connected last is used, and the other says so')
+  await row(page).locator(q('set-use')).tap()
+  t.eq([await says(page), await door.locator(q('set-service-state')).textContent(), await page.evaluate(() => document.documentElement.scrollWidth)], ['Sends as a@b.example', 'Connected, but Postbox is used', 320], 'until somebody chooses the other')
+  t.eq([post.strays, page.errors.filter((one) => !/Failed to load resource/.test(one))], [[], []], 'nothing else was asked')
+  await ctx.close()
+}
+
 await b.close()
 t.done()

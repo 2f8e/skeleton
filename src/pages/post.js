@@ -27,4 +27,38 @@ export const POST = {
   },
 }
 
-export const SERVICES = [POST]
+/** One that wants a sign-in on a page of its own, and tokens that are renewed. */
+export const DOOR = {
+  id: 'door',
+  group: 'Email',
+  name: 'Doorbell',
+  about: 'For the tests too: with a sign-in',
+  purpose: 'So that this app can send something itself.',
+  hosts: ['api.door.invalid'],
+  steps: ['Make an ID for this app.'],
+  fields: [
+    { id: 'client', label: 'ID of your app', required: 'Paste the ID.' },
+    { id: 'place', label: 'Where it is', options: [{ id: 'us', label: 'United States' }, { id: 'eu', label: 'Europe' }] },
+  ],
+  reach: 'What you send passes through this service.',
+  signIn: {
+    page: 'https://door.post.invalid/ask', // at another host than the requests: a tab is opened there, and nothing is sent
+    note: 'At the end the browser shows a page that does not open. That is right: copy its address.',
+    start: (keys, { state, challenge }) => ({ client: keys.client, state, challenge }),
+    async finish(request, keys, { code, verifier }) {
+      const { status, json } = await request('/token', { form: { code, verifier, client: keys.client }, harmless: true })
+      return status === 200 ? { ok: true, keep: { refresh: json.refresh, access: json.access } } : { refused: true, why: json.why }
+    },
+  },
+  actions: {
+    async send(request, keys, letter, keep) {
+      const { status, json } = await request('/token', { form: { refresh: keys.refresh }, harmless: true })
+      if (status !== 200) return { again: true, why: 'Sign in to Doorbell again' }
+      keep({ access: json.access, refresh: json.refresh })
+      const sent = await request('/send', { json: letter, headers: { Authorization: 'Bearer ' + keys.access } })
+      return sent.status === 200 ? { ok: true, id: sent.json.id } : { refused: true }
+    },
+  },
+}
+
+export const SERVICES = [POST, DOOR]
