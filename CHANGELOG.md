@@ -2,6 +2,10 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.33
+
+On a phone, what a tab says stands below its heading and not beside it, also where the record has a mark. Figures beside each other begin at the same height, however long their lines are. An app has nothing to do but take the new version over.
+
 ## 2026.12.32
 
 **The page of a record can show more of it.** `recordPage` takes `mark(rec)`, the letters of the record on its colour beside its name, which can be a button; and `above`, something that stays in sight whatever tab is open, such as figures or a drawing. The state of a tab can say `done`, which ticks it off, and `part`, how far it is, drawn along its edge.
