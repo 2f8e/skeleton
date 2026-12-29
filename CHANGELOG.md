@@ -2,6 +2,12 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.27
+
+**A day and a time can be chosen, not only typed.** A field that reads what is typed (`kind: 'smart'` of `openForm`, or `read` of `recordField`) takes `pick`, and has a button that opens something to choose from: `dayPick` (`src/shell/calendar.js`) is a calendar with the months of a year behind its title, `momentPick` and `stretchPick` (`src/shell/clockpick.js`) are the hours and minutes for a moment that has passed, and for a length or from when to when. All of it works by mouse, by touch and with the arrow keys. The arrow down opens it from the field; the button is not on the way of Tab, so whoever fills in one field after the other goes on as before. What is chosen stands in the field as if it had been typed.
+
+What an app has to do: give its fields for a day or a time a `pick`. What `show()` of such a field writes, its `read()` has to understand. `examples/list/src/pages/when.js` has one of each.
+
 ## 2026.12.26
 
 **Pieces that are drawn.** `createQueue` (`src/shell/queue.js`) shows what waits for somebody, one thing at a time. `figureRow`, `columnChart` and `barList` (`src/shell/charts.js`) are numbers and charts that can be read without seeing them and used without a mouse. `tile` is the letters of something on its colour, and `drawing()` draws lines between other things. `examples/list` has a page with all of them.

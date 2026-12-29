@@ -4,14 +4,15 @@ import { openFields, openMessage } from '../shell/forms.js'
 import { createList } from '../shell/listpage.js'
 import { recordCheck, recordField } from '../shell/pieces.js'
 import { recordPage } from '../shell/recordpage.js'
+import { momentSmart, planItem } from './when.js'
 
 /** An item has no page of its own: this window is where it is changed. */
 export function openItem(ctx, id) {
   const { store } = ctx
   openFields(ctx, id, {
     test: 'edit-item', title: 'Item', size: 'wide',
-    fields: [{ field: 'title', label: 'What is to be done', keep: true, test: 'edit-item-title' }, { field: 'note', label: 'Note', long: true, test: 'edit-item-note' }, recordCheck(ctx, { id: () => id, field: 'done', label: 'Done', test: 'edit-item-done' })],
-    actions: [{ label: 'Once more', icon: 'copy', test: 'edit-item-again', run: () => ctx.act('Add item', () => {
+    fields: [{ field: 'title', label: 'What is to be done', keep: true, test: 'edit-item-title' }, { field: 'note', label: 'Note', long: true, test: 'edit-item-note' }, { field: 'doneAt', label: 'Done at', test: 'edit-item-at', ...momentSmart(ctx) }, recordCheck(ctx, { id: () => id, field: 'done', label: 'Done', test: 'edit-item-done' })],
+    actions: [{ label: 'Plan it', icon: 'calendar', test: 'edit-item-plan', run: () => planItem(ctx, id) }, { label: 'Once more', icon: 'copy', test: 'edit-item-again', run: () => ctx.act('Add item', () => {
       const item = store.get(id)
       store.tx('Add item', (t) => t.create('item', { list: item.list, title: item.title }))
       ctx.sayUndo('Added once more', 'item')

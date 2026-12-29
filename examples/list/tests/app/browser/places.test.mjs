@@ -381,7 +381,7 @@ const scenarios = {
     const small = await cut('first-note')
     t.eq([wide[0], small[0], small[1] > wide[1]], [false, false, true], 'its text is whole at every width', JSON.stringify([wide, small]))
     await page.locator(q('first-note')).evaluate((el) => { el.parentElement.style.width = '160px' }) // nothing is drawn again for that
-    await page.waitForTimeout(100)
+    await page.waitForFunction(() => { const el = document.querySelector('[data-test="first-note"]'); return el.scrollHeight <= el.clientHeight + 1 }, null, { timeout: 3000 }).catch(() => {})
     t.eq((await cut('first-note'))[0], false, 'also when only its place gets narrower')
     await page.evaluate(() => window.__ctx.open('list/l_1/items'))
     await settled(page)
