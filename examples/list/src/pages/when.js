@@ -1,5 +1,5 @@
 // When something is done: a day, a moment, and a stretch of the day, typed or chosen (src/shell/calendar.js, clockpick.js).
-import { dayPick } from '../shell/calendar.js'
+import { dayPick, monthPick } from '../shell/calendar.js'
 import { momentPick, stretchPick } from '../shell/clockpick.js'
 import { dayAt, dayPlus } from '../shell/dates.js'
 import { openForm } from '../shell/forms.js'
@@ -12,6 +12,13 @@ const daySmart = (ctx) => ({
   read: (text) => (DAY.test(text.trim()) && dayPlus(text.trim(), 0) === text.trim() ? { value: text.trim() } : { problem: 'Not a day. Try \u201c2027-01-08\u201d.' }),
   show: (day) => day,
   pick: dayPick(ctx, { first: () => 1, quick: [{ label: 'Today', days: 0 }, { label: 'Tomorrow', days: 1 }] }),
+})
+/** A month, only a year, or a day: "2021-03", "2021" or "2021-03-14". Empty, it opens in 2016. */
+const roughSmart = (ctx) => ({
+  placeholder: '2021-03',
+  read: (text) => (/^\d{4}(-\d\d(-\d\d)?)?$/.test(text.trim()) ? { value: text.trim() } : { problem: 'Not a month. Try \u201c2021-03\u201d.' }),
+  show: (value) => value,
+  pick: monthPick(ctx, { first: () => 1, near: () => '2016-05', to: '2030' }),
 })
 /** A moment of this device, as "2027-01-08 9:05"; kept as an instant. */
 export const momentSmart = (ctx, since) => ({
@@ -47,8 +54,9 @@ export function planItem(ctx, id) {
     fields: [
       { id: 'day', label: 'Day', kind: 'smart', required: 'Say which day.', ...daySmart(ctx) },
       { id: 'length', label: 'How long, or from when to when?', kind: 'smart', ...stretchSmart(ctx) },
+      { id: 'known', label: 'Known since', kind: 'smart', ...roughSmart(ctx) },
       { id: 'after', label: 'After', kind: 'smart', ...momentSmart(ctx, Date.parse('2026-01-05T09:30:20')) },
     ],
-    run: ({ day, length, after }) => void store.tx('Plan item', (t) => t.update(id, { note: [day, length, after].filter(Boolean).join(' ') })),
+    run: ({ day, length, known, after }) => void store.tx('Plan item', (t) => t.update(id, { note: [day, length, known, after].filter(Boolean).join(' ') })),
   })
 }

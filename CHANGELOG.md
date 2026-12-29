@@ -2,6 +2,12 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.44
+
+- **A month can be chosen, too:** `monthPick` (`src/shell/calendar.js`) stands beside `dayPick`, for what nobody knows to the day. One press on a month is enough; only the year, or a day as well, is one press more. The years stand behind the title. The value is YYYY-MM, YYYY or YYYY-MM-DD. `dayPick` works as before.
+
+An app has nothing to do but take the new version over.
+
 ## 2026.12.43
 
 - **A part for printed pages, `pdf`** (`docs/PARTS.md`, "Printed pages"): `src/parts/pdf.js` writes a PDF, `pdf-text.js` breaks text into lines, `pdf-fonts.js` measures it. It comes from Freelancer, and what a paper of Freelancer holds is written as before, byte for byte. New in it: colours, a serif, filled blocks, links to press, and the words behind a page that had to go in as a picture, so that they can be found and copied.
