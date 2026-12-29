@@ -14,7 +14,8 @@ const t = suite('m18-services')
 const q = (name) => '[data-test="' + name + '"]'
 const KEY = 'key-that-nobody-sees'
 const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'planfile-m18-')), 'plan.html')
-fs.writeFileSync(file, fileWith(distText(), serializeData(smallWorkspace(3))))
+const KEYS = 'function mountKeys(ctx) {' // as tests/lib/app.mjs: the context of the frame, to lead somewhere as a page of an app does
+fs.writeFileSync(file, fileWith(distText().replace(KEYS, KEYS + '\n  window.__ctx = ctx'), serializeData(smallWorkspace(3))))
 const b = await launch()
 
 async function start(options) {
@@ -154,6 +155,17 @@ const kept = (page) => page.evaluate(() => Object.keys(localStorage).filter((key
   t.eq([await says(page), await door.locator(q('set-service-state')).textContent()], ['Connected, but Doorbell is used', 'Connected'], 'the one connected last is used, and the other says so')
   await row(page).locator(q('set-use')).tap()
   t.eq([await says(page), await door.locator(q('set-service-state')).textContent(), await page.evaluate(() => document.documentElement.scrollWidth)], ['Sends as a@b.example', 'Connected, but Postbox is used', 320], 'until somebody chooses the other')
+  // Straight to the services of one kind, as the pages of an app lead there
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => window.__ctx.hooks.openSettings('connections', 'Email'))
+  const few = page.locator(q('fm-step'))
+  t.eq([await few.locator('h4').textContent(), await few.locator(q('set-service-state')).allTextContents(), await page.locator('[data-id="webdav"]').isVisible(), await focused(page), await page.evaluate(() => document.documentElement.scrollWidth)], ['Email', ['Sends as a@b.example', 'Connected, but Postbox is used'], false, 'set-connect', 320], 'a page leads to the services of one kind, without the storages')
+  await few.locator(q('set-use')).tap()
+  t.eq(await few.locator(q('set-service-state')).allTextContents(), ['Connected, but Doorbell is used', 'Connected'], 'where one can be chosen as well')
+  await few.locator('li[data-id="post"] ' + q('set-connect')).tap()
+  t.eq([await page.locator(q('fm-step')).count(), await focused(page)], [1, 'fm-service-key'], 'or connected')
+  await page.locator(q('fm-back')).tap()
+  t.eq(await page.locator('[data-id="webdav"]').isVisible(), true, 'and from there it goes back to all connections')
   t.eq([post.strays, page.errors.filter((one) => !/Failed to load resource/.test(one))], [[], []], 'nothing else was asked')
   await ctx.close()
 }
