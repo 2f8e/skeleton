@@ -572,8 +572,14 @@ try {
       out.memory = p.core.serializeData(p.store.data())
       out.askAtOnce = window.__d.ask() // S9: dirty, and too large to be drafted synchronously
       await window.__t.until(() => localStorage.getItem(key) !== null, 5000, 'the marker in localStorage')
-      out.item = localStorage.getItem(key)
-      const held = await window.__d.idbGet('planfile-drafts', 'drafts', key)
+      // Asked whether it may close, the page writes its draft once more, and the marker follows the draft: look when both are of one write
+      let held = null
+      for (const until = performance.now() + 5000; performance.now() < until;) {
+        out.item = localStorage.getItem(key)
+        held = await window.__d.idbGet('planfile-drafts', 'drafts', key)
+        if (held && held.at === JSON.parse(out.item).at && out.item === localStorage.getItem(key)) break
+        await new Promise((done) => setTimeout(done, 20))
+      }
       out.held = held && { keys: Object.keys(held).sort(), at: held.at, baseHash: held.baseHash, sameText: held.text === out.memory }
       await window.__t.until(() => !window.__d.ask().prevented, 3000, 'beforeunload stops asking')
       out.askLater = window.__d.ask()

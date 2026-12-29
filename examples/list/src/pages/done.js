@@ -15,6 +15,7 @@ export function mountDone(ctx) {
       { label: 'As text', icon: 'download', test: 'done-text', always: true, when: (rows) => rows.length > 0, run: (rows) => ctx.planfile.file.downloadText('Done: ' + ctx.workspace() + '.txt', rows.map((row) => row.title).join('\n')) },
     ],
     filters: [{ id: 'note', label: 'Which', usual: 'all', options: [{ id: 'all', label: 'All' }, { id: 'noted', label: 'With a note' }] }],
+    columns: [{ id: 'title', label: 'What', sorts: false }, { id: 'state', label: 'State', sorts: false }],
     read: ({ note }) => {
       const groups = store.list('list').map((list) => {
         const rows = store.children(list.id, 'item').filter((item) => store.value(item, 'done') === true && (note === 'all' || store.value(item, 'note')))

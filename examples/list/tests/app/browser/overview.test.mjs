@@ -62,6 +62,7 @@ t.eq(await said(), 'HardwareTo do 1Done 1', 'and then it is the last again')
 // ---- dots by age ----
 await page.evaluate(() => window.planfile.store.tx('Many', (tx) => ['Abcd', 'Abce', 'Abcf', 'Abcg', 'Abch', 'Abci', 'Abcj'].forEach((title) => tx.create('item', { list: 'l_1', title }))))
 await settled(page)
+t.eq(await said(), 'GroceriesTo do 7Done 2', 'the app can say which column speaks when none is pointed at')
 const dots = await T('age-lane').first().locator(q('age-dot')).evaluateAll((all) => all.map((el) => ({ id: el.dataset.id, says: el.getAttribute('aria-label'), x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + el.offsetHeight / 2, r: el.offsetWidth / 2 })))
 const apart = dots.every((a) => dots.every((b) => a === b || Math.hypot(a.x - b.x, a.y - b.y) >= a.r + b.r))
 t.ok(dots.length < 9 && apart && dots.every((one) => one.r >= 20) && dots.some((one) => one.says === 'Milk: 4 letters'), 'dots that would lie on one another stand above each other, and each can be pressed', dots)

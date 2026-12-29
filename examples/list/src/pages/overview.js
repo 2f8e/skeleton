@@ -49,7 +49,7 @@ export function mountOverview(ctx) {
         { id: 'done', label: 'Done', value: String(sum('done')), values: lists.map((one) => one.done) },
       ])
       queue.paint()
-      chart.paint({ sets: SETS, marks: lists.map((one) => ({ id: one.list.id, short: nameOf(one.list).slice(0, 3), name: nameOf(one.list), values: [one.open, one.done], late: one.open > 1, words: [String(one.open), String(one.done)] })) })
+      chart.paint({ sets: SETS, rest: (lists.find((one) => one.open > 1) || { list: {} }).list.id, marks: lists.map((one) => ({ id: one.list.id, short: nameOf(one.list).slice(0, 3), name: nameOf(one.list), values: [one.open, one.done], late: one.open > 1, words: [String(one.open), String(one.done)] })) })
       ages.paint({
         most: 14, from: 7, zone: 'long', ticks: [0, 7, 14].map((at) => ({ at, label: at + ' letters' })),
         lanes: lists.map((one, i) => ({ id: one.list.id, label: nameOf(one.list), more: () => ctx.go('items/table'), dots: store.children(one.list.id, 'item').map((item) => {

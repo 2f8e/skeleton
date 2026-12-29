@@ -2,6 +2,15 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.35
+
+- `columnChart` takes `rest`, the column that speaks while none is pointed at. Without it that is the last, as before.
+- A table none of whose columns can be sorted by has no button for it, and one with only the columns every row has keeps the second line of its rows on a small screen.
+- Where a table has no room for its columns but some to spare, what can be done with a row stands before its amount and not below it.
+- A list and a `listPage` have `look(words)`, which puts words into the search: for a drawing that leads to the rows it is made of.
+
+An app has nothing to do but take the new version over.
+
 ## 2026.12.34
 
 The tabs of a record take the room their words need, and go on in a second row where there are too many for one. Before, their words were cut. On a phone a row with a mark keeps its name, amount and menu in one line, and the rest stands below the name. An app has nothing to do but take the new version over.

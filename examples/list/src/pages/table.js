@@ -6,7 +6,7 @@ import { openItem } from './list.js'
 
 export function mountTable(ctx) {
   const { store } = ctx
-  return listPage(ctx, {
+  const page = listPage(ctx, {
     test: 'table', title: 'Every item',
     search: 'Search items',
     filters: [{ id: 'which', label: 'Which', usual: 'all', options: [{ id: 'all', label: 'All' }, { id: 'open', label: 'To do' }, { id: 'done', label: 'Done' }] }],
@@ -29,4 +29,6 @@ export function mountTable(ctx) {
     },
     empty: () => ({ title: 'No items' }),
   })
+  ctx.hooks.lookFor = page.look
+  return page
 }

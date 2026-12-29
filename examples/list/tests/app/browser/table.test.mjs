@@ -103,6 +103,31 @@ for (const width of [1024, 768]) {
   t.ok(got.fits && got.title >= 180 && got.wide === 0, 'at ' + width + ' px the name keeps its room, and a column that only belongs where there is much of it is left out', got)
 }
 
+
+// ---- without anything to sort by ----
+await page.evaluate(() => {
+  const { store } = window.planfile
+  store.tx('Done', (tx) => tx.update(store.list('item')[0].id, { note: 'Where the note stands', done: true }))
+  window.__ctx.go('items/done')
+})
+const beside = {}
+for (const width of [1280, 1024, 420]) {
+  await page.setViewportSize({ width, height: 800 })
+  await settled(page)
+  beside[width] = await T('row').filter({ hasText: 'Where the note stands' }).evaluate((row) => {
+    const box = (sel) => row.querySelector(sel).getBoundingClientRect()
+    return { act: box('.pf-item-act').top < box('.pf-item-main').bottom, note: Array.from(row.querySelectorAll('.pf-item-line, .pf-tcell-line')).filter((el) => el.getClientRects().length && el.textContent.trim() === 'Where the note stands').length }
+  })
+}
+t.eq([beside, await T('done-sort').isVisible()], [{ 1280: { act: true, note: 1 }, 1024: { act: true, note: 1 }, 420: { act: false, note: 1 } }, false], 'a table that is not sorted has no button for it; its rows keep their second line, and what can be done stands beside the name as long as there is room')
+
+// ---- an app can look for something ----
+await page.evaluate(() => {
+  window.__ctx.go('items/table')
+  window.__ctx.hooks.lookFor('hammer')
+})
+t.eq([await titles(), await T('table-search').inputValue()], [['Hammer'], 'hammer'], 'as if somebody had typed it, and it can be taken away as usual')
+
 t.eq([page.errors, small.page.errors], [[], []], 'no error in the console')
 await b.close()
 t.done()
