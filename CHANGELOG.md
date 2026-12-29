@@ -2,6 +2,12 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.41
+
+- **A folder for files that do not belong into the workspace:** `planfile.folder(name)` (`docs/API.md`, 5.8). The person chooses where, the browser remembers it, and the app writes files there and reads them. Nothing in it is ever overwritten or deleted.
+
+An app has nothing to do but take the new version over.
+
 ## 2026.12.40
 
 - **The views of a page take a second row on a phone** when their names do not fit beside each other. They were cut off.
