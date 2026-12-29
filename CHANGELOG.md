@@ -2,6 +2,10 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.31
+
+The cells of a table have a class of their own, `pf-tcell`: the boards of Planfile have a `pf-cell`. The tests of an app now say so when the skeleton gives looks to a class that a part of the app has as its own. The headings of a table stand in one row whatever the order of its columns. An app has nothing to do but take the new version over.
+
 ## 2026.12.30
 
 **A table on a small screen has two lines for each row:** the name with the amount, and below them what its cells say, with the state. A column that says `wide: true` is only there where there is much room. While a table is sorted its groups are one, so what is greatest of all stands first.

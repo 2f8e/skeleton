@@ -31,12 +31,12 @@ const lefts = await page.evaluate(() => ['words', 'list'].map((id) => new Set(Ar
 const heads = await page.evaluate(() => {
   const box = (q) => document.querySelector(q).getBoundingClientRect()
   const name = box('.pf-table-name[data-col="list"] > span')
-  const cell = document.querySelector('[data-test="row-cell"][data-col="list"] .pf-cell-words').getBoundingClientRect()
+  const cell = document.querySelector('[data-test="row-cell"][data-col="list"] .pf-tcell-words').getBoundingClientRect()
   return Math.abs(name.left - cell.left) <= 1
 })
 t.eq([lefts, heads, await page.locator('[data-id="i_1"] [data-col="letters"]').isVisible()], [[1, 1], true, true], 'the cells of a column stand one below the other, and below their heading')
 t.eq(await page.locator('[data-id="i_1"] ' + q('row-cell') + '[data-col="words"]').evaluate((el) => [el.textContent, el.dataset.tone]), ['words: 27', 'warn'], 'a cell says what it is to a screen reader, and can have a colour')
-t.eq(await page.locator('[data-id="i_1"] .pf-cell .pf-bar > i').evaluate((el) => el.style.width), '50%', 'a part of a whole is drawn')
+t.eq(await page.locator('[data-id="i_1"] .pf-tcell .pf-bar > i').evaluate((el) => el.style.width), '50%', 'a part of a whole is drawn')
 
 // ---- sorting ----
 await T('table-by-title').click()
