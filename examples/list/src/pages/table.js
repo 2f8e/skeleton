@@ -11,7 +11,7 @@ export function mountTable(ctx) {
     search: 'Search items',
     filters: [{ id: 'which', label: 'Which', usual: 'all', options: [{ id: 'all', label: 'All' }, { id: 'open', label: 'To do' }, { id: 'done', label: 'Done' }] }],
     columns: [{ id: 'title', label: 'What' }, { id: 'words', label: 'Words', end: true, down: true, before: 'words:' }, { id: 'letters', label: 'Letters', end: true, wide: true }, { id: 'list', label: 'List', bar: true }, { id: 'state', label: 'State' }, { id: 'amount', label: 'Done on', down: true }],
-    read({ which }) {
+    read({ which }, sorted) {
       const lists = store.list('list')
       const all = lists.flatMap((list, i) => store.children(list.id, 'item').map((item) => {
         const done = store.value(item, 'done') === true
@@ -25,7 +25,7 @@ export function mountTable(ctx) {
         }
       }))
       const [open, done] = [all.filter((row) => !row.done), all.filter((row) => row.done)]
-      return { groups: [{ id: 'open', title: 'To do', rows: which === 'done' ? [] : open }, { id: 'done', title: 'Done', rows: which === 'open' ? [] : done }], foot: all.length + ' in all', counts: { which: { all: all.length, open: open.length, done: done.length } } }
+      return { groups: [{ id: 'open', title: 'To do', rows: which === 'done' ? [] : open }, { id: 'done', title: 'Done', rows: which === 'open' ? [] : done }], foot: all.length + ' in all' + (sorted ? ', by ' + sorted : ''), counts: { which: { all: all.length, open: open.length, done: done.length } } }
     },
     empty: () => ({ title: 'No items' }),
   })

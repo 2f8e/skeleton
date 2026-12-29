@@ -3,6 +3,7 @@
 import { mountDiagnostics } from '../shell/diagnostics.js'
 import { h } from '../shell/dom.js'
 import { openForm } from '../shell/forms.js'
+import { initials } from '../shell/pieces.js'
 import { FIRST_TABS, HISTORY_TAB, LAST_TABS, workspaceTab } from '../shell/settingspages.js'
 import { mountDone } from './done.js'
 import { mountList, openItem } from './list.js'
@@ -54,7 +55,7 @@ export const SCREEN = {
   records: { list: { page: 'lists', mount: mountList } },
   make: [{ id: 'item', label: 'Item', icon: 'check', run: newItem }, { id: 'list', label: 'List', icon: 'board', run: newList }],
   find: {
-    list: { icon: 'board', fields: ['name'], line: (ctx, rec) => ctx.store.children(rec.id, 'item').length + ' items' },
+    list: { icon: 'board', fields: ['name'], mark: (ctx, rec) => ({ text: initials(ctx.store.value(rec, 'name')), colour: ctx.store.list('list').indexOf(rec) }), line: (ctx, rec) => ctx.store.children(rec.id, 'item').length + ' items' },
     item: { icon: 'check', fields: ['title', 'note'], line: (ctx, rec) => ctx.store.value(ctx.store.get(ctx.store.value(rec, 'list')), 'name') || '', path: (ctx, rec) => 'list/' + ctx.store.value(rec, 'list'), open: (ctx, rec) => openItem(ctx, rec.id) },
   },
   tabs: [...FIRST_TABS, workspaceTab(), HISTORY_TAB, ...LAST_TABS],

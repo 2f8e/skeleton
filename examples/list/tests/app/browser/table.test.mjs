@@ -41,10 +41,12 @@ t.eq(await page.locator('[data-id="i_1"] .pf-tcell .pf-bar > i').evaluate((el) =
 // ---- sorting ----
 await T('table-by-title').click()
 t.eq([await titles(), await T('table-by-title').getAttribute('aria-label'), await groups()], [['Apples', 'Bread', 'Glue', 'Hammer', 'Milk', 'Nails', 'Zucchini'], 'What, sorted upwards', ['']], 'a press on a heading sorts by it, across the groups, and it says so')
+t.eq(await T('table-foot').textContent(), '7 in all, by title', 'the page is told what it is sorted by, for what its groups said is gone then')
 await T('table-by-title').click()
 t.eq((await titles())[0], 'Zucchini', 'once more, the other way round')
 await T('table-by-title').click()
 t.eq([await titles(), await focus(), await groups()], [usual, 'table-by-title', ['To do', 'Done']], 'and the third time all is as it was, with the keyboard where it was')
+t.eq(await T('table-foot').textContent(), '7 in all', 'and that it is not sorted any more')
 await T('table-by-words').focus()
 await page.keyboard.press('Enter')
 t.eq((await titles()).slice(0, 4), ['Milk', 'Glue', 'Apples', 'Nails'], 'a number begins with the greatest, and what has none stands last')

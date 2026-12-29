@@ -2,6 +2,15 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.38
+
+- **Search finds the pages of Settings,** by their names and by what stands on them: "theme" leads to General, "backup" to History. A tab says its other names in `words`; for the page "Workspace" they are the second argument of `workspaceTab`.
+- **Search can show the mark of what it found:** `mark(ctx, record)` in `find`, as rows of a list have it.
+- **A printed page is as wide as the paper.** On a computer it was 12 px wider, and what stood at the right edge could be cut off.
+- **A list tells its page what it is sorted by:** `read(picked, sorted)`. Sorted rows stand in one group, so what the title of a group said, such as the day, can stand in the row then.
+
+An app has nothing to do but take the new version over. One with tabs of its own gives them `words`.
+
 ## 2026.12.37
 
 - **Tabs in rows that are filled evenly:** when the tabs of a record do not all fit beside each other, half of them stand in each row, all as wide as each other. Six with room for five were five and one, and the one was stretched over the whole row.
