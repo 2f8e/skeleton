@@ -36,7 +36,10 @@ export function mountList(ctx, at) {
   function mountItems() {
     return createList(ctx, {
       test: 'list-items',
-      read: () => ({ groups: [{ id: 'all', rows: items().map((item) => ({ id: item.id, title: store.value(item, 'title'), done: store.value(item, 'done') === true, open: () => openItem(ctx, item.id) })) }] }),
+      read: () => ({ groups: [{ id: 'all', rows: items().map((item) => ({
+        id: item.id, title: store.value(item, 'title'), mark: { text: initials(store.value(item, 'title')), colour: 1 }, facts: [store.value(item, 'note') || 'without a note'], state: { word: store.value(item, 'done') === true ? 'Done' : 'To do' }, amount: (store.value(item, 'title') || '').length + ' letters',
+        done: store.value(item, 'done') === true, open: () => openItem(ctx, item.id), menu: () => [{ label: 'Change it', icon: 'pen', test: 'list-change', run: () => openItem(ctx, item.id) }],
+      })) }] }),
       empty: () => ({ title: 'This list is empty', actions: [{ label: 'New item', test: 'list-new-item', icon: 'plus', run: () => ctx.hooks.openMake() }] }),
     })
   }

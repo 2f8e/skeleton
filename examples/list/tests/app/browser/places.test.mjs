@@ -100,6 +100,17 @@ const scenarios = {
     await settled(page)
     const step = () => T('tab-items').evaluate((el) => [el.getAttribute('data-done'), el.querySelector('.pf-step-part > i').style.width])
     t.eq([await T('record-mark').textContent(), await T('record-mark').getAttribute('aria-label'), await T('list-figures').locator(q('figure-value')).allTextContents(), (await step())[0]], ['GR', 'Tell me about it', ['4', '3'], 'false'], 'the page has its mark, and figures that stay whatever tab is open')
+    const strip = await T('record-tabs').evaluate((bar) => {
+      const steps = Array.from(bar.children, (one) => one).filter((one) => one.offsetWidth)
+      const cut = () => steps.filter((one) => one.scrollWidth > one.clientWidth || Array.from(one.children).some((kid) => kid.scrollWidth > kid.clientWidth + 1)).length
+      const rows = () => new Set(steps.map((one) => one.offsetTop)).size
+      const [wide, all] = [[rows(), cut()], steps.reduce((sum, one) => sum + one.firstChild.scrollWidth, 0)]
+      bar.style.width = all + 40 + 'px'
+      const tight = [rows() > 1, cut(), steps.every((one) => one.getBoundingClientRect().right <= bar.getBoundingClientRect().right)]
+      bar.style.width = ''
+      return { wide, tight }
+    })
+    t.eq(strip, { wide: [1, 0], tight: [true, 0, true] }, 'tabs that do not fit beside each other go on in a second row: none is cut or out of sight')
     await T('record-mark').click()
     t.ok((await T('toast').allTextContents()).some((one) => one.includes('its mark')), 'a mark that does something can be pressed')
     const said = await T('record-next').locator('p').textContent()
@@ -156,6 +167,15 @@ const scenarios = {
     await back(page)
     t.eq([await T('tab-items').isVisible(), await focus(page)], [true, 'tab-about'], 'Back is where the rows were, on the row that was pressed')
     t.eq(await page.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth), true, 'nothing is wider than the phone')
+    await T('tab-items').tap()
+    await settled(page)
+    const row = await T('row').first().evaluate((el) => {
+      const box = (sel) => el.querySelector(sel).getBoundingClientRect()
+      const [mark, main, amount, more, facts, state] = ['.pf-tile', '.pf-item-main', '.pf-item-amount', '.pf-icon-btn', '.pf-item-facts', '.pf-state'].map(box)
+      return { line: [mark, amount, more].every((one) => one.top < main.bottom && one.bottom > main.top), below: [facts, state].every((one) => one.top >= main.bottom - 1 && Math.abs(one.left - main.left) < 1), inside: more.right <= el.getBoundingClientRect().right }
+    })
+    t.eq(row, { line: true, below: true, inside: true }, 'in a row the mark, the name, the amount and the menu stay in one line, and the rest stands below the name')
+    await back(page)
     await page.setViewportSize({ width: 1200, height: 700 })
     await settled(page)
     t.eq([await T('list-items').count(), await T('list-about').isVisible()], [1, true], 'a window that is made wider shows them side by side')

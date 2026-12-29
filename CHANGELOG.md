@@ -2,6 +2,10 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.34
+
+The tabs of a record take the room their words need, and go on in a second row where there are too many for one. Before, their words were cut. On a phone a row with a mark keeps its name, amount and menu in one line, and the rest stands below the name. An app has nothing to do but take the new version over.
+
 ## 2026.12.33
 
 On a phone, what a tab says stands below its heading and not beside it, also where the record has a mark. Figures beside each other begin at the same height, however long their lines are. An app has nothing to do but take the new version over.
