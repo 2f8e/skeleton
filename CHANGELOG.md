@@ -2,6 +2,14 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.36
+
+- **A colour of its own for anything:** `src/shell/colourpick.js` has `openColours`, the colours by name with "Automatic" for the one it has by itself, and `colourButton`, the same as a field.
+- **Rows that are ticked off where they stand:** a row of a list can say `tick: { on, label, run }`. The tick takes the place of the mark, and when the row goes to another group the keyboard goes with it.
+- **The page of a record begins with one panel:** its name, the next step and, where nothing stands between them, its tabs. On a phone it is as it was.
+
+An app has nothing to do but take the new version over. A test that takes the first button of a row should ask for `row-open`.
+
 ## 2026.12.35
 
 - `columnChart` takes `rest`, the column that speaks while none is pointed at. Without it that is the last, as before.

@@ -40,7 +40,7 @@ const scenarios = {
     await page.keyboard.press('Enter')
     await T('list-page').waitFor()
     await settled(page)
-    t.eq([await T('record-name').inputValue(), await T('row-title').allTextContents(), await focus(page)], ['Garden', ['Rake'], 'record-heading'], 'both are there, and the page of the new list is open')
+    t.eq([await T('record-name').inputValue(), await T('list-items').locator(q('row-title')).allTextContents(), await focus(page)], ['Garden', ['Rake'], 'record-heading'], 'both are there, and the page of the new list is open')
     await page.evaluate(() => window.planfile.store.undo())
     await settled(page)
     t.eq([await T('gone').count(), await page.evaluate(() => window.planfile.store.list('list').length)], [1, 2], 'one Undo takes both back, and the page says that the list is not there')
@@ -99,7 +99,7 @@ const scenarios = {
     await page.evaluate((list) => window.planfile.store.tx('More', (tx) => ['Tea', 'Salt'].forEach((title) => tx.create('item', { list, title }))), id)
     await settled(page)
     const step = () => T('tab-items').evaluate((el) => [el.getAttribute('data-done'), el.querySelector('.pf-step-part > i').style.width])
-    t.eq([await T('record-mark').textContent(), await T('record-mark').getAttribute('aria-label'), await T('list-figures').locator(q('figure-value')).allTextContents(), (await step())[0]], ['GR', 'Tell me about it', ['4', '3'], 'false'], 'the page has its mark, and figures that stay whatever tab is open')
+    t.eq([await T('record-mark').textContent(), await T('record-mark').getAttribute('aria-label'), await T('list-figures').locator(q('figure-value')).allTextContents(), (await step())[0]], ['GR', 'Change its colour', ['4', '3'], 'false'], 'the page has its mark, and figures that stay whatever tab is open')
     const strip = await T('record-tabs').evaluate((bar) => {
       const steps = Array.from(bar.children, (one) => one).filter((one) => one.offsetWidth)
       const cut = () => steps.filter((one) => one.scrollWidth > one.clientWidth || Array.from(one.children).some((kid) => kid.scrollWidth > kid.clientWidth + 1)).length
@@ -112,7 +112,8 @@ const scenarios = {
     })
     t.eq(strip, { wide: [1, 0], tight: [true, 0, true] }, 'tabs that do not fit beside each other go on in a second row: none is cut or out of sight')
     await T('record-mark').click()
-    t.ok((await T('toast').allTextContents()).some((one) => one.includes('its mark')), 'a mark that does something can be pressed')
+    t.eq([await T('list-colour-usual').getAttribute('aria-pressed'), await focus(page)], ['true', 'list-colour-usual'], 'a mark that does something can be pressed: it opens the colours, at the one it has')
+    await page.keyboard.press('Escape')
     const said = await T('record-next').locator('p').textContent()
     await T('next-done').focus()
     await page.keyboard.press('Enter')

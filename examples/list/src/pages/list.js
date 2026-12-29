@@ -1,6 +1,7 @@
 // The page of one list: a record page (src/shell/recordpage.js) with its items, and something about it beside them.
 import { h } from '../shell/dom.js'
 import { figureRow } from '../shell/charts.js'
+import { colourButton, openColours } from '../shell/colourpick.js'
 import { openFields, openMessage } from '../shell/forms.js'
 import { createList } from '../shell/listpage.js'
 import { initials, recordCheck, recordField } from '../shell/pieces.js'
@@ -52,13 +53,39 @@ export function mountList(ctx, at) {
     const parts = [note, when, done]
     return { el: h('div', { class: 'pf-card pf-stack' }, parts.map((part) => part.el)), paint: () => parts.forEach((part) => part.paint()) }
   }
+  /** A list has a colour of its own once somebody chose one. The record says so itself: value() would give one without it grey. */
+  const colours = {
+    test: 'list-colour', label: 'Colour of this list',
+    now: () => store.get(at.id).color || null,
+    usual: () => 2,
+    onPick: (color) => ctx.act('Change colour', () => store.tx('Change colour', (t) => t.update(at.id, { color }))),
+  }
+  /** Beside the items: what is still to do, ticked off where it stands, and the colour. */
+  function mountAbout() {
+    const colour = colourButton(ctx, colours)
+    const todo = createList(ctx, {
+      test: 'list-todo',
+      read() {
+        const rows = items().slice(0, 5).map((item) => {
+          const on = store.value(item, 'done') === true
+          return { id: item.id, title: store.value(item, 'title'), done: on, open: () => openItem(ctx, item.id), tick: { on, run: () => ctx.act('Mark item', () => store.tx('Mark item', (t) => t.update(item.id, { done: !on }))) } }
+        })
+        return { groups: [{ id: 'open', rows: rows.filter((row) => !row.done) }, { id: 'done', title: 'Done', rows: rows.filter((row) => row.done) }] }
+      },
+      empty: () => ({ text: 'Nothing here yet.' }),
+    })
+    return { el: h('div', { class: 'pf-stack', test: 'list-about' }, h('div', { class: 'pf-card pf-stack' }, 'A list of the sample app.', colour.el), todo.el), paint() {
+      colour.paint()
+      todo.paint()
+    } }
+  }
   const sums = figureRow('list-figures')
   return recordPage(ctx, at, {
     test: 'list-page',
     what: 'list',
     name: 'name',
     up: () => ({ label: 'Lists', path: 'lists' }),
-    mark: (rec) => ({ text: initials(store.value(rec, 'name')), colour: 2, label: 'Tell me about it', run: () => ctx.layers.toast('That is its mark', { key: 'mark' }) }),
+    mark: (rec) => ({ text: initials(store.value(rec, 'name')), colour: colours.now() || colours.usual(), label: 'Change its colour', run: (mark) => openColours(ctx, mark, colours) }),
     above: { el: sums.el, paint: () => sums.paint([{ id: 'all', label: 'Items', value: String(items().length) }, { id: 'open', label: 'To do', value: String(open().length) }]) },
     state: () => (items().length && !open().length ? { word: 'All done', tone: 'good' } : null),
     facts: () => [{ icon: 'check', text: open().length + ' to do' }],
@@ -66,7 +93,7 @@ export function mountList(ctx, at) {
     tabs: [
       { id: 'items', label: 'Items', state: () => ({ word: items().length + ' in all', part: items().length ? 1 - open().length / items().length : 0, done: items().length > 0 && !open().length, colour: 2 }), mount: mountItems },
       { id: 'first', label: 'First item', mount: mountFirst },
-      { id: 'about', label: 'About', aside: true, mount: () => ({ el: h('div', { class: 'pf-card', test: 'list-about' }, 'A list of the sample app.'), paint() {} }) },
+      { id: 'about', label: 'About', aside: true, mount: mountAbout },
     ],
     first: () => 'items',
     menu: (rec) => [{ label: 'About lists', icon: 'info', test: 'list-page-about', run: () => openMessage(ctx, { test: 'message', title: 'About lists', text: 'A list holds what is to be done.', points: ['It has a name', 'It can be deleted, and brought back'], action: { label: 'All lists', test: 'message-go', run: () => ctx.go('lists') } }) }, { label: 'Delete list', icon: 'trash', danger: true, test: 'list-page-delete', run: () => ctx.act('Delete list', () => {

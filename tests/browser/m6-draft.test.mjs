@@ -596,6 +596,10 @@ try {
     await reload(page)
     const found = await page.evaluate(look, KEY_NEW)
     t.eq([found.found, found.heard.map((e) => e[0]), found.cards], [{ at: marker.at, baseMatches: true }, ['draft-found'], []], 'K3 the large draft is found after a reload, and not restored unasked')
+    // The draft is written first and its marker after it: a page that ended in between leaves an older marker
+    await page.evaluate(([key, at]) => localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), at })), [KEY_NEW, '2020-01-01T00:00:00.000Z'])
+    await reload(page)
+    t.eq((await page.evaluate(look, KEY_NEW)).found, { at: marker.at, baseMatches: true }, 'K3 behind a marker that is older than the draft, the draft is found as it is')
     const restored = await page.evaluate(restore)
     const sizes = await page.evaluate(() => window.planfile.store.list('card').map((c) => [c.title, c.desc.length, c.desc[0]]).sort())
     t.eq([restored.error, restored.events.length], [undefined, 1], 'K3 the large draft restores as one change')

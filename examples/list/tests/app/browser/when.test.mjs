@@ -15,7 +15,7 @@ async function opened(opts) {
   await settled(page)
   const T = (name) => page.locator(q(name))
   const press = (el) => (opts && opts.touch ? el.tap() : el.click())
-  await press(page.locator('[data-test="list-items"] [data-id="i_1"]').locator('button, a').first())
+  await press(page.locator('[data-test="list-items"] [data-id="i_1"]').locator(q('row-open')))
   return { page, T, press, day: (id) => page.locator(q('plan-day-pick-day') + '[data-id="' + id + '"]'), cell: (name, id) => page.locator(q(name) + '[data-id="' + id + '"]'), focus: () => page.evaluate(() => { const el = document.activeElement; return (el.dataset.test || el.localName) + (el.dataset.id ? ' ' + el.dataset.id : '') }) }
 }
 
