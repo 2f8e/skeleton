@@ -2,6 +2,12 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.46
+
+- **A part for email, `mail`** (`docs/PARTS.md`, "Email"): Gmail, Outlook, SMTP2GO, Brevo and Mailgun as services, which come from Freelancer and ask what they asked there; an email as a file for the person's own mail program, with its files in it; and `mountMailOnce`, which sends one email at a press and never twice by mistake.
+
+An app that sends email takes it with `node tools/skeleton.mjs take mail --from <folder of the skeleton>`. In Freelancer the files have the same names; its own words about quotes and invoices go into `mailServices('…')`. The others have nothing to do but take the new version over.
+
 ## 2026.12.45
 
 - **A part for AI models, `ai`** (`docs/PARTS.md`, "AI"): Claude, OpenAI, Gemini, and any other service or server on this computer that speaks like OpenAI, as services with a key of the person's own; and the window through which an app asks one of them.

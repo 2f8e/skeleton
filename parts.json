@@ -7,6 +7,17 @@
   "board": [
    "src/parts/board.js"
   ],
+  "mail": [
+   "src/pages/mail-once.js",
+   "src/services/brevo.js",
+   "src/services/gmail.js",
+   "src/services/letters.js",
+   "src/services/mail.js",
+   "src/services/mailgun.js",
+   "src/services/outlook.js",
+   "src/services/signin.js",
+   "src/services/smtp2go.js"
+  ],
   "pdf": [
    "src/parts/pdf-fonts.js",
    "src/parts/pdf-text.js",

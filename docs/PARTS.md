@@ -164,6 +164,23 @@ What an app has to see to:
 - **Letters the fonts of a reader lack,** such as Polish or Japanese ones, make a page `foreign`: it goes into the PDF as a picture (`pictureSheet()`). With `words: true` in `info` its words lie behind it, unseen, and can still be found, copied and read by a program.
 - **What was written for a page once is written for ever,** byte for byte: papers that were sent are made again from what is kept of them. Something new has to be asked for by something new in an op or in `info`.
 
+## Email
+
+`node tools/skeleton.mjs take mail --from <folder of the skeleton>` gives an app what it needs to send an email with files in it. The person has an account of their own at one of the services, or none at all.
+
+- `src/services/mail.js`: `mailServices(purpose)`, to be spread into `SCREEN.services`: Gmail and Outlook, from the person's own mailbox, and SMTP2GO, Brevo and Mailgun. `purpose` says what this app sends.
+- `src/services/letters.js`: what a letter is, and `draftOf(letter)`: the same email as a file (`.eml`) for the person's own mail program, with its files in it. It needs no service and no network. Mail programs differ in whether they open it ready to send, so say what to do when one does not.
+- `src/pages/mail-once.js`: `mountMailOnce`, a feature of `SCREEN`. `ctx.hooks.mail.send(id, letter, { begin })` sends one email because somebody pressed for it, and never twice by mistake: with two tabs, with a page that is closed meanwhile, and without an answer. The top of the file says what it gives.
+
+What an app has to see to:
+
+- **What went out is written down in a step that is final** (`{ final: true }`), and only when the answer is `ok`. `begin()` writes that a try has begun.
+- **What is `unknown` is for a person to settle:** offer "It arrived" (`settle(id)`) and "Send it again" (`{ again: true }`), and tell them where to look.
+- What is attached is the same, byte for byte, as what the app saves as a file.
+- An app that lets emails wait and go out by themselves needs more than this: which computer sends them, how often it is tried, and what happens to an old one.
+
+Brevo, Mailgun, Gmail and Outlook are written from what they publish, and were not tried with an account yet.
+
 ### Services
 
 What an app connects to, such as a service that sends its email, stands in `src/services/`, one file for each, and is given as `SCREEN.services`. A service says what is asked and what an answer means. `src/platform/services.js` does the rest, and is the only file that reaches the network for it:
