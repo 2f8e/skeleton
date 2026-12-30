@@ -7,7 +7,7 @@ const INLINE = /(\*\*|__)(?=\S)(.+?)(?<=\S)\1|(\*|_)(?=\S)(.+?)(?<=\S)\3|\[([^\]
  * Text with **bold** and *italic* in it → [{ text, bold, italic }]. A link is written with its address, unless `style.links`:
  * then it is only its words, and `link` says where it leads.
  */
-function pieces(text, style = {}) {
+export function pieces(text, style = {}) {
   const m = INLINE.exec(text)
   // A star or a line inside a word is part of it: 2*3*4, a_long_name. Two stars mean bold there too
   const inside = m && m[1] !== '**' && !m[5] && (/\w$/.test(text.slice(0, m.index)) || /^\w/.test(text.slice(m.index + m[0].length)))

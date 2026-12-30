@@ -1532,13 +1532,15 @@ export function createFile({ store, clock, page, boot, emit, journal, handleStor
   }
 
   /**
-   * A list or a report for another program, as a download: `name` with its ending, `text`, and what kind of text it is.
+   * A list or a report for another program, as a download: `name` with its ending, `text`, and what kind of text it is. What is no
+   * text, such as a Word file, comes as a Uint8Array.
    * It is no copy of the workspace, so it changes nothing here and works in every state. Returns the name it was given.
    */
   function downloadText(name, text, type = 'text/plain') {
     const m = /^(.*)\.([a-z0-9]{1,8})$/i.exec(String(name))
     const said = downloadName(m ? m[1] : name).replace(/\.html$/, '') + '.' + (m ? m[2] : 'txt')
-    startDownload(said, String(text), type + ';charset=utf-8')
+    if (text instanceof Uint8Array) startDownload(said, text, type)
+    else startDownload(said, String(text), type + ';charset=utf-8')
     return said
   }
 

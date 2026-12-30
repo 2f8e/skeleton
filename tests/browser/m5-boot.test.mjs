@@ -82,6 +82,9 @@ try {
   // ---- over http ----
   const ctx = await b.newContext()
   const page = await openApp(ctx, '/planfile.html')
+  // 5.8: what is no text is handed over byte for byte
+  const [bytes] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => window.planfile.file.downloadText('Bits/1.zip', Uint8Array.from([80, 75, 0, 255, 128])))])
+  t.eq([bytes.suggestedFilename().endsWith('.zip'), Array.from(fs.readFileSync(await bytes.path()))], [true, [80, 75, 0, 255, 128]], 'spec 5.8: downloadText hands over bytes as they are')
   checkBoot('http', await page.evaluate(inspect, SURFACE), page)
 
   const copy = await page.evaluate(() => window.planfile.file.downloadCopy())

@@ -2,6 +2,14 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.47
+
+- **A part for ZIP files, `zip`** (`docs/PARTS.md`, "ZIP files"): writes them and reads them, which is what Word and Excel files need.
+- **`file.downloadText()` takes bytes** (a `Uint8Array`) as well as a text.
+- `pieces()` of the part `pdf` can be used by itself: text with **bold**, *italic* and links in it, as runs.
+
+An app has nothing to do but take the new version over.
+
 ## 2026.12.46
 
 - **A part for email, `mail`** (`docs/PARTS.md`, "Email"): Gmail, Outlook, SMTP2GO, Brevo and Mailgun as services, which come from Freelancer and ask what they asked there; an email as a file for the person's own mail program, with its files in it; and `mountMailOnce`, which sends one email at a press and never twice by mistake.

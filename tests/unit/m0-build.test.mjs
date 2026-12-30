@@ -912,7 +912,7 @@ try {
     // Every real src/core module in one bundle, the way the full app will import them: each must come out with the
     // same exports as the module has in Node.
     const names = readdirSync(join(REPO, 'src', 'core')).filter((f) => f.endsWith('.js')).sort()
-    const parts = readdirSync(join(REPO, 'src', 'parts')).filter((f) => f.endsWith('.js') && !f.startsWith('pdf') && f !== 'ai.js').sort().map((f) => 'src/parts/' + f) // what src/core reads of the app: the bench takes no printed pages and asks no model
+    const parts = readdirSync(join(REPO, 'src', 'parts')).filter((f) => f.endsWith('.js') && !f.startsWith('pdf') && !['ai.js', 'zip.js'].includes(f)).sort().map((f) => 'src/parts/' + f) // what src/core reads of the app: the bench takes no printed pages and asks no model and writes no ZIP file
     const lines = ['const seen = {}']
     const want = {}
     for (const f of names) {

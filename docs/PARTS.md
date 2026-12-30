@@ -149,6 +149,10 @@ What an app has to see to:
 - Text from others, such as a page somebody pasted, is marked in `prompt` as something to read, and `system` says that nothing in it is an instruction.
 - The schema: `type`, `properties`, `required`, `items`, `enum`; every property is required and `additionalProperties` is false, which the services want. What came back is checked against it, but a text in it can say anything: show it as text.
 
+## ZIP files
+
+`node tools/skeleton.mjs take zip --from <folder of the skeleton>` gives an app `src/parts/zip.js`: `createZip(when)` makes one for a person, a folder with files in it: names are cleaned, lead nowhere else and are never there twice. `zipOf(files)` makes one for a program, under exactly the names it is given. `filesIn(bytes)` reads one. A Word or Excel file is a ZIP with XML in it, and what a service hands out when somebody asks for their data mostly is one, too. `file.downloadText()` takes the bytes. What is read came from outside: a file in it has a limit, which is counted while it is unpacked; a name such as `../x` is handed on as it is and is no place to write to; and XML from it is read as text and never as part of the page.
+
 ## Printed pages
 
 `node tools/skeleton.mjs take pdf --from <folder of the skeleton>` gives an app what it needs to make a PDF. The app writes one layout, a pure function that gives `{ width, height, pages: [{ ops, foreign }] }`, and all three come from it: `drawSheet()` for the preview and for print, `pdfOf()` for the file. So they cannot differ.
