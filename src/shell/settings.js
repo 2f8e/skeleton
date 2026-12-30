@@ -4,8 +4,7 @@
 // Hooks: openSettings(tab, what) (with no tab named, the one that was open last; `what` is a part of that page, which
 // its go() opens), openAbout().
 import { fill, h, icon } from './dom.js'
-import { fileBar } from './filebar.js'
-import { keepFocus, sheetFrame } from './filesheets.js'
+import { keepFocus, sheetFrame } from './window.js'
 
 const STEPS = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }
 
@@ -21,7 +20,7 @@ export function mountSettings(ctx) {
 
     /** The numbers beside the names of the tabs: what waits there to be looked at. */
     function count() {
-      const now = fileBar(ctx).env()
+      const now = ctx.saving.env(ctx)
       for (const { tab, badge } of pages) {
         const text = tab.badge ? tab.badge(now) : ''
         if (badge.textContent !== text) badge.textContent = text

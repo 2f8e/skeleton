@@ -23,6 +23,7 @@ Then change `src/parts/app.js`, `package.json`, `src/core/version.js` and the RE
 | `src/parts/migrations.js` | the steps from one schema to the next: `MIGRATIONS` |
 | `src/pages/` | its screen: `SCREEN`, with the pages |
 | `src/services/` | what it connects to over the network, if anything: see "Services" |
+| `src/host/` | only in an app that keeps its work somewhere else than in its own file: see "Another place for the work" |
 | `src/commands/` | its commands: `COMMANDS`, `HELP`, `EXAMPLE`, `outline` |
 | `src/css/app.css` | its styles, the last of all |
 | `src/css/parts/` | the styles that belong to a part, before those of the app |
@@ -115,6 +116,7 @@ What pages are put together from, so that a list is a list in every app. Each fi
 |---|---|
 | `src/shell/listpage.js` | `listPage`, `createList`: groups, rows, filters in sight, "Show more", an empty list that says what to do. With `columns` it is a table whose headings sort, and a list again where there is no room for one; `search` gives it a field that finds rows, `counts` a number on each filter. A row with a `tick` is ticked off where it stands. `openMenu` for a "⋯" menu, `pageHead` |
 | `src/shell/recordpage.js` | `recordPage`: what it belongs to, name, state, facts, the next step as a button, and tabs. `mark` puts its letters beside the name, `above` what stays in sight whatever tab is open; a tab can be ticked off and say how far it is. On a phone the tabs are rows that open as pages |
+| `src/shell/window.js` | `sheetFrame`: the head of a window and the place for what is in it. `filePick`, `readFileText`: choose a file and read it. `keepFocus`: draw something anew and leave the keyboard where it was |
 | `src/shell/forms.js` | `openForm`: a window for something new, with what is needed in sight and the rest under "More". `openFields`: one for a record that has no page of its own. `openMessage`: one that says something at length. The top of the file says what a field can be |
 | `src/shell/pieces.js` | `recordField`, `recordCheck`: change a record where it stands, without "Save". `stateMark`, `notice`, `emptyBox`. `tile`: the letters of something on its colour |
 | `src/shell/colourpick.js` | `openColours`, `colourButton`: choose a colour for something by its name, or leave it the one it has by itself |
@@ -226,6 +228,22 @@ Keys are in the browser only. Ask for the narrowest key the service has, and say
 ### Files beside the workspace
 
 What is too large for the workspace, such as a photo of a receipt, goes into a folder the person chooses: `ctx.planfile.folder('Receipts')` (`docs/API.md`, 5.8). A record keeps the path. A page says what it can do in each state: choose a folder, let the page in again, or take a download where the browser knows no folders.
+
+### Another place for the work
+
+An app on the skeleton is one HTML file that saves into itself. One that keeps its work elsewhere, such as in a program that serves its page, uses the same pages, lists, forms and Settings with an entry of its own, `src/host/main.js`:
+
+```js
+bundleSources({ root, entry: 'src/host/main.js' })    // tools/build.mjs → { js, css, modules }
+```
+
+It does what `src/app/main.js` does: it makes the store, puts together the object `planfile`, and calls `mountFrame(planfile, root, SCREEN, saving)`.
+
+- **`saving`** is what the screen shows of where the work is: the state in the bar, the page "Connections", how things are. `src/shell/saving.js` says what it has.
+- **`planfile`** has `version`, `build`, `store`, `on`, `journal`, `services`, `peers` and `updates` as `docs/API.md` describes them, and of `file` what pages use: `status` (`state` is `'linked'` while work can be saved), `saveNow()` and `downloadText()`. A page that uses more of it, such as `folder`, needs that as well.
+- What is missing is not offered: without `openFileMenu` there is no "File…". "History" and "About and updates" ask for `historyPage` and `updater`: an app without them leaves these tabs out of `SCREEN.tabs`.
+
+Nothing of `src/platform` and of the windows about the file is in such a build, unless a page of the app asks for it. `tests/browser/s5-host.test.mjs` has the smallest one.
 
 ### Other tabs
 

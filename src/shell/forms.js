@@ -2,7 +2,7 @@
 // of its own, openMessage to say something at length. What has a page is changed there (pieces.js). One field is enough to begin with: the rest is under "More" and can wait.
 import { withPick } from './calendar.js'
 import { button, fill, h } from './dom.js'
-import { sheetFrame } from './filesheets.js'
+import { sheetFrame } from './window.js'
 import { createPicker } from './picker.js'
 import { grow, keepGrown, recordField } from './pieces.js'
 

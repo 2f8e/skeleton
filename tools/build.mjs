@@ -1209,14 +1209,15 @@ export function buildCli({ root = ROOT } = {}) {
  * With `testNext` (rule B5) `version` and `schema` are the variant's and `realSchema` is the one in the sources.
  * The comments of the sources are left out unless `keepComments`; `unsure` lists, as `file:line: why`, the places
  * from which a module's comments had to stay (see tokenize).
+ * `entry` is another module to start from: an app that keeps its work elsewhere has one in src/host (docs/PARTS.md).
  */
-export function bundleSources({ root = ROOT, testNext = false, keepComments = false } = {}) {
+export function bundleSources({ root = ROOT, testNext = false, keepComments = false, entry = ENTRY } = {}) {
   const real = readVersion(root)
   if (real.problems.length) throw new BuildError(formatProblems(real.problems))
   const version = testNext ? NEXT_VERSION : real.version
   const schema = testNext ? real.schema + 1 : real.schema
 
-  const roots = testNext ? [MIGRATE_FILE, NEXT_MIGRATION_FILE, ENTRY] : [ENTRY]
+  const roots = testNext ? [MIGRATE_FILE, NEXT_MIGRATION_FILE, entry] : [entry]
   const rewrite = {}
   if (testNext) {
     rewrite[VERSION_FILE] = (src) =>
@@ -1225,8 +1226,8 @@ export function bundleSources({ root = ROOT, testNext = false, keepComments = fa
   const { mods, order, problems } = collectModules(root, roots, rewrite)
   const style = readCss(root, keepComments)
   problems.push(...style.problems)
-  if (order.length && order[order.length - 1] !== ENTRY && isFile(root, ENTRY)) {
-    problems.push({ file: ENTRY, line: 1, msg: 'the entry module must not be imported by another module' })
+  if (order.length && order[order.length - 1] !== entry && isFile(root, entry)) {
+    problems.push({ file: entry, line: 1, msg: 'the entry module must not be imported by another module' })
   }
   let register = null
   if (testNext && mods.has(MIGRATE_FILE) && mods.has(NEXT_MIGRATION_FILE)) {
@@ -1236,7 +1237,7 @@ export function bundleSources({ root = ROOT, testNext = false, keepComments = fa
   }
   if (problems.length) throw new BuildError(formatProblems(problems))
 
-  const { js, where, unsure } = wrapModules(mods, order, { keepComments, before: register && { [ENTRY]: ['// --test-next (rule B5): the test migration from the real schema', register] } })
+  const { js, where, unsure } = wrapModules(mods, order, { keepComments, before: register && { [entry]: ['// --test-next (rule B5): the test migration from the real schema', register] } })
   const css = style.css
 
   // B3 on the final text (the per-file check above gives the line; this one is the rule itself).

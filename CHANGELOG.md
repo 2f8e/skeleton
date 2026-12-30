@@ -2,6 +2,16 @@
 
 What changed for the apps on the skeleton, newest version first, and what an app has to do about it.
 
+## 2026.12.47.1
+
+A version in between, for the engine.
+
+- **An app can keep its work somewhere else than in its file** (`docs/PARTS.md`, "Another place for the work"): it has an entry of its own in `src/host/`, and hands the frame what is to be shown about saving.
+- **`src/shell/window.js`** has the head of a window, the button that picks a file, and the redraw that keeps the focus. They were in `filesheets.js`, where their names still work.
+- The part `ai` takes the head of its window from there.
+
+An app that saves into its file has nothing to do but take the new version over, and the part `ai` with it if it has that.
+
 ## 2026.12.47
 
 - **A part for ZIP files, `zip`** (`docs/PARTS.md`, "ZIP files"): writes them and reads them, which is what Word and Excel files need.

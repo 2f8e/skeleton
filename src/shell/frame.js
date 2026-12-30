@@ -8,8 +8,6 @@ import { APP } from '../parts/app.js'
 import { TYPE_WORDS } from '../core/registry.js'
 import { accentColours } from './accents.js'
 import { button, fill, h, icon, isTextField, keepPresses, tint } from './dom.js'
-import { mountFilebar } from './filebar.js'
-import { mountFileMenu } from './filemenu.js'
 import { mountFinder } from './finder.js'
 import { mountKeys } from './keys.js'
 import { openLooks } from './looks.js'
@@ -53,9 +51,12 @@ const put = (el, text) => {
  *   state        optional: { usual, never }, the app's own keys of the interface state (state.js)
  *   diagnostics  (planfile, el) puts the plain view of everything in the file into `el`
  *
+ * `saving` is what is shown of where the work is kept: src/shell/saving.js says what it has.
+ *
  * → the context `ctx`, which every page and module is handed:
  *   planfile, store      the engine surface and its store
  *   services             what the app connects to (src/platform/services.js)
+ *   saving               what was handed over as `saving`
  *   peers                the same app in other tabs of this browser (src/platform/peers.js)
  *   state                the interface state (state.js). `page` is the address of the page on show
  *   layers               popovers, sheets, toasts and the Escape stack (popover.js)
@@ -87,7 +88,7 @@ const put = (el, text) => {
  *   showDiagnostics(on, back)  swap between the pages and the diagnostics screen. With back(), which opens Settings
  *                        again, the way out of that screen says so and calls it
  */
-export function mountFrame(planfile, root, app) {
+export function mountFrame(planfile, root, app, saving) {
   const { store } = planfile
   const { usual = {}, never = [] } = app.state || {}
   const state = createState(browserStorage(), { usual: { page: '', ...usual }, never })
@@ -115,6 +116,7 @@ export function mountFrame(planfile, root, app) {
     planfile,
     store,
     services: planfile.services,
+    saving,
     peers: planfile.peers,
     state,
     layers,
@@ -198,7 +200,7 @@ export function mountFrame(planfile, root, app) {
   // On a phone the two leave the bar (src/css/shell.css) and are the first rows of the "⋯" menu: see openMenu.
   const stepsBox = h('div', { class: 'pf-group pf-steps' }, undoBtn, redoBtn)
   let stepRows = null // those two rows, while that menu is open: { box, undo, redo }
-  const filebar = mountFilebar(ctx)
+  const filebar = saving.bar(ctx)
   // The pages: beside the name of the workspace, and on a phone at the lower edge, where a thumb reaches. One page
   // needs no way to choose.
   //
@@ -268,8 +270,8 @@ export function mountFrame(planfile, root, app) {
           if (own) box.append(own)
         }
         if (getComputedStyle(looksBtn).display === 'none') box.append(row('Colours\u2026', 'menu-looks', 'palette', () => openLooks(ctx, menuBtn))) // where the bar has no room for its button
+        if (ctx.hooks.openFileMenu) box.append(row('File\u2026', 'menu-file', 'file', () => ctx.hooks.openFileMenu(menuBtn)))
         box.append(
-          row('File\u2026', 'menu-file', 'file', () => ctx.hooks.openFileMenu(menuBtn)),
           keysRow,
           row('Settings\u2026', 'menu-settings', 'gear', () => ctx.hooks.openSettings()),
           h('div', { class: 'pf-menu-foot', test: 'app-version' }, APP.name + ' ' + planfile.version + ' · build ' + String(planfile.build).split('+').pop()),
@@ -319,7 +321,7 @@ export function mountFrame(planfile, root, app) {
       event.stopPropagation()
       if (key === 's') {
         event.preventDefault() // the browser's own "save page" would write a stale copy
-        ctx.hooks.saveNow() // the file bar's: it says why when nothing can be saved
+        if (ctx.hooks.saveNow) ctx.hooks.saveNow() // it says why when nothing can be saved
         return
       }
       if (isTextField(event.target)) return // the field undoes its own typing
@@ -592,7 +594,7 @@ export function mountFrame(planfile, root, app) {
       console.error(APP.name + ': the page "' + entry.id + '" failed', err)
       if (entry !== shown) return
       const why = (err && err.message) || String(err)
-      fill(main, h('div', { class: 'pf-page-failed', test: 'page-failed', role: 'alert' }, h('p', null, 'This page cannot be shown: ' + why + '. Your work is safe: it can be saved and downloaded as always, with “File…” in the “More” menu.')))
+      fill(main, h('div', { class: 'pf-page-failed', test: 'page-failed', role: 'alert' }, h('p', null, 'This page cannot be shown: ' + why + '. Your work is safe' + (ctx.hooks.openFileMenu ? ': it can be saved and downloaded as always, with “File…” in the “More” menu.' : '.'))))
     }
   }
 
@@ -633,7 +635,7 @@ export function mountFrame(planfile, root, app) {
   fill(root, screen, diag, layers.el)
   state.use(store.docId)
   paintTheme()
-  for (const mount of [mountFileMenu, mountSettings, mountKeys, ...(app.features || [])]) mount(ctx)
+  for (const mount of [saving.menu, mountSettings, mountKeys, ...(app.features || [])]) mount(ctx)
   paint()
   return ctx
 }

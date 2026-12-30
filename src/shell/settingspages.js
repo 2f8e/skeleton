@@ -3,7 +3,7 @@
 //   id, label, icon   the tab. The page is found by tests as `set-<id>`, its tab as `set-tab-<id>`
 //   group             where what is set there lives. Tabs of one group stand together
 //   note              the line under the title
-//   badge(env)        optional: a short text beside the name, '' for none. `env` is what filewords.js describes
+//   badge(env)        optional: a short text beside the name, '' for none. `env` is what ctx.saving.env() says (saving.js)
 //   page(ctx, tools)  called when the page is first shown → { kids, draw, show, hide, go }: what stands on the page, and
 //                     draw(), which brings it up to date: called when the page is shown and whenever anything changes.
 //                     show() and hide(), both optional: the page comes on screen, and leaves it (another tab, or the
@@ -12,9 +12,7 @@
 // A setting shown here may have another place in the interface as well: both read and write the same thing.
 import { APP } from '../parts/app.js'
 import { renameWorkspace } from './actions-file.js'
-import { connectionsPage } from './connections.js'
 import { button, fill, h } from './dom.js'
-import { fileBar } from './filebar.js'
 import { accentPicker, THEME_WORDS } from './looks.js'
 
 const BROWSER = 'This browser'
@@ -91,7 +89,7 @@ function trouble(ctx, tools) {
   return {
     kids: [facts, h('div', { class: 'pf-fs-actions' }, button('Open diagnostics', { class: 'pf-btn', test: 'set-diagnostics', icon: 'pulse', onclick: () => tools.leave(() => ctx.showDiagnostics(true, () => ctx.hooks.openSettings('trouble'))) })), quiet('Diagnostics is the plain view of everything in this file, record by record.')],
     draw() {
-      const now = fileBar(ctx).env()
+      const now = ctx.saving.env(ctx)
       const n = misfits(now)
       fill(
         facts,
@@ -107,7 +105,7 @@ function trouble(ctx, tools) {
 /** The tabs of this browser come first, */
 export const FIRST_TABS = [
   { id: 'general', group: BROWSER, label: 'General', icon: 'screen', words: 'theme dark light colours colors accent shortcuts keys', note: 'Kept in this browser only.', page: general },
-  { id: 'connections', group: BROWSER, label: 'Connections', icon: 'cloud', words: 'cloud storage sync dropbox google drive nextcloud s3 webdav keys sign in', note: 'What this page reaches over the network. The keys for it stay in this browser.', page: connectionsPage },
+  { id: 'connections', group: BROWSER, label: 'Connections', icon: 'cloud', words: 'cloud storage sync dropbox google drive nextcloud s3 webdav keys sign in', note: 'What this page reaches over the network. The keys for it stay in this browser.', page: (ctx, tools) => ctx.saving.connections(ctx, tools) },
 ]
 /** then those of the workspace: its name with the rows the app adds (`words`: what else Search finds it by), whatever else the app has, its history, */
 export const workspaceTab = (more, words = '') => ({ id: 'workspace', group: WORKSPACE, label: 'Workspace', icon: 'board', words: ('name rename ' + words).trim(), note: IN_FILE, page: workspace(more) })

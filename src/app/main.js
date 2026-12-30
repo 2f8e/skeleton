@@ -22,6 +22,7 @@ import { createServices } from '../platform/services.js'
 import { createSnapshots } from '../platform/snapshots.js'
 import { SCREEN } from '../pages/index.js'
 import { mountFrame } from '../shell/frame.js'
+import { IN_THE_FILE } from '../shell/saving.js'
 
 const nothing = () => undefined
 
@@ -191,7 +192,7 @@ function boot() {
     // and of the remembered-handle check (P1).
     try {
       if (window.__planfileView === 'workbench') SCREEN.diagnostics(planfile, root)
-      else mountFrame(planfile, root, SCREEN)
+      else mountFrame(planfile, root, SCREEN, IN_THE_FILE)
     } catch (err) {
       console.error(APP.name + ': the interface failed to start', err)
     }

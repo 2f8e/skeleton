@@ -2,7 +2,7 @@
 // press, can be stopped, and shows what came back. What becomes of an answer is the app's to offer and the person's to decide:
 // nothing is written by itself.
 import { button, fill, h } from '../shell/dom.js'
-import { sheetFrame } from '../shell/filesheets.js'
+import { sheetFrame } from '../shell/window.js'
 
 /** The words that go out, for whoever wants to read all of them first. */
 const everything = ({ system, prompt }) => prompt + '\n\n\u2014 and how the model is told to do it \u2014\n\n' + system

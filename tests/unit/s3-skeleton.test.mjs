@@ -21,7 +21,7 @@ const node = (root, ...args) => {
 const tool = (root, ...args) => node(root, 'tools/skeleton.mjs', ...args)
 const failures = (r) => r.out.split('\n').filter((line) => line.startsWith('FAIL')).slice(0, 5)
 
-t.eq(['src/core/store.js', 'src/shell/frame.js', 'tools/build.mjs', 'tests/skeleton/unit/app.test.mjs', 'src/css/shell.css', 'src/parts/app.js', 'src/pages/index.js', 'src/core/version.js', 'src/css/app.css', 'tests/unit/m4-store.test.mjs'].map(isShared), [true, true, true, true, true, false, false, false, false, false], 'what an app shares with the skeleton, and what is its own')
+t.eq(['src/core/store.js', 'src/shell/frame.js', 'tools/build.mjs', 'tests/skeleton/unit/app.test.mjs', 'src/css/shell.css', 'src/parts/app.js', 'src/pages/index.js', 'src/core/version.js', 'src/css/app.css', 'src/host/main.js', 'tests/unit/m4-store.test.mjs'].map(isShared), [true, true, true, true, true, false, false, false, false, false, false], 'what an app shares with the skeleton, and what is its own')
 
 // ---- new ----
 const made = tool(ROOT, 'new', app)

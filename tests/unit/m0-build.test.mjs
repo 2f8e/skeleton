@@ -883,6 +883,17 @@ try {
     t.eq(bundleSources({ root }).modules, ['src/app/d.js', 'src/app/c.js', 'src/app/b.js', 'src/app/a.js', 'src/app/main.js'], 'B1 module order is fixed by the sources: depth first from the entry, imports in the order they are written')
   }
   {
+    const root = tree({
+      'src/app/main.js': "import { a } from '../core/a.js'\nwindow.x = 'file ' + a\n",
+      'src/host/main.js': "import { a } from '../core/a.js'\nwindow.x = 'host ' + a\n",
+      'src/core/a.js': 'export const a = 1\n',
+    })
+    const own = bundleSources({ root, entry: 'src/host/main.js' })
+    t.eq([own.modules, runScript(own.js).window.x], [['src/core/a.js', 'src/host/main.js'], 'host 1'], 'a build can start from another entry, and holds what that one needs')
+    t.eq(runScript(bundleSources({ root }).js).window.x, 'file 1', 'without one it starts from src/app/main.js as ever')
+    t.eq(buildProblems(root, { entry: 'src/host/none.js' }), ['src/host/none.js:1: the module does not exist'], 'an entry that is not there is named')
+  }
+  {
     // src/core/order.js is full of BigInt literals (62n, 0n, 1n) and BigInt divisions
     const text = readFileSync(join(REPO, 'src', 'core', 'order.js'), 'utf8')
     const { toks, errors } = tokenize(text)
