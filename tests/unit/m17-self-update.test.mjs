@@ -43,9 +43,10 @@ const asset = (digest, name = FILE) => ({ name, digest })
   r = run(good)
   t.eq([r.code, r.installed], [0, [['https://github.com/' + APP.repo + '/releases/download/v' + NEW + '/' + FILE, 'a'.repeat(64), NEW]]], 'the program for this system is installed, with the sum the release states for it')
 
-  for (const version of [APP_VERSION, '2026.12.1', '0.4.1']) {
+  const here = APP_VERSION.split('.').slice(0, 3).join('.') // a version in between has no release: the one before it is the latest then
+  for (const version of [here, '2026.12.1', '0.4.1']) {
     r = run(release(version, [asset('sha256:' + 'a'.repeat(64))]))
-    t.ok(r.code === 0 && r.installed.length === 0 && /is the newest version/.test(r.out), 'nothing is installed when the latest release is ' + (version === APP_VERSION ? 'this one' : 'older'), r.out)
+    t.ok(r.code === 0 && r.installed.length === 0 && /is the newest version/.test(r.out), 'nothing is installed when the latest release is ' + (version === here ? 'this one' : 'older'), r.out)
   }
   const bad = (said, re, what) => {
     r = run(said)

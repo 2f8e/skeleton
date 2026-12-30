@@ -8,7 +8,7 @@ const t = suite('m0-boot')
 const html = distText() // throws, with the fix, when dist/planfile.html has not been built
 const metaMatch = /<meta name="planfile-build" content="([^"]*)">/.exec(html)
 const fileBuild = metaMatch ? metaMatch[1] : null
-t.ok(fileBuild && /^\d+\.\d+\.\d+\+[0-9a-f]{12}$/.test(fileBuild), 'B2 the built file carries a build id <version>+<12 hex>', 'got ' + fileBuild)
+t.ok(fileBuild && /^\d+\.\d+\.\d+(\.\d+)?\+[0-9a-f]{12}$/.test(fileBuild), 'B2 the built file carries a build id <version>+<12 hex>', 'got ' + fileBuild)
 
 const b = await launch()
 try {

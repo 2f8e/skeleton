@@ -23,7 +23,8 @@ t.eq([nextCheck(now, 0, 0), nextCheck(now, now, now), nextCheck(now, now - 5 * H
 
 const version = JSON.parse(read('package.json')).version
 t.ok(read('src/core/version.js').includes("\nexport const APP_VERSION = '" + version + "'\n"), 'package.json and src/core/version.js name the same version')
-t.ok(/^20\d\d\.([1-9]|1[0-2])\.[1-9]\d*$/.test(version), 'the version ' + version + ' is year.month.release, without leading zeros')
+t.ok(/^20\d\d\.([1-9]|1[0-2])\.[1-9]\d*(\.[1-9]\d*)?$/.test(version), 'the version ' + version + ' is year.month.release, with a fourth number in between two of them, and has no leading zeros')
+t.ok(versionOf('v2026.12.47.1') === null && compareVersions('2026.12.47.1', '2026.12.47') > 0 && compareVersions('2026.12.47.1', '2026.12.48') < 0, 'a version in between is newer than its release, older than the next, and is never one itself')
 t.eq([['2026.12.1', '0.4.1'], ['2026.12.10', '2026.12.9'], ['2027.1.1', '2026.12.30'], ['2027.10.1', '2027.9.5']].map(([a, b]) => [compareVersions(a, b), compareVersions(b, a)]), [[1, -1], [1, -1], [1, -1], [1, -1]], 'compareVersions: the next release, the next month and the next year are newer, and all of them than the numbers of before')
 const log = '# C\n\nintro\n\n## 1.10.0\n\nten\n\n### Part\n\n- a\n\n## 1.1.0\n\none\n\n## 1.0.0\n'
 t.eq(['1.10.0', '1.1.0', '1.0.0', '1.1', '2.0.0'].map((v) => notesOf(log, v)), ['ten\n\n### Part\n\n- a', 'one', '', '', ''], 'notesOf: the section of just that version, with its own headings')

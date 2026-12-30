@@ -36,4 +36,4 @@ After changing `src/`, build with `node tools/build.mjs` and `node tools/build.m
 
 ## A new version
 
-Raise the number in `skeleton.json`, `package.json` and `src/core/version.js` (year.month.release), say in `CHANGELOG.md` what an app has to do, run everything. Each app takes it over with `tools/skeleton.mjs update`. Push or publish only when the maintainer has said so.
+Raise the number in `skeleton.json`, `package.json` and `src/core/version.js` (year.month.release; the third goes up when the maintainer says so, and versions in between count in a fourth place: 2026.12.47.1), say in `CHANGELOG.md` what an app has to do, run everything. Each app takes it over with `tools/skeleton.mjs update`. Push or publish only when the maintainer has said so.
